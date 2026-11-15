@@ -1,0 +1,72 @@
+# Unity
+/Library/
+/Temp/
+/Obj/
+/Build/
+/Builds/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# IDE
+.idea/
+.vs/
+.vscode/
+.consulo/
+
+# Python / venvs
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+mlagents_env/
+godot_env/
+mlagents310/
+mlagents_venv/
+
+# Большие бинарники и кэши (модель .glb — по решению владельца не коммитим;
+# раскомментируй, если решишь включить)
+# *.glb
+# *.gltf
+*.bin
+*.exe
+*.dll
+*.so
+*.dylib
+
+# MuJoCo (старая ветка, не в этом репозитории)
+mujoco_biped/
+
+# Логи прогонов обучения (огромные, не нужны в git)
+results/**/run_logs/
+results/**/*.log
+*.log
+
+# Старая ручная разбивка модели по костям в OBJ.
+# Заменена прямым импортом Roxanne.glb (glTFast) — не нужна.
+Assets/Roxy/mesh/
+
+# Старые/промежуточные сцены
+Assets/Roxy/RoxyScene.unity
+Assets/Roxy/GltfScene.unity
+
+# Прочее
+.DS_Store
+Thumbs.db
+Desktop.ini
