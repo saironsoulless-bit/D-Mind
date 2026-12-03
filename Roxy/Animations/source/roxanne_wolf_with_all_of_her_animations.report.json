@@ -1,0 +1,1852 @@
+{
+ "nodes": [
+  {
+   "i": 0,
+   "name": "Sketchfab_model",
+   "children": [
+    1
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 1,
+   "name": "root",
+   "children": [
+    2
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 2,
+   "name": "GLTF_SceneRootNode",
+   "children": [
+    3
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 3,
+   "name": "Sketchfab_model_0",
+   "children": [
+    4
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 4,
+   "name": "3ac2d39f981044be845be307328eb16e.fbx_1",
+   "children": [
+    5
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 5,
+   "name": "Object_2_2",
+   "children": [
+    6
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 6,
+   "name": "RootNode_3",
+   "children": [
+    7
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 7,
+   "name": "RIG_Glamrock_Roxy_4",
+   "children": [
+    8
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 8,
+   "name": "Object_5_5",
+   "children": [
+    9
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 9,
+   "name": "GLTF_created_0",
+   "children": [
+    10,
+    149,
+    152,
+    155,
+    147,
+    150,
+    153
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 10,
+   "name": "GLTF_created_0_rootJoint",
+   "children": [
+    11
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 11,
+   "name": "_rootJoint_6",
+   "children": [
+    12
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 12,
+   "name": "C_World_jnt_02_7",
+   "children": [
+    13,
+    135,
+    137,
+    139,
+    141,
+    143,
+    145
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 13,
+   "name": "Root_jnt_03_8",
+   "children": [
+    14,
+    107,
+    116,
+    125,
+    127
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 14,
+   "name": "Spine_jnt_04_9",
+   "children": [
+    15
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 15,
+   "name": "Spine1_jnt_05_10",
+   "children": [
+    16,
+    59,
+    80,
+    82,
+    84,
+    105
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 16,
+   "name": "Neck_jnt_06_11",
+   "children": [
+    17
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 17,
+   "name": "Head_jnt_07_12",
+   "children": [
+    18,
+    21,
+    28,
+    35,
+    40,
+    45,
+    50,
+    56
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 18,
+   "name": "Jaw_jnt_08_13",
+   "children": [
+    19
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 19,
+   "name": "Jaw_Jiggle_jnt_09_14",
+   "children": [
+    20
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 20,
+   "name": "Jaw_Jiggle_jnt_end_092_15",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 21,
+   "name": "L_EyeALL_jnt_010_16",
+   "children": [
+    22,
+    24,
+    26
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 22,
+   "name": "L_Eye_jnt_011_17",
+   "children": [
+    23
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 23,
+   "name": "L_Eye_jnt_end_093_18",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 24,
+   "name": "L_UpperEyelid_jnt_012_19",
+   "children": [
+    25
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 25,
+   "name": "L_UpperEyelid_jnt_end_094_20",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 26,
+   "name": "L_LowerEyelid_jnt_013_21",
+   "children": [
+    27
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 27,
+   "name": "L_LowerEyelid_jnt_end_095_22",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 28,
+   "name": "R_EyeALL_jnt_014_23",
+   "children": [
+    29,
+    31,
+    33
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 29,
+   "name": "R_Eye_jnt_015_24",
+   "children": [
+    30
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 30,
+   "name": "R_Eye_jnt_end_096_25",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 31,
+   "name": "R_UpperEyelid_jnt_016_26",
+   "children": [
+    32
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 32,
+   "name": "R_UpperEyelid_jnt_end_097_27",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 33,
+   "name": "R_LowerEyelid_jnt_017_28",
+   "children": [
+    34
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 34,
+   "name": "R_LowerEyelid_jnt_end_098_29",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 35,
+   "name": "L_Ear_jnt_018_30",
+   "children": [
+    36,
+    38
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 36,
+   "name": "L_Earing_jnt_019_31",
+   "children": [
+    37
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 37,
+   "name": "L_Earing_jnt_end_099_32",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 38,
+   "name": "L_EarEND_jnt_020_33",
+   "children": [
+    39
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 39,
+   "name": "L_EarEND_jnt_end_0100_34",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 40,
+   "name": "R_Ear_jnt_021_35",
+   "children": [
+    41,
+    43
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 41,
+   "name": "R_Earing_jnt_022_36",
+   "children": [
+    42
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 42,
+   "name": "R_Earing_jnt_end_0101_37",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 43,
+   "name": "R_EarEND_jnt_023_38",
+   "children": [
+    44
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 44,
+   "name": "R_EarEND_jnt_end_0102_39",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 45,
+   "name": "FrontHairA_jnt_024_40",
+   "children": [
+    46
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 46,
+   "name": "FrontHairB_jnt_025_41",
+   "children": [
+    47
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 47,
+   "name": "FrontHairC_jnt_026_42",
+   "children": [
+    48
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 48,
+   "name": "FrontHairD_jnt_027_43",
+   "children": [
+    49
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 49,
+   "name": "FrontHairD_jnt_end_0103_44",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 50,
+   "name": "HairB_jnt_028_45",
+   "children": [
+    51
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 51,
+   "name": "HairC_jnt_029_46",
+   "children": [
+    52
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 52,
+   "name": "HairD_jnt_030_47",
+   "children": [
+    53
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 53,
+   "name": "HairE_jnt_031_48",
+   "children": [
+    54
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 54,
+   "name": "HairEND_jnt_032_49",
+   "children": [
+    55
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 55,
+   "name": "HairEND_jnt_end_0104_50",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 56,
+   "name": "HeadMiddle_Jiggle_jnt_033_51",
+   "children": [
+    57
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 57,
+   "name": "Snout_Jiggle_jnt_034_52",
+   "children": [
+    58
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 58,
+   "name": "Snout_Jiggle_jnt_end_0105_53",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 59,
+   "name": "L_Shoulder_jnt_035_54",
+   "children": [
+    60,
+    78
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 60,
+   "name": "L_Elbow_jnt_036_55",
+   "children": [
+    61,
+    76
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 61,
+   "name": "L_Wrist_jnt_037_56",
+   "children": [
+    62,
+    64,
+    67,
+    70,
+    73
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 62,
+   "name": "L_Prop_jnt_038_57",
+   "children": [
+    63
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 63,
+   "name": "L_Prop_jnt_end_0106_58",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 64,
+   "name": "L_PinkyA_jnt_039_59",
+   "children": [
+    65
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 65,
+   "name": "L_PinkyB_jnt_040_60",
+   "children": [
+    66
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 66,
+   "name": "L_PinkyB_jnt_end_0107_61",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 67,
+   "name": "L_MiddleA_jnt_041_62",
+   "children": [
+    68
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 68,
+   "name": "L_MiddleB_jnt_042_63",
+   "children": [
+    69
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 69,
+   "name": "L_MiddleB_jnt_end_0108_64",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 70,
+   "name": "L_IndexA_jnt_043_65",
+   "children": [
+    71
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 71,
+   "name": "L_IndexB_jnt_044_66",
+   "children": [
+    72
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 72,
+   "name": "L_IndexB_jnt_end_0109_67",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 73,
+   "name": "L_ThumbA_jnt_045_68",
+   "children": [
+    74
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 74,
+   "name": "L_ThumbB_jnt_046_69",
+   "children": [
+    75
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 75,
+   "name": "L_ThumbB_jnt_end_0110_70",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 76,
+   "name": "L_Elbow_Jiggle_jnt_047_71",
+   "children": [
+    77
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 77,
+   "name": "L_Elbow_Jiggle_jnt_end_0111_72",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 78,
+   "name": "L_Shoulder_Jiggle_jnt_048_73",
+   "children": [
+    79
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 79,
+   "name": "L_Shoulder_Jiggle_jnt_end_0112_74",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 80,
+   "name": "L_ShoulderPad_jnt_049_75",
+   "children": [
+    81
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 81,
+   "name": "L_ShoulderPad_jnt_end_0113_76",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 82,
+   "name": "R_ShoulderPad_jnt_050_77",
+   "children": [
+    83
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 83,
+   "name": "R_ShoulderPad_jnt_end_0114_78",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 84,
+   "name": "R_Shoulder_jnt_051_79",
+   "children": [
+    85,
+    103
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 85,
+   "name": "R_Elbow_jnt_052_80",
+   "children": [
+    86,
+    101
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 86,
+   "name": "R_Wrist_jnt_053_81",
+   "children": [
+    87,
+    89,
+    92,
+    95,
+    98
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 87,
+   "name": "R_Prop_jnt_054_82",
+   "children": [
+    88
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 88,
+   "name": "R_Prop_jnt_end_0115_83",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 89,
+   "name": "R_PinkyA_jnt_055_84",
+   "children": [
+    90
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 90,
+   "name": "R_PinkyB_jnt_056_85",
+   "children": [
+    91
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 91,
+   "name": "R_PinkyB_jnt_end_0116_86",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 92,
+   "name": "R_MiddleA_jnt_057_87",
+   "children": [
+    93
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 93,
+   "name": "R_MiddleB_jnt_058_88",
+   "children": [
+    94
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 94,
+   "name": "R_MiddleB_jnt_end_0117_89",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 95,
+   "name": "R_IndexA_jnt_059_90",
+   "children": [
+    96
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 96,
+   "name": "R_IndexB_jnt_060_91",
+   "children": [
+    97
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 97,
+   "name": "R_IndexB_jnt_end_00_92",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 98,
+   "name": "R_ThumbA_jnt_061_93",
+   "children": [
+    99
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 99,
+   "name": "R_ThumbB_jnt_062_94",
+   "children": [
+    100
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 100,
+   "name": "R_ThumbB_jnt_end_01_95",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 101,
+   "name": "R_Elbow_Jiggle_jnt_063_96",
+   "children": [
+    102
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 102,
+   "name": "R_Elbow_Jiggle_jnt_end_0118_97",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 103,
+   "name": "R_Shoulder_Jiggle_jnt_064_98",
+   "children": [
+    104
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 104,
+   "name": "R_Shoulder_Jiggle_jnt_end_0119_99",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 105,
+   "name": "Spine1_Jiggle_jnt_065_100",
+   "children": [
+    106
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 106,
+   "name": "Spine1_Jiggle_jnt_end_0120_101",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 107,
+   "name": "L_UpperLeg_jnt_066_102",
+   "children": [
+    108,
+    114
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 108,
+   "name": "L_Knee_jnt_067_103",
+   "children": [
+    109,
+    112
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 109,
+   "name": "L_Ankle_jnt_068_104",
+   "children": [
+    110
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 110,
+   "name": "L_Toe_jnt_069_105",
+   "children": [
+    111
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 111,
+   "name": "L_Toe_jnt_end_0121_106",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 112,
+   "name": "L_Knee_Jiggle_jnt_070_107",
+   "children": [
+    113
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 113,
+   "name": "L_Knee_Jiggle_jnt_end_0122_108",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 114,
+   "name": "L_UpperLeg_Jiggle_jnt_071_109",
+   "children": [
+    115
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 115,
+   "name": "L_UpperLeg_Jiggle_jnt_end_0123_110",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 116,
+   "name": "R_UpperLeg_jnt_072_111",
+   "children": [
+    117,
+    123
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 117,
+   "name": "R_Knee_jnt_073_112",
+   "children": [
+    118,
+    121
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 118,
+   "name": "R_Ankle_jnt_074_113",
+   "children": [
+    119
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 119,
+   "name": "R_Toe_jnt_075_114",
+   "children": [
+    120
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 120,
+   "name": "R_Toe_jnt_end_0124_115",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 121,
+   "name": "R_Knee_Jiggle_jnt_076_116",
+   "children": [
+    122
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 122,
+   "name": "R_Knee_Jiggle_jnt_end_0125_117",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 123,
+   "name": "R_UpperLeg_Jiggle_jnt_077_118",
+   "children": [
+    124
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 124,
+   "name": "R_UpperLeg_Jiggle_jnt_end_0126_119",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 125,
+   "name": "Root_Jiggle_jnt_078_120",
+   "children": [
+    126
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 126,
+   "name": "Root_Jiggle_jnt_end_0127_121",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 127,
+   "name": "TailBase_jnt_079_122",
+   "children": [
+    128
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 128,
+   "name": "TailB_jnt_080_123",
+   "children": [
+    129
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 129,
+   "name": "TailC_jnt_081_124",
+   "children": [
+    130
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 130,
+   "name": "TailD_jnt_082_125",
+   "children": [
+    131
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 131,
+   "name": "TailE_jnt_083_126",
+   "children": [
+    132
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 132,
+   "name": "TailF_jnt_084_127",
+   "children": [
+    133
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 133,
+   "name": "TailEND_jnt_085_128",
+   "children": [
+    134
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 134,
+   "name": "TailEND_jnt_end_0128_129",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 135,
+   "name": "R_AnkleIK_tracking_jnt_086_130",
+   "children": [
+    136
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 136,
+   "name": "R_AnkleIK_tracking_jnt_end_0129_131",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 137,
+   "name": "L_AnkleIK_tracking_jnt_087_132",
+   "children": [
+    138
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 138,
+   "name": "L_AnkleIK_tracking_jnt_end_0130_133",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 139,
+   "name": "L_Knee_PV__tracking_jnt_088_134",
+   "children": [
+    140
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 140,
+   "name": "L_Knee_PV__tracking_jnt_end_0131_135",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 141,
+   "name": "R_Knee_PV__tracking_jnt_089_136",
+   "children": [
+    142
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 142,
+   "name": "R_Knee_PV__tracking_jnt_end_0132_137",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 143,
+   "name": "World_Prop_jnt_090_138",
+   "children": [
+    144
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 144,
+   "name": "World_Prop_jnt_end_0133_139",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 145,
+   "name": "Jumpscare_jnt_091_140",
+   "children": [
+    146
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 146,
+   "name": "Jumpscare_jnt_end_0134_141",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 147,
+   "name": "Object_143_143_correction",
+   "children": [
+    148
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 148,
+   "name": "Object_143_143",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 149,
+   "name": "Object_149",
+   "children": null,
+   "mesh": 0,
+   "skin": 0
+  },
+  {
+   "i": 150,
+   "name": "Object_144_144_correction",
+   "children": [
+    151
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 151,
+   "name": "Object_144_144",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 152,
+   "name": "Object_152",
+   "children": null,
+   "mesh": 1,
+   "skin": 0
+  },
+  {
+   "i": 153,
+   "name": "Object_145_145_correction",
+   "children": [
+    154
+   ],
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 154,
+   "name": "Object_145_145",
+   "children": null,
+   "mesh": null,
+   "skin": null
+  },
+  {
+   "i": 155,
+   "name": "Object_155",
+   "children": null,
+   "mesh": 2,
+   "skin": 0
+  }
+ ],
+ "animations": [
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceAntic_Loop_RIG_Glamrock_Roxy",
+   "channels": 91
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceAntic_RIG_Glamrock_Roxy",
+   "channels": 247
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceJump_In_RIG_Glamrock_Roxy",
+   "channels": 254
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceJump_Loop_RIG_Glamrock_Roxy",
+   "channels": 90
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceJump_Out_RIG_Glamrock_Roxy",
+   "channels": 254
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceLand_RIG_Glamrock_Roxy",
+   "channels": 253
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceStun_Loop_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Glamrock_Roxy_PounceStunToIdle_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00001_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00002_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00003_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00004_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00005_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00006_Anim_RIG_Glamrock_Roxy",
+   "channels": 102
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00007_01_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00008_01_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00009_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00010_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00011_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00012_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00013_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00014_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00015_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00016_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00017_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00018_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00019_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00020_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00021_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00022_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00023_Anim_RIG_Glamrock_Roxy",
+   "channels": 102
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00024_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00025_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00026_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00027_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00028_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00029_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00030_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00031_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00032_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00033_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00034_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00035_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00036_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00037_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00038_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00039_01_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00040_01_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00041_01_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00042_01_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00043_01_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00044_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00045_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00046_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00047_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00048_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00049_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00050_Anim_RIG_Glamrock_Roxy",
+   "channels": 102
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00050a_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00051_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00052_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00053_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00054_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00055_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00055b_Anim_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00056_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|ROXY_00057_Anim_RIG_Glamrock_Roxy",
+   "channels": 103
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_DoorSlam_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_GolfPose_RIG_Glamrock_Roxy",
+   "channels": 75
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Idle_LOOP_add_RIG_Glamrock_Roxy",
+   "channels": 204
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Idle_LOOP_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Idle_ScanLeft_RIG_Glamrock_Roxy",
+   "channels": 256
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Idle_ScanRight_RIG_Glamrock_Roxy",
+   "channels": 250
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Idle_Thrash_RIG_Glamrock_Roxy",
+   "channels": 250
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Jumpscare_RIG_Glamrock_Roxy",
+   "channels": 239
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_PepTalk_01_RIG_Glamrock_Roxy",
+   "channels": 249
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_PepTalk_02_RIG_Glamrock_Roxy",
+   "channels": 104
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_PepTalk_Idle_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Play_00_RIG_Glamrock_Roxy",
+   "channels": 258
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Play_00_Slow_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_IDLE_Location_01_RIG_Glamrock_Roxy",
+   "channels": 254
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_IDLE_Location_03_RIG_Glamrock_Roxy",
+   "channels": 253
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_JUMP_Location_03_RIG_Glamrock_Roxy",
+   "channels": 256
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_Location02_RIG_Glamrock_Roxy",
+   "channels": 174
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_Location_01_RIG_Glamrock_Roxy",
+   "channels": 257
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_Location_03_RIG_Glamrock_Roxy",
+   "channels": 254
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_Location_04_RIG_Glamrock_Roxy",
+   "channels": 249
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Raceway_RUN_Location_01_RIG_Glamrock_Roxy",
+   "channels": 252
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Run_LOOP_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_RunToStop_L_RIG_Glamrock_Roxy",
+   "channels": 252
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_RunToStop_R_RIG_Glamrock_Roxy",
+   "channels": 252
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Scan_Down_Both_RIG_Glamrock_Roxy",
+   "channels": 250
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Search_Cart_RIG_Glamrock_Roxy",
+   "channels": 115
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Search_FirstAid_RIG_Glamrock_Roxy",
+   "channels": 253
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Search_Kiosk_RIG_Glamrock_Roxy",
+   "channels": 252
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Search_Locker_RIG_Glamrock_Roxy",
+   "channels": 253
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Search_Photobooth_RIG_Glamrock_Roxy",
+   "channels": 181
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Search_ServiceCart_RIG_Glamrock_Roxy",
+   "channels": 255
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Search_Stroller_RIG_Glamrock_Roxy",
+   "channels": 253
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Stun_In_RIG_Glamrock_Roxy",
+   "channels": 253
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Stun_Loop_RIG_Glamrock_Roxy",
+   "channels": 248
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Stun_OUT_RIG_Glamrock_Roxy",
+   "channels": 251
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_TailPos_RIG_Glamrock_Roxy",
+   "channels": 48
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_TailPosAdd_RIG_Glamrock_Roxy",
+   "channels": 15
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Vent_Jump_RIG_Glamrock_Roxy",
+   "channels": 248
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Vent_Land_RIG_Glamrock_Roxy",
+   "channels": 252
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Walk_Look_Both_RIG_Glamrock_Roxy",
+   "channels": 247
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Walk_Look_L_RIG_Glamrock_Roxy",
+   "channels": 246
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Walk_Look_R_RIG_Glamrock_Roxy",
+   "channels": 250
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_Walk_LOOP_RIG_Glamrock_Roxy",
+   "channels": 248
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_WalkToStop_L_RIG_Glamrock_Roxy",
+   "channels": 252
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_WalkToStop_R_RIG_Glamrock_Roxy",
+   "channels": 245
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|Roxy_ZeroPos_RIG_Glamrock_Roxy",
+   "channels": 32
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_Roxy_Shot_100_RIG_Glamrock_Roxy",
+   "channels": 255
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_Roxy_Shot_200_RIG_Glamrock_Roxy",
+   "channels": 254
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_Roxy_Shot_300_RIG_Glamrock_Roxy",
+   "channels": 254
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_Roxy_Shot_400_RIG_Glamrock_Roxy",
+   "channels": 257
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_Roxy_Shot_500_RIG_Glamrock_Roxy",
+   "channels": 258
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_Roxy_Shot_600_RIG_Glamrock_Roxy",
+   "channels": 257
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_Roxy_Shot_900_RIG_Glamrock_Roxy",
+   "channels": 250
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_ShatteredRoxy_Shot_700_RIG_Glamrock_Roxy",
+   "channels": 254
+  },
+  {
+   "name": "RIG_Glamrock_Roxy|RoxyIntro_ShatteredRoxy_Shot_800_RIG_Glamrock_Roxy",
+   "channels": 232
+  }
+ ],
+ "skins": [
+  {
+   "name": null,
+   "joints": 137
+  }
+ ]
+}

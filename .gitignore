@@ -1,0 +1,43 @@
+﻿# ===== Программы =====
+Blender/
+Python/
+Git/
+Unity/Hub/
+DeepSeek Harness MASS AI/
+Unity/*.msix
+
+# ===== Unity =====
+Unity/RoxyProject/Library/
+Unity/RoxyProject/Temp/
+Unity/RoxyProject/Obj/
+Unity/RoxyProject/Build/
+Unity/RoxyProject/Builds/
+Unity/RoxyProject/Logs/
+Unity/RoxyProject/UserSettings/
+Unity/RoxyProject/*.log
+Unity/RoxyProject/*.csproj
+Unity/RoxyProject/*.sln
+
+# ===== Тяжёлые ассеты =====
+*.fbx
+*.blend
+*.blend1
+*.glb
+*.gltf
+*.bin
+*.msix
+*.png
+*.jpg
+*.jpeg
+*.exr
+*.tga
+
+# ===== Сборки =====
+Roxy/Stage*/
+
+# ===== Прочее =====
+*.log
+__pycache__/
+*.pyc
+*.tmp
+*.anim

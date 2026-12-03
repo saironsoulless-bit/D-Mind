@@ -1,0 +1,862 @@
+{
+ "fbx": {
+  "file": "C:\\SAIRON\\Roxy\\Model\\T-Pose.fbx",
+  "bones": 99,
+  "dimensions": {
+   "min": [
+    -1.0548763275146484,
+    -0.3221054673194885,
+    0.0016393436817452312
+   ],
+   "max": [
+    1.0548663139343262,
+    0.6232805252075195,
+    1.9326262474060059
+   ],
+   "size": [
+    2.1097426414489746,
+    0.9453859925270081,
+    1.9309868812561035
+   ]
+  }
+ },
+ "glb": {
+  "file": "C:\\SAIRON\\Roxy\\Animations\\source\\roxanne_wolf_with_all_of_her_animations.glb",
+  "bones": 137,
+  "dimensions": {
+   "min": [
+    -0.9537925124168396,
+    -1.0895088911056519,
+    0.0026183300651609898
+   ],
+   "max": [
+    0.8387283682823181,
+    0.4063359498977661,
+    1.8946202993392944
+   ],
+   "size": [
+    1.7925208806991577,
+    1.495844841003418,
+    1.892001986503601
+   ]
+  }
+ },
+ "pairs": [
+  {
+   "fbx": "Hips",
+   "glb": "Root_jnt_03_8",
+   "status": "ok",
+   "fbx_len": 0.43227,
+   "glb_len": 0.01078,
+   "len_ratio": 40.0977,
+   "fbx_parent": null,
+   "glb_parent": "C_World_jnt_02_7"
+  },
+  {
+   "fbx": "Spine",
+   "glb": "Spine_jnt_04_9",
+   "status": "ok",
+   "fbx_len": 0.45715,
+   "glb_len": 0.1692,
+   "len_ratio": 2.7018,
+   "fbx_parent": "Hips",
+   "glb_parent": "Root_jnt_03_8"
+  },
+  {
+   "fbx": "Chest",
+   "glb": "Spine1_jnt_05_10",
+   "status": "ok",
+   "fbx_len": 0.64166,
+   "glb_len": 0.21813,
+   "len_ratio": 2.9417,
+   "fbx_parent": "Spine",
+   "glb_parent": "Spine_jnt_04_9"
+  },
+  {
+   "fbx": "Neck",
+   "glb": "Neck_jnt_06_11",
+   "status": "ok",
+   "fbx_len": 0.30377,
+   "glb_len": 0.12074,
+   "len_ratio": 2.516,
+   "fbx_parent": "Chest",
+   "glb_parent": "Spine1_jnt_05_10"
+  },
+  {
+   "fbx": "Head",
+   "glb": "Head_jnt_07_12",
+   "status": "ok",
+   "fbx_len": 0.54871,
+   "glb_len": 0.08336,
+   "len_ratio": 6.5825,
+   "fbx_parent": "Neck",
+   "glb_parent": "Neck_jnt_06_11"
+  },
+  {
+   "fbx": "Jaw",
+   "glb": "Jaw_jnt_08_13",
+   "status": "ok",
+   "fbx_len": 0.49992,
+   "glb_len": 0.08649,
+   "len_ratio": 5.78,
+   "fbx_parent": "Head",
+   "glb_parent": "Head_jnt_07_12"
+  },
+  {
+   "fbx": "Left EyeBall",
+   "glb": "L_Eye_jnt_011_17",
+   "status": "ok",
+   "fbx_len": 0.10025,
+   "glb_len": 1.84675,
+   "len_ratio": 0.0543,
+   "fbx_parent": "Head",
+   "glb_parent": "L_EyeALL_jnt_010_16"
+  },
+  {
+   "fbx": "Right EyeBall",
+   "glb": "R_Eye_jnt_015_24",
+   "status": "ok",
+   "fbx_len": 0.10025,
+   "glb_len": 1.84675,
+   "len_ratio": 0.0543,
+   "fbx_parent": "Head",
+   "glb_parent": "R_EyeALL_jnt_014_23"
+  },
+  {
+   "fbx": "Left Upper EyeLID",
+   "glb": "L_UpperEyelid_jnt_012_19",
+   "status": "ok",
+   "fbx_len": 0.10025,
+   "glb_len": 1.84675,
+   "len_ratio": 0.0543,
+   "fbx_parent": "Head",
+   "glb_parent": "L_EyeALL_jnt_010_16"
+  },
+  {
+   "fbx": "Left Lower EyeLID",
+   "glb": "L_LowerEyelid_jnt_013_21",
+   "status": "ok",
+   "fbx_len": 0.10025,
+   "glb_len": 1.84675,
+   "len_ratio": 0.0543,
+   "fbx_parent": "Head",
+   "glb_parent": "L_EyeALL_jnt_010_16"
+  },
+  {
+   "fbx": "Right Upper EyeLID",
+   "glb": "R_UpperEyelid_jnt_016_26",
+   "status": "ok",
+   "fbx_len": 0.10025,
+   "glb_len": 1.84675,
+   "len_ratio": 0.0543,
+   "fbx_parent": "Head",
+   "glb_parent": "R_EyeALL_jnt_014_23"
+  },
+  {
+   "fbx": "Right Lower EyeLID",
+   "glb": "R_LowerEyelid_jnt_017_28",
+   "status": "ok",
+   "fbx_len": 0.10025,
+   "glb_len": 1.84675,
+   "len_ratio": 0.0543,
+   "fbx_parent": "Head",
+   "glb_parent": "R_EyeALL_jnt_014_23"
+  },
+  {
+   "fbx": "Left Ear",
+   "glb": "L_Ear_jnt_018_30",
+   "status": "ok",
+   "fbx_len": 0.33573,
+   "glb_len": 0.13218,
+   "len_ratio": 2.54,
+   "fbx_parent": "Head",
+   "glb_parent": "Head_jnt_07_12"
+  },
+  {
+   "fbx": "Left Ear Ring",
+   "glb": "L_Earing_jnt_019_31",
+   "status": "ok",
+   "fbx_len": 0.16592,
+   "glb_len": 1.98996,
+   "len_ratio": 0.0834,
+   "fbx_parent": "Left Ear",
+   "glb_parent": "L_Ear_jnt_018_30"
+  },
+  {
+   "fbx": "Right Ear",
+   "glb": "R_Ear_jnt_021_35",
+   "status": "ok",
+   "fbx_len": 0.33572,
+   "glb_len": 0.13217,
+   "len_ratio": 2.54,
+   "fbx_parent": "Head",
+   "glb_parent": "Head_jnt_07_12"
+  },
+  {
+   "fbx": "Right Ear Ring",
+   "glb": "R_Earing_jnt_022_36",
+   "status": "ok",
+   "fbx_len": 0.16592,
+   "glb_len": 1.98996,
+   "len_ratio": 0.0834,
+   "fbx_parent": "Right Ear",
+   "glb_parent": "R_Ear_jnt_021_35"
+  },
+  {
+   "fbx": "Green Hair 1",
+   "glb": "FrontHairA_jnt_024_40",
+   "status": "ok",
+   "fbx_len": 0.18859,
+   "glb_len": 0.07425,
+   "len_ratio": 2.54,
+   "fbx_parent": "Head",
+   "glb_parent": "Head_jnt_07_12"
+  },
+  {
+   "fbx": "Green Hair 2",
+   "glb": "FrontHairB_jnt_025_41",
+   "status": "ok",
+   "fbx_len": 0.34606,
+   "glb_len": 0.13625,
+   "len_ratio": 2.54,
+   "fbx_parent": "Green Hair 1",
+   "glb_parent": "FrontHairA_jnt_024_40"
+  },
+  {
+   "fbx": "Green Hair 3",
+   "glb": "FrontHairC_jnt_026_42",
+   "status": "ok",
+   "fbx_len": 0.22149,
+   "glb_len": 0.0872,
+   "len_ratio": 2.5399,
+   "fbx_parent": "Green Hair 2",
+   "glb_parent": "FrontHairB_jnt_025_41"
+  },
+  {
+   "fbx": "Green Hair 4",
+   "glb": "FrontHairD_jnt_027_43",
+   "status": "ok",
+   "fbx_len": 0.19434,
+   "glb_len": 1.92446,
+   "len_ratio": 0.101,
+   "fbx_parent": "Green Hair 3",
+   "glb_parent": "FrontHairC_jnt_026_42"
+  },
+  {
+   "fbx": "Back Hair 1",
+   "glb": "HairB_jnt_028_45",
+   "status": "ok",
+   "fbx_len": 0.43713,
+   "glb_len": 0.1721,
+   "len_ratio": 2.54,
+   "fbx_parent": "Head",
+   "glb_parent": "Head_jnt_07_12"
+  },
+  {
+   "fbx": "Back Hair 2",
+   "glb": "HairC_jnt_029_46",
+   "status": "ok",
+   "fbx_len": 0.58221,
+   "glb_len": 0.22922,
+   "len_ratio": 2.54,
+   "fbx_parent": "Back Hair 1",
+   "glb_parent": "HairB_jnt_028_45"
+  },
+  {
+   "fbx": "Back Hair 3",
+   "glb": "HairD_jnt_030_47",
+   "status": "ok",
+   "fbx_len": 0.46508,
+   "glb_len": 0.1831,
+   "len_ratio": 2.54,
+   "fbx_parent": "Back Hair 2",
+   "glb_parent": "HairC_jnt_029_46"
+  },
+  {
+   "fbx": "Back Hair 4",
+   "glb": "HairE_jnt_031_48",
+   "status": "ok",
+   "fbx_len": 0.49665,
+   "glb_len": 0.19553,
+   "len_ratio": 2.54,
+   "fbx_parent": "Back Hair 3",
+   "glb_parent": "HairD_jnt_030_47"
+  },
+  {
+   "fbx": "Left Shoulder",
+   "glb": "L_Shoulder_jnt_035_54",
+   "status": "ok",
+   "fbx_len": 0.1013,
+   "glb_len": 0.18759,
+   "len_ratio": 0.54,
+   "fbx_parent": "Chest",
+   "glb_parent": "Spine1_jnt_05_10"
+  },
+  {
+   "fbx": "Left Arm",
+   "glb": "L_Elbow_jnt_036_55",
+   "status": "ok",
+   "fbx_len": 0.95296,
+   "glb_len": 0.152,
+   "len_ratio": 6.2696,
+   "fbx_parent": "Left Shoulder",
+   "glb_parent": "L_Shoulder_jnt_035_54"
+  },
+  {
+   "fbx": "Left Elbow",
+   "glb": "L_Wrist_jnt_037_56",
+   "status": "ok",
+   "fbx_len": 0.77214,
+   "glb_len": 0.09061,
+   "len_ratio": 8.5211,
+   "fbx_parent": "Left Arm",
+   "glb_parent": "L_Elbow_jnt_036_55"
+  },
+  {
+   "fbx": "Left Hand",
+   "glb": "L_Prop_jnt_038_57",
+   "status": "ok",
+   "fbx_len": 0.33126,
+   "glb_len": 0.09062,
+   "len_ratio": 3.6556,
+   "fbx_parent": "Left Elbow",
+   "glb_parent": "L_Wrist_jnt_037_56"
+  },
+  {
+   "fbx": "Right Shoulder",
+   "glb": "R_Shoulder_jnt_051_79",
+   "status": "ok",
+   "fbx_len": 0.1013,
+   "glb_len": 0.18759,
+   "len_ratio": 0.54,
+   "fbx_parent": "Chest",
+   "glb_parent": "Spine1_jnt_05_10"
+  },
+  {
+   "fbx": "Right Arm",
+   "glb": "R_Elbow_jnt_052_80",
+   "status": "ok",
+   "fbx_len": 0.95296,
+   "glb_len": 0.152,
+   "len_ratio": 6.2696,
+   "fbx_parent": "Right Shoulder",
+   "glb_parent": "R_Shoulder_jnt_051_79"
+  },
+  {
+   "fbx": "Right Elbow",
+   "glb": "R_Wrist_jnt_053_81",
+   "status": "ok",
+   "fbx_len": 0.77214,
+   "glb_len": 0.09061,
+   "len_ratio": 8.5211,
+   "fbx_parent": "Right Arm",
+   "glb_parent": "R_Elbow_jnt_052_80"
+  },
+  {
+   "fbx": "Right Hand",
+   "glb": "R_Prop_jnt_054_82",
+   "status": "ok",
+   "fbx_len": 0.33126,
+   "glb_len": 0.09062,
+   "len_ratio": 3.6556,
+   "fbx_parent": "Right Elbow",
+   "glb_parent": "R_Wrist_jnt_053_81"
+  },
+  {
+   "fbx": "Left Pinky 1",
+   "glb": "L_PinkyA_jnt_039_59",
+   "status": "ok",
+   "fbx_len": 0.13012,
+   "glb_len": 0.0666,
+   "len_ratio": 1.9537,
+   "fbx_parent": "Left Hand",
+   "glb_parent": "L_Wrist_jnt_037_56"
+  },
+  {
+   "fbx": "Left Pinky 2",
+   "glb": "L_PinkyB_jnt_040_60",
+   "status": "ok",
+   "fbx_len": 0.03905,
+   "glb_len": 1.89393,
+   "len_ratio": 0.0206,
+   "fbx_parent": "Left Pinky 1",
+   "glb_parent": "L_PinkyA_jnt_039_59"
+  },
+  {
+   "fbx": "Left Pinky 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Left Middle 1",
+   "glb": "L_MiddleA_jnt_041_62",
+   "status": "ok",
+   "fbx_len": 0.12942,
+   "glb_len": 0.0666,
+   "len_ratio": 1.9432,
+   "fbx_parent": "Left Hand",
+   "glb_parent": "L_Wrist_jnt_037_56"
+  },
+  {
+   "fbx": "Left Middle 2",
+   "glb": "L_MiddleB_jnt_042_63",
+   "status": "ok",
+   "fbx_len": 0.03975,
+   "glb_len": 1.89509,
+   "len_ratio": 0.021,
+   "fbx_parent": "Left Middle 1",
+   "glb_parent": "L_MiddleA_jnt_041_62"
+  },
+  {
+   "fbx": "Left Middle 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Left Index 1",
+   "glb": "L_IndexA_jnt_043_65",
+   "status": "ok",
+   "fbx_len": 0.133,
+   "glb_len": 0.0666,
+   "len_ratio": 1.9969,
+   "fbx_parent": "Left Hand",
+   "glb_parent": "L_Wrist_jnt_037_56"
+  },
+  {
+   "fbx": "Left Index 2",
+   "glb": "L_IndexB_jnt_044_66",
+   "status": "ok",
+   "fbx_len": 0.03617,
+   "glb_len": 1.89345,
+   "len_ratio": 0.0191,
+   "fbx_parent": "Left Index 1",
+   "glb_parent": "L_IndexA_jnt_043_65"
+  },
+  {
+   "fbx": "Left Index 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Left Thumb 1",
+   "glb": "L_ThumbA_jnt_045_68",
+   "status": "ok",
+   "fbx_len": 0.1316,
+   "glb_len": 0.0666,
+   "len_ratio": 1.976,
+   "fbx_parent": "Left Hand",
+   "glb_parent": "L_Wrist_jnt_037_56"
+  },
+  {
+   "fbx": "Left Thumb 2",
+   "glb": "L_ThumbB_jnt_046_69",
+   "status": "ok",
+   "fbx_len": 0.03757,
+   "glb_len": 1.81211,
+   "len_ratio": 0.0207,
+   "fbx_parent": "Left Thumb 1",
+   "glb_parent": "L_ThumbA_jnt_045_68"
+  },
+  {
+   "fbx": "Left Thumb 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Left Ring 1",
+   "glb": "L_MiddleA_jnt_041_62",
+   "status": "ok",
+   "fbx_len": 0.11926,
+   "glb_len": 0.0666,
+   "len_ratio": 1.7906,
+   "fbx_parent": "Left Hand",
+   "glb_parent": "L_Wrist_jnt_037_56"
+  },
+  {
+   "fbx": "Left Ring 2",
+   "glb": "L_MiddleB_jnt_042_63",
+   "status": "ok",
+   "fbx_len": 0.04955,
+   "glb_len": 1.89509,
+   "len_ratio": 0.0261,
+   "fbx_parent": "Left Ring 1",
+   "glb_parent": "L_MiddleA_jnt_041_62"
+  },
+  {
+   "fbx": "Left Ring 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Right Pinky 1",
+   "glb": "R_PinkyA_jnt_055_84",
+   "status": "ok",
+   "fbx_len": 0.13012,
+   "glb_len": 0.0666,
+   "len_ratio": 1.9538,
+   "fbx_parent": "Right Hand",
+   "glb_parent": "R_Wrist_jnt_053_81"
+  },
+  {
+   "fbx": "Right Pinky 2",
+   "glb": "R_PinkyB_jnt_056_85",
+   "status": "ok",
+   "fbx_len": 0.03905,
+   "glb_len": 1.89392,
+   "len_ratio": 0.0206,
+   "fbx_parent": "Right Pinky 1",
+   "glb_parent": "R_PinkyA_jnt_055_84"
+  },
+  {
+   "fbx": "Right Pinky 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Right Middle 1",
+   "glb": "R_MiddleA_jnt_057_87",
+   "status": "ok",
+   "fbx_len": 0.12943,
+   "glb_len": 0.06661,
+   "len_ratio": 1.9431,
+   "fbx_parent": "Right Hand",
+   "glb_parent": "R_Wrist_jnt_053_81"
+  },
+  {
+   "fbx": "Right Middle 2",
+   "glb": "R_MiddleB_jnt_058_88",
+   "status": "ok",
+   "fbx_len": 0.03975,
+   "glb_len": 1.89509,
+   "len_ratio": 0.021,
+   "fbx_parent": "Right Middle 1",
+   "glb_parent": "R_MiddleA_jnt_057_87"
+  },
+  {
+   "fbx": "Right Middle 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Right Index 1",
+   "glb": "R_IndexA_jnt_059_90",
+   "status": "ok",
+   "fbx_len": 0.13298,
+   "glb_len": 0.0666,
+   "len_ratio": 1.9968,
+   "fbx_parent": "Right Hand",
+   "glb_parent": "R_Wrist_jnt_053_81"
+  },
+  {
+   "fbx": "Right Index 2",
+   "glb": "R_IndexB_jnt_060_91",
+   "status": "ok",
+   "fbx_len": 0.03617,
+   "glb_len": 1.89345,
+   "len_ratio": 0.0191,
+   "fbx_parent": "Right Index 1",
+   "glb_parent": "R_IndexA_jnt_059_90"
+  },
+  {
+   "fbx": "Right Index 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Right Thumb 1",
+   "glb": "R_ThumbA_jnt_061_93",
+   "status": "ok",
+   "fbx_len": 0.1316,
+   "glb_len": 0.0666,
+   "len_ratio": 1.976,
+   "fbx_parent": "Right Hand",
+   "glb_parent": "R_Wrist_jnt_053_81"
+  },
+  {
+   "fbx": "Right Thumb 2",
+   "glb": "R_ThumbB_jnt_062_94",
+   "status": "ok",
+   "fbx_len": 0.03757,
+   "glb_len": 1.81211,
+   "len_ratio": 0.0207,
+   "fbx_parent": "Right Thumb 1",
+   "glb_parent": "R_ThumbA_jnt_061_93"
+  },
+  {
+   "fbx": "Right Thumb 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Right Ring 1",
+   "glb": "R_MiddleA_jnt_057_87",
+   "status": "ok",
+   "fbx_len": 0.11926,
+   "glb_len": 0.06661,
+   "len_ratio": 1.7904,
+   "fbx_parent": "Right Hand",
+   "glb_parent": "R_Wrist_jnt_053_81"
+  },
+  {
+   "fbx": "Right Ring 2",
+   "glb": "R_MiddleB_jnt_058_88",
+   "status": "ok",
+   "fbx_len": 0.04955,
+   "glb_len": 1.89509,
+   "len_ratio": 0.0261,
+   "fbx_parent": "Right Ring 1",
+   "glb_parent": "R_MiddleA_jnt_057_87"
+  },
+  {
+   "fbx": "Right Ring 3",
+   "glb": null,
+   "status": "no_glb_counterpart"
+  },
+  {
+   "fbx": "Left leg",
+   "glb": "L_UpperLeg_jnt_066_102",
+   "status": "ok",
+   "fbx_len": 1.04415,
+   "glb_len": 0.20735,
+   "len_ratio": 5.0356,
+   "fbx_parent": "Hips",
+   "glb_parent": "Root_jnt_03_8"
+  },
+  {
+   "fbx": "Left Knee",
+   "glb": "L_Knee_jnt_067_103",
+   "status": "ok",
+   "fbx_len": 1.22261,
+   "glb_len": 0.24028,
+   "len_ratio": 5.0883,
+   "fbx_parent": "Left leg",
+   "glb_parent": "L_UpperLeg_jnt_066_102"
+  },
+  {
+   "fbx": "Left Foot",
+   "glb": "L_Ankle_jnt_068_104",
+   "status": "ok",
+   "fbx_len": 0.28156,
+   "glb_len": 0.1148,
+   "len_ratio": 2.4526,
+   "fbx_parent": "Left Knee",
+   "glb_parent": "L_Knee_jnt_067_103"
+  },
+  {
+   "fbx": "Left Toe",
+   "glb": "L_Toe_jnt_069_105",
+   "status": "ok",
+   "fbx_len": 0.29141,
+   "glb_len": 0.17382,
+   "len_ratio": 1.6765,
+   "fbx_parent": "Left Foot",
+   "glb_parent": "L_Ankle_jnt_068_104"
+  },
+  {
+   "fbx": "Right leg",
+   "glb": "R_UpperLeg_jnt_072_111",
+   "status": "ok",
+   "fbx_len": 1.04415,
+   "glb_len": 0.20735,
+   "len_ratio": 5.0356,
+   "fbx_parent": "Hips",
+   "glb_parent": "Root_jnt_03_8"
+  },
+  {
+   "fbx": "Right Knee",
+   "glb": "R_Knee_jnt_073_112",
+   "status": "ok",
+   "fbx_len": 1.22261,
+   "glb_len": 0.24028,
+   "len_ratio": 5.0883,
+   "fbx_parent": "Right leg",
+   "glb_parent": "R_UpperLeg_jnt_072_111"
+  },
+  {
+   "fbx": "Right Foot",
+   "glb": "R_Ankle_jnt_074_113",
+   "status": "ok",
+   "fbx_len": 0.28109,
+   "glb_len": 0.1148,
+   "len_ratio": 2.4484,
+   "fbx_parent": "Right Knee",
+   "glb_parent": "R_Knee_jnt_073_112"
+  },
+  {
+   "fbx": "Right Toe",
+   "glb": "R_Toe_jnt_075_114",
+   "status": "ok",
+   "fbx_len": 0.29114,
+   "glb_len": 0.17382,
+   "len_ratio": 1.675,
+   "fbx_parent": "Right Foot",
+   "glb_parent": "R_Ankle_jnt_074_113"
+  },
+  {
+   "fbx": "Tail 1",
+   "glb": "TailBase_jnt_079_122",
+   "status": "ok",
+   "fbx_len": 0.36073,
+   "glb_len": 0.14475,
+   "len_ratio": 2.4921,
+   "fbx_parent": "Hips",
+   "glb_parent": "Root_jnt_03_8"
+  },
+  {
+   "fbx": "Tail 2",
+   "glb": "TailB_jnt_080_123",
+   "status": "ok",
+   "fbx_len": 0.36073,
+   "glb_len": 0.14202,
+   "len_ratio": 2.54,
+   "fbx_parent": "Tail 1",
+   "glb_parent": "TailBase_jnt_079_122"
+  },
+  {
+   "fbx": "Tail 3",
+   "glb": "TailC_jnt_081_124",
+   "status": "ok",
+   "fbx_len": 0.36073,
+   "glb_len": 0.14202,
+   "len_ratio": 2.54,
+   "fbx_parent": "Tail 2",
+   "glb_parent": "TailB_jnt_080_123"
+  },
+  {
+   "fbx": "Tail 4",
+   "glb": "TailD_jnt_082_125",
+   "status": "ok",
+   "fbx_len": 0.36073,
+   "glb_len": 0.14202,
+   "len_ratio": 2.54,
+   "fbx_parent": "Tail 3",
+   "glb_parent": "TailC_jnt_081_124"
+  },
+  {
+   "fbx": "Tail 5",
+   "glb": "TailE_jnt_083_126",
+   "status": "ok",
+   "fbx_len": 0.4,
+   "glb_len": 0.14202,
+   "len_ratio": 2.8165,
+   "fbx_parent": "Tail 4",
+   "glb_parent": "TailD_jnt_082_125"
+  }
+ ],
+ "stats": {
+  "mapped_ok": 65,
+  "no_counterpart": 10,
+  "missing_fbx": [],
+  "missing_glb": [],
+  "unmapped_fbx": [
+   "Back Hair 4_end",
+   "Green Hair 4_end",
+   "Jaw_end",
+   "Left Ear Ring_end",
+   "Left EyeBall_end",
+   "Left Index 3_end",
+   "Left Lower EyeLID_end",
+   "Left Middle 3_end",
+   "Left Pinky 3_end",
+   "Left Ring 3_end",
+   "Left Thumb 3_end",
+   "Left Toe_end",
+   "Left Upper EyeLID_end",
+   "Right Ear Ring_end",
+   "Right EyeBall_end",
+   "Right Index 3_end",
+   "Right Lower EyeLID_end",
+   "Right Middle 3_end",
+   "Right Pinky 3_end",
+   "Right Ring 3_end",
+   "Right Thumb 3_end",
+   "Right Toe_end",
+   "Right Upper EyeLID_end",
+   "Tail 5_end"
+  ],
+  "unmapped_glb_helpers": [
+   "GLTF_created_0_rootJoint",
+   "HeadMiddle_Jiggle_jnt_033_51",
+   "Jaw_Jiggle_jnt_09_14",
+   "Jaw_Jiggle_jnt_end_092_15",
+   "Jumpscare_jnt_091_140",
+   "Jumpscare_jnt_end_0134_141",
+   "L_AnkleIK_tracking_jnt_087_132",
+   "L_AnkleIK_tracking_jnt_end_0130_133",
+   "L_Elbow_Jiggle_jnt_047_71",
+   "L_Elbow_Jiggle_jnt_end_0111_72",
+   "L_Knee_Jiggle_jnt_070_107",
+   "L_Knee_Jiggle_jnt_end_0122_108",
+   "L_Knee_PV__tracking_jnt_088_134",
+   "L_Knee_PV__tracking_jnt_end_0131_135",
+   "L_Prop_jnt_end_0106_58",
+   "L_Shoulder_Jiggle_jnt_048_73",
+   "L_Shoulder_Jiggle_jnt_end_0112_74",
+   "L_UpperLeg_Jiggle_jnt_071_109",
+   "L_UpperLeg_Jiggle_jnt_end_0123_110",
+   "R_AnkleIK_tracking_jnt_086_130",
+   "R_AnkleIK_tracking_jnt_end_0129_131",
+   "R_Elbow_Jiggle_jnt_063_96",
+   "R_Elbow_Jiggle_jnt_end_0118_97",
+   "R_Knee_Jiggle_jnt_076_116",
+   "R_Knee_Jiggle_jnt_end_0125_117",
+   "R_Knee_PV__tracking_jnt_089_136",
+   "R_Knee_PV__tracking_jnt_end_0132_137",
+   "R_Prop_jnt_end_0115_83",
+   "R_Shoulder_Jiggle_jnt_064_98",
+   "R_Shoulder_Jiggle_jnt_end_0119_99",
+   "R_UpperLeg_Jiggle_jnt_077_118",
+   "R_UpperLeg_Jiggle_jnt_end_0126_119",
+   "Root_Jiggle_jnt_078_120",
+   "Root_Jiggle_jnt_end_0127_121",
+   "Snout_Jiggle_jnt_034_52",
+   "Snout_Jiggle_jnt_end_0105_53",
+   "Spine1_Jiggle_jnt_065_100",
+   "Spine1_Jiggle_jnt_end_0120_101",
+   "World_Prop_jnt_090_138",
+   "World_Prop_jnt_end_0133_139",
+   "_rootJoint_6"
+  ],
+  "unmapped_glb_real": [
+   "C_World_jnt_02_7",
+   "FrontHairD_jnt_end_0103_44",
+   "HairEND_jnt_032_49",
+   "HairEND_jnt_end_0104_50",
+   "L_EarEND_jnt_020_33",
+   "L_EarEND_jnt_end_0100_34",
+   "L_Earing_jnt_end_099_32",
+   "L_EyeALL_jnt_010_16",
+   "L_Eye_jnt_end_093_18",
+   "L_IndexB_jnt_end_0109_67",
+   "L_LowerEyelid_jnt_end_095_22",
+   "L_MiddleB_jnt_end_0108_64",
+   "L_PinkyB_jnt_end_0107_61",
+   "L_ShoulderPad_jnt_049_75",
+   "L_ShoulderPad_jnt_end_0113_76",
+   "L_ThumbB_jnt_end_0110_70",
+   "L_Toe_jnt_end_0121_106",
+   "L_UpperEyelid_jnt_end_094_20",
+   "R_EarEND_jnt_023_38",
+   "R_EarEND_jnt_end_0102_39",
+   "R_Earing_jnt_end_0101_37",
+   "R_EyeALL_jnt_014_23",
+   "R_Eye_jnt_end_096_25",
+   "R_IndexB_jnt_end_00_92",
+   "R_LowerEyelid_jnt_end_098_29",
+   "R_MiddleB_jnt_end_0117_89",
+   "R_PinkyB_jnt_end_0116_86",
+   "R_ShoulderPad_jnt_050_77",
+   "R_ShoulderPad_jnt_end_0114_78",
+   "R_ThumbB_jnt_end_01_95",
+   "R_Toe_jnt_end_0124_115",
+   "R_UpperEyelid_jnt_end_097_27",
+   "TailEND_jnt_085_128",
+   "TailEND_jnt_end_0128_129",
+   "TailF_jnt_084_127"
+  ],
+  "len_ratio_median": 1.9969,
+  "len_ratio_mean": 2.8155,
+  "len_ratio_min": 0.0191,
+  "len_ratio_max": 40.0977
+ }
+}
