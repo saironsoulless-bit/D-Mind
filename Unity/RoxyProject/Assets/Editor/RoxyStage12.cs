@@ -84,7 +84,7 @@ public static class RoxyStage12
         var avatar = AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<Avatar>().FirstOrDefault();
         var animator = model.GetComponentInChildren<Animator>();
         if (animator == null) animator = model.AddComponent<Animator>();
-        animator.avatar = avatar;
+        animator.avatar = null;   // клипы Generic
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
@@ -92,6 +92,7 @@ public static class RoxyStage12
         ApplyLoops(clips);
         var ctrl = BuildController(clips);
         animator.runtimeAnimatorController = ctrl;
+        animator.enabled = true;
 
         var camGo = new GameObject("Main Camera");
         camGo.tag = "MainCamera";
@@ -114,35 +115,38 @@ public static class RoxyStage12
         p.mode = RoxyPlayerController.Mode.Human;
         p.allowHumanForm = true;
 
-        p.humanIdle = "Dwarf Idle";
-        p.humanWalk = "Walking";
-        p.humanRun = "Fast Run";
-        p.humanJump = "Jumping";
-        p.humanJumpRun = "runJump";
-        p.humanTurnL = "Left Turn";
-        p.humanTurnR = "Right Turn";
-        p.jumpIdleClip = "Jumping";
+        p.humanIdle = "R_Dwarf_Idle";
+        p.humanWalk = "R_Walking";
+        p.humanRun = "R_Fast_Run";
+        p.humanJump = "R_Jumping";
+        p.humanJumpRun = "R_runJump";
+        p.humanTurnL = "R_Left_Turn";
+        p.humanTurnR = "R_Right_Turn";
+        p.jumpIdleClip = "R_Jumping";
         p.faceLayerName = "";
         p.faceClipName = "";
 
         // волчьих пока нет — ставим людские, чтобы не падало
-        p.wolfIdle = "Dwarf Idle";
-        p.wolfWalk = "Walking";
-        p.wolfRun = "Fast Run";
-        p.wolfDashClip = "Fast Run";
-        p.wolfVentJump = "Jumping";
-        p.wolfVentLand = "Jumping";
-        p.wolfPounceAntic = "Jumping";
-        p.wolfPounceIn = "Jumping";
-        p.wolfPounceLoop = "Jumping";
-        p.wolfPounceLand = "Jumping";
-        p.wolfTurnL = "Left Turn";
-        p.wolfTurnR = "Right Turn";
-        p.wolfStrafeWalkL = "Walking";
-        p.wolfStrafeWalkR = "Walking";
-        p.wolfStrafeL = "Walking";
-        p.wolfStrafeR = "Walking";
+        p.wolfIdle = "R_Dwarf_Idle";
+        p.wolfWalk = "R_Walking";
+        p.wolfRun = "R_Fast_Run";
+        p.wolfDashClip = "R_Fast_Run";
+        p.wolfVentJump = "R_Jumping";
+        p.wolfVentLand = "R_Jumping";
+        p.wolfPounceAntic = "R_Jumping";
+        p.wolfPounceIn = "R_Jumping";
+        p.wolfPounceLoop = "R_Jumping";
+        p.wolfPounceLand = "R_Jumping";
+        p.wolfTurnL = "R_Left_Turn";
+        p.wolfTurnR = "R_Right_Turn";
+        p.wolfStrafeWalkL = "R_Walking";
+        p.wolfStrafeWalkR = "R_Walking";
+        p.wolfStrafeL = "R_Walking";
+        p.wolfStrafeR = "R_Walking";
 
+        // рантайм-пекарь: снимает Mixamo по кадрам в билде
+        var baker = pg.AddComponent<RuntimeBaker>();
+        baker.animator = animator;
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
         AssetDatabase.Refresh();
@@ -302,35 +306,26 @@ public static class RoxyStage12
 
     static List<AnimationClip> LoadMixamo()
     {
+        // клипы, запечённые В БИЛДЕ (там игровой цикл продвигает время)
         var list = new List<AnimationClip>();
-        var seen = new HashSet<string>();
-        foreach (var f in MixamoFiles)
+        foreach (var g in AssetDatabase.FindAssets("t:AnimationClip",
+                     new[] { "Assets/Roxy/Animations/RuntimeBaked" }))
         {
-            string p = Path.Combine(MixamoDir, f).Replace('\\', '/');
-            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(p))
-                if (o is AnimationClip c && !c.name.StartsWith("__preview") && seen.Add(c.name))
-                    list.Add(c);
+            var c = AssetDatabase.LoadAssetAtPath<AnimationClip>(AssetDatabase.GUIDToAssetPath(g));
+            if (c != null) list.Add(c);
         }
         return list.OrderBy(c => c.name).ToList();
     }
-
-    /// <summary>
-    /// Зацикливание Mixamo-клипов ЧЕРЕЗ ИМПОРТЁР.
-    /// AnimationUtility.SetAnimationClipSettings на FBX-саб-ассетах не
-    /// сохраняется — в сборку уходит незацикленный клип, анимация проходит
-    /// один раз и замирает. Поэтому правим ModelImporter.clipAnimations.
-    /// </summary>
     static void ApplyLoops(List<AnimationClip> clips)
     {
         foreach (var f in MixamoFiles)
         {
             string p = Path.Combine(MixamoDir, f).Replace('\\', '/');
             var mi = AssetImporter.GetAtPath(p) as ModelImporter;
-            if (mi == null) { Debug.LogWarning($"[S12] нет импортёра {p}"); continue; }
+            if (mi == null) continue;
 
             string n = f.ToLowerInvariant();
-            bool loop = n.Contains("idle") || n.Contains("walk") || n.Contains("run")
-                     || n.Contains("turn");
+            bool loop = n.Contains("idle") || n.Contains("walk") || n.Contains("run") || n.Contains("turn");
             if (n.Contains("jump")) loop = false;
 
             var arr = mi.clipAnimations;
@@ -342,19 +337,19 @@ public static class RoxyStage12
             {
                 if (ca.loopTime != loop) { ca.loopTime = loop; changed = true; }
 
-                // фиксируем позицию корня: иначе персонаж уезжает внутри клипа
-                // и на стыке петли телепортируется назад
-                bool lockXZ = !n.Contains("jump");
-                bool lockY = !n.Contains("jump");
-                if (ca.lockRootPositionXZ != lockXZ) { ca.lockRootPositionXZ = lockXZ; changed = true; }
-                if (ca.lockRootHeightY != lockY) { ca.lockRootHeightY = lockY; changed = true; }
-                if (ca.lockRootRotation != true) { ca.lockRootRotation = true; changed = true; }
+                // root motion ДОЛЖЕН создаваться — снимаем все фиксации
+                if (ca.lockRootPositionXZ) { ca.lockRootPositionXZ = false; changed = true; }
+                if (ca.keepOriginalPositionXZ) { ca.keepOriginalPositionXZ = false; changed = true; }
+                if (ca.lockRootHeightY) { ca.lockRootHeightY = false; changed = true; }
+                if (ca.keepOriginalPositionY) { ca.keepOriginalPositionY = false; changed = true; }
+                if (ca.lockRootRotation) { ca.lockRootRotation = false; changed = true; }
+                if (ca.keepOriginalOrientation) { ca.keepOriginalOrientation = false; changed = true; }
             }
 
             if (!changed) continue;
             mi.clipAnimations = arr;
             mi.SaveAndReimport();
-            Debug.Log($"[S12] импортёр: loop={loop} для {f}");
+            Debug.Log($"[S12] {f}: loop={loop}, root motion свободен");
         }
 
         foreach (var c in clips)
@@ -378,6 +373,11 @@ public static class RoxyStage12
             var st = sm.AddState(c.name);
             st.motion = c;
             if (first == null) first = st;
+
+            string nn = c.name.ToLowerInvariant();
+            bool lp = nn.Contains("idle") || nn.Contains("walk") || nn.Contains("run") || nn.Contains("turn");
+            if (nn.Contains("jump")) lp = false;
+            if (lp) { var tr = st.AddTransition(st); tr.hasExitTime = true; tr.exitTime = 1f; tr.duration = 0f; tr.hasFixedDuration = true; }
         }
         if (first != null) sm.defaultState = first;
         AssetDatabase.SaveAssets();
