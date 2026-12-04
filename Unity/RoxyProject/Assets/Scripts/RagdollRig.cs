@@ -46,6 +46,7 @@ public class RagdollRig : MonoBehaviour
     readonly List<GameObject> _balls = new List<GameObject>();
     readonly List<Transform> _targets = new List<Transform>();
     int _thrown;
+    int _ignoredPairs;
     float _fpsAcc;
     int _fpsFrames;
     float _fps;
@@ -100,6 +101,7 @@ public class RagdollRig : MonoBehaviour
             _startPose[i] = new BoneState { pos = bones[i].position, rot = bones[i].rotation };
 
         BuildTargetList();
+        BuildIgnorePairs();
 
         // оптимизация решателя под 150+ тел
         Physics.defaultSolverIterations = 12;
@@ -131,6 +133,134 @@ public class RagdollRig : MonoBehaviour
         foreach (var g in good) if (map.TryGetValue(g, out var t)) _targets.Add(t);
         if (_targets.Count == 0)
             foreach (var b in bones) if (b != null) _targets.Add(b);
+    }
+
+    /// <summary>
+    /// Список пар коллайдеров, которым разрешено НЕ сталкиваться.
+    ///
+    /// Самоколлизии включены, иначе рука проходит сквозь торс. Но часть пар
+    /// обязана их игнорировать, иначе шарниры воюют с решателем и куклу рвёт:
+    ///
+    ///   1. СОСЕДИ ПО ЦЕПОЧКЕ (родитель, ребёнок, брат, дед/внук) — их капсулы
+    ///      всегда стыкуются в точке сустава.
+    ///   2. ПАРЫ, ПЕРЕКРЫВАЮЩИЕСЯ УЖЕ В СТАРТОВОЙ ПОЗЕ — физика не может их
+    ///      развести, потому что они «вложены» изначально (глаз внутри века,
+    ///      jiggle-кость внутри родителя, наплечник в плече). Любая попытка
+    ///      растащить их даёт вечное дрожание, поэтому такие пары отключаются.
+    ///
+    /// Всё остальное сталкивается: рука в торсе, нога в ноге — уже нет.
+    /// </summary>
+    void BuildIgnorePairs()
+    {
+        if (bodies == null || bodies.Length == 0) return;
+
+        var byTransform = new Dictionary<Transform, Collider>();
+        foreach (var rb in bodies)
+        {
+            if (rb == null) continue;
+            var c = rb.GetComponent<Collider>();
+            if (c != null) byTransform[rb.transform] = c;
+        }
+
+        int byChain = 0, byOverlap = 0, byInternal = 0;
+        var list = new List<Transform>(byTransform.Keys);
+        for (int i = 0; i < list.Count; i++)
+        {
+            for (int j = i + 1; j < list.Count; j++)
+            {
+                var a = list[i];
+                var b = list[j];
+                var ca = byTransform[a];
+                var cb = byTransform[b];
+
+                if (MustIgnoreByChain(a, b))
+                {
+                    Physics.IgnoreCollision(ca, cb, true);
+                    _ignorePairs.Add((ca, cb));
+                    byChain++;
+                    continue;
+                }
+
+                // Внутренняя механика (jiggle-цепочки) лежит ВНУТРИ тела.
+                // Её коллайдер не должен сталкиваться ни с чем — иначе она
+                // вечно пересекается с ближайшей костью и только дрожит.
+                if (IsInternal(a.name) || IsInternal(b.name))
+                {
+                    Physics.IgnoreCollision(ca, cb, true);
+                    _ignorePairs.Add((ca, cb));
+                    byInternal++;
+                    continue;
+                }
+
+                // перекрываются в стартовой позе — развести нельзя
+                if (Physics.ComputePenetration(ca, a.position, a.rotation, cb, b.position, b.rotation,
+                                               out _, out float pen) && pen > 0.0005f)
+                {
+                    Physics.IgnoreCollision(ca, cb, true);
+                    _ignorePairs.Add((ca, cb));
+                    byOverlap++;
+                }
+            }
+        }
+        _ignoredPairs = byChain + byOverlap + byInternal;
+        _ignoredSet = new HashSet<(Collider, Collider)>();
+        foreach (var kv in _ignorePairs)
+        {
+            var (ca, cb) = kv;
+            _ignoredSet.Add(Key(ca, cb));
+        }
+        Debug.Log($"[RAGDOLL] самоколлизии включены; игнорируется пар: {_ignoredPairs} " +
+                  $"(цепочка {byChain}, внутренние {byInternal}, вложены в старте {byOverlap})");
+    }
+
+    /// <summary>Внутренняя механика: jiggle-цепочки, наплечники, декор.</summary>
+    static bool IsInternal(string n)
+    {
+        if (n.Contains("Jiggle")) return true;
+        if (n.Contains("ShoulderPad")) return true;
+        return false;
+    }
+
+    readonly List<(Collider, Collider)> _ignorePairs = new List<(Collider, Collider)>();
+    HashSet<(Collider, Collider)> _ignoredSet = new HashSet<(Collider, Collider)>();
+
+    static (Collider, Collider) Key(Collider a, Collider b)
+        => a.GetEntityId() < b.GetEntityId() ? (a, b) : (b, a);
+
+    /// <summary>Пара намеренно исключена из столкновений (соседи/вложенные).</summary>
+    public bool IsPairIgnored(Collider a, Collider b)
+    {
+        EnsureInit();
+        if (_ignoredSet == null) return false;
+        return _ignoredSet.Contains(Key(a, b));
+    }
+
+    static bool MustIgnoreByChain(Transform a, Transform b)
+    {
+        // прямой родитель/ребёнок
+        if (a.parent == b || b.parent == a) return true;
+        // общий родитель (братья)
+        if (a.parent != null && a.parent == b.parent) return true;
+
+        // расстояние по цепочке ≤ 2: дед/внук и соседние фаланги одного пальца.
+        // Их капсулы стыкуются вплотную, и решатель всё равно их не разведёт.
+        if (ChainDistance(a, b) <= 2) return true;
+        return false;
+    }
+
+    /// <summary>Расстояние между костями по графу скелета (вверх до общего предка).</summary>
+    static int ChainDistance(Transform a, Transform b)
+    {
+        var set = new Dictionary<Transform, int>();
+        int d = 0;
+        for (var t = a; t != null; t = t.parent) set[t] = d++;
+        int up = 0;
+        for (var t = b; t != null; t = t.parent)
+        {
+            if (set.TryGetValue(t, out int da)) return da + up;
+            up++;
+        }
+        return 999;
     }
 
     void Update()

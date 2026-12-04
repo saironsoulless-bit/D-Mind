@@ -189,6 +189,19 @@ public static class RoxyStage15
         return false;
     }
 
+    /// <summary>
+    /// Декор и внутренняя механика, которая не должна участвовать в столкновениях.
+    /// Наплечники — накладки поверх тела. Jiggle-цепочки — внутренние «мясные»
+    /// кости, они физически находятся ВНУТРИ родительского объёма, поэтому любой
+    /// их коллайдер вечно пересекается с телом и только дрожит.
+    /// </summary>
+    static bool IsDecoration(string n)
+    {
+        if (n.Contains("ShoulderPad")) return true;
+        if (n.Contains("Jiggle")) return true;
+        return false;
+    }
+
     // ==================================================================
     //  ОСИ СУСТАВОВ
     // ==================================================================
@@ -367,14 +380,38 @@ public static class RoxyStage15
             // убрать старые коллайдеры
             foreach (var c in go.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
+            // Наплечники и накладки — декор поверх тела, не отдельные объёмы.
+            // Если дать им коллайдер, они вечно бьются с плечом и головой.
+            if (IsDecoration(kv.Key))
+            {
+                var tiny = go.AddComponent<SphereCollider>();
+                tiny.radius = 0.004f / scale;
+                tiny.material = RagdollMaterial();
+                continue;
+            }
+
             float lL = lenW / scale;
             float rL = rW / scale;
             // минимум задаём В МИРОВЫХ единицах, иначе масштаб 29.27 раздувает его
             float minLocal = 0.012f / scale;
 
-            // если радиус велик относительно сегмента (таз, грудь, голова) — сфера,
+            // Торс: сфера радиусом 12–13 см выпирает за силуэт и цепляет руки.
+            // Капсула вдоль оси сегмента повторяет форму тела точнее.
+            // ВАЖНО: длину проверяем в МИРОВЫХ единицах — в локальных масштаб 29.27
+            // превращает 13 см в 0.004 и условие никогда не срабатывает.
+            bool torso = kv.Key == "Hips" || kv.Key == "Spine" || kv.Key == "Chest";
+            if (torso && lenW > 0.05f)
+            {
+                var capT = go.AddComponent<CapsuleCollider>();
+                capT.direction = 1;
+                capT.radius = Mathf.Max(rL * 0.72f, minLocal);
+                capT.height = Mathf.Max(lL, capT.radius * 2f);
+                capT.center = new Vector3(0f, lL * 0.5f, 0f);
+                capT.material = RagdollMaterial();
+            }
+            // если радиус велик относительно сегмента (голова) — сфера,
             // иначе капсула вдоль кости
-            if (lenW > 0.02f && rW <= lenW * 0.5f)
+            else if (lenW > 0.02f && rW <= lenW * 0.5f)
             {
                 var cap = go.AddComponent<CapsuleCollider>();
                 cap.direction = 1;                                  // вдоль локальной Y
@@ -443,14 +480,17 @@ public static class RoxyStage15
     static float RadiusFor(string name, float lenW)
     {
         string n = name;
-        if (IsEndMarker(n)) return 0.018f;             // кости-кончики: мелкая сфера
-        if (n.Contains("EyeBall")) return 0.022f;
-        if (n.Contains("Eyelid") || n.Contains("EyeLID")) return 0.020f;
-        if (n.Contains("Jiggle")) return 0.030f;
-        if (n.Contains("Hair")) return 0.032f;
-        if (n.Contains("Ear")) return 0.028f;
-        if (n.StartsWith("Tail")) return 0.042f;
-        if (IsFinger(n)) return 0.012f;
+        // Кости-кончики — это маркеры конца сегмента, а не отдельные объёмы.
+        // Если дать им полноценный радиус, они бьются с соседями по цепочке
+        // (кончик пальца в ладони, кончик волоса в шее). Держим их тонкими.
+        if (IsEndMarker(n)) return 0.008f;
+        if (n.Contains("EyeBall")) return 0.018f;
+        if (n.Contains("Eyelid") || n.Contains("EyeLID")) return 0.015f;
+        if (n.Contains("Jiggle")) return 0.020f;
+        if (n.Contains("Hair")) return 0.018f;
+        if (n.Contains("Ear")) return 0.022f;
+        if (n.StartsWith("Tail")) return 0.035f;
+        if (IsFinger(n)) return 0.009f;
         if (n == "Left Toe" || n == "Right Toe") return 0.030f;
         if (n.Contains("ShoulderPad")) return 0.045f;
         if (n == "Jaw") return 0.045f;
@@ -620,9 +660,11 @@ public static class RoxyStage15
             L("[S15] создан слой 8 = Ragdoll");
         }
 
-        // свои с собой не сталкиваются
-        Physics.IgnoreLayerCollision(RagdollLayer, RagdollLayer, true);
-        L($"[S15] слой {RagdollLayer}: самоколлизии выключены");
+        // Самоколлизии ВКЛЮЧЕНЫ: иначе рука проходит сквозь торс.
+        // Пересечения соседних костей по цепочке гасятся точечно в рантайме
+        // (RagdollRig строит список игнорируемых пар), иначе сустав не согнуть.
+        Physics.IgnoreLayerCollision(RagdollLayer, RagdollLayer, false);
+        L($"[S15] слой {RagdollLayer}: самоколлизии включены, соседи по цепочке игнорируются");
     }
 
     static void CleanRagdoll(GameObject root)

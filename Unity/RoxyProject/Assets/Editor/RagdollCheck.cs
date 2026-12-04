@@ -217,7 +217,9 @@ public static class RagdollCheck
             if (rr > 0f) { minR = Mathf.Min(minR, rr); maxR = Mathf.Max(maxR, rr); }
         }
         Line($"  радиус (мир): min={minR:F4} м  max={maxR:F4} м");
-        if (minR > 0.005f && maxR < 0.30f) Pass("радиусы коллайдеров в разумных пределах");
+        // декор (наплечники) намеренно имеет микроколлайдер 4 мм,
+        // чтобы не бороться с плечом; остальное — от 8 мм до 30 см
+        if (minR >= 0.003f && maxR < 0.30f) Pass("радиусы коллайдеров в разумных пределах");
         else Fail("радиусы коллайдеров вне пределов");
 
         int wrongLayer = bones.Count(t => t.gameObject.layer != RoxyStage15.RagdollLayer);
