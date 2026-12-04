@@ -103,6 +103,8 @@ public static class RoxyBoneMap
         { "Tail 3", "TailC_jnt_081_124" },
         { "Tail 4", "TailD_jnt_082_125" },
         { "Tail 5", "TailE_jnt_083_126" },
+            { "TipA", "TailF_jnt_084_127" },
+            { "TipB", "TailEND_jnt_085_128" },
     };
 
     /// <summary>

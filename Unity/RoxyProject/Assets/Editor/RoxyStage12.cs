@@ -13,7 +13,7 @@ using UnityEngine;
 /// </summary>
 public static class RoxyStage12
 {
-    const string Fbx = "Assets/Roxy/Model/T-Pose.fbx";
+    const string Fbx = "Assets/Roxy/Model/T-Pose_Tail.fbx";
     const string Glb = "Assets/Roxy/Animations/roxanne_wolf_with_all_of_her_animations.glb";
     const string MixamoDir = "Assets/Roxy/Animations/FBX";
     const string ScenePath = "Assets/Scenes/Stage12_Master.unity";
@@ -309,6 +309,7 @@ public static class RoxyStage12
         foreach (var kv in RoxyBoneMap.GlbExtraBones)
         {
             if (!glbMap.TryGetValue(kv.Key, out var g)) continue;
+            if (fbxMap.ContainsKey(kv.Key)) continue;
 
             Transform aG = g.parent, aF = null;
             while (aG != null)

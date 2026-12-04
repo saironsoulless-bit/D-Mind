@@ -19,8 +19,8 @@ FBX = r"C:\SAIRON\Roxy\Model\T-Pose.fbx"
 OUT = r"C:\SAIRON\Roxy\Model\T-Pose_Tail.fbx"
 
 TAIL_LAST = "Tail 5"
-NEW_BONES = ["TailF_jnt_084_127", "TailEND_jnt_085_128", "TailEND_jnt_end_0129_130"]
-SEG_LEN = [0.16, 0.22, 0.20]
+NEW_BONES = ["TipA", "TipB"]
+SEG_LEN = [0.20, 0.22]
 
 
 def main():
@@ -47,7 +47,12 @@ def main():
 
     # направление продолжения — ОБЩАЯ ось хвоста от Tail 1 к Tail 5
     first = arm.data.edit_bones.get("Tail 1")
-    direction = (last.tail - first.head).normalized()
+    raw = (last.tail - first.head).normalized()
+    print(f"ось хвоста Tail1->Tail5: ({raw.x:.3f},{raw.y:.3f},{raw.z:.3f})")
+    # проверяем знак: продолжение должно уводить от тела
+    print(f"  Tail1.head=({first.head.x:.3f},{first.head.y:.3f},{first.head.z:.3f})")
+    print(f"  Tail5.tail=({last.tail.x:.3f},{last.tail.y:.3f},{last.tail.z:.3f})")
+    direction = raw
     cur_tail = last.tail.copy()
     cur_name = TAIL_LAST
 
