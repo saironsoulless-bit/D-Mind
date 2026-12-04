@@ -375,7 +375,7 @@ public static class RoxyStage15
             rb.isKinematic = true;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
-            rb.maxDepenetrationVelocity = 3f;
+            rb.maxDepenetrationVelocity = 1.5f;   // не даём «продавливаться» в пол
             rb.maxAngularVelocity = 20f;
             rb.sleepThreshold = 0.01f;
 
@@ -383,6 +383,13 @@ public static class RoxyStage15
             // проскакивают сквозь пол за один шаг — им нужен непрерывный контроль.
             float rr = RadiusFor(kv.Key, SegmentLength(b, out _));
             if (rr < 0.015f)
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+
+            // Стопа, кисть и пальцы — самые нижние и самые мелкие части тела.
+            // Без непрерывного контроля они «вдавливаются» в пол на 1–2 см,
+            // а для обучения стоянию нужна честная опора на подошву.
+            if (kv.Key == "Left Foot" || kv.Key == "Right Foot" ||
+                kv.Key.Contains("Hand") || IsFinger(kv.Key))
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 
             list.Add(rb);
@@ -424,6 +431,23 @@ public static class RoxyStage15
             // мелкая капсула на скорости проскакивает контакт.
             float minLocal = 0.020f / scale;
 
+            // СТОПА: коробка по реальной геометрии (накрывает пятку и носок).
+            bool isFoot = kv.Key == "Left Foot" || kv.Key == "Right Foot";
+            if (isFoot)
+            {
+                var toeName = kv.Key == "Left Foot" ? "Left Toe" : "Right Toe";
+                Transform toeT = null;
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                    if (t.name == toeName) { toeT = t; break; }
+                if (BuildFootCollider(b, toeT, scale, root, out string finfo))
+                {
+                    L($"[S15] {kv.Key}: {finfo}");
+                    continue;
+                }
+                L($"[S15] {kv.Key}: коробка не построена ({finfo}) — остаётся капсула");
+            }
+
+
             // ось капсулы = доминирующая ось фактического направления кости
             int axis = DominantAxis(localDir);
 
@@ -463,6 +487,165 @@ public static class RoxyStage15
             }
         }
         return list;
+    }
+
+    /// <summary>
+    /// СТОПА И ПЯТКА.
+    ///
+    /// Кость стопы идёт от лодыжки ВНИЗ-ВПЕРЁД к носку, а пятка лежит
+    /// ПОЗАДИ лодыжки. Капсула вдоль кости пятку не покрывает — из-за этого
+    /// 88% геометрии стопы оставалось без коллайдера и стопа уходила под пол
+    /// на 8–9 см, что делает обучение стоянию невозможным.
+    ///
+    /// Поэтому стопа получает КОРОБКУ, построенную по реальным вершинам меша:
+    /// она накрывает и носок, и пятку, и подошву.
+    /// </summary>
+    /// <summary>
+    /// Вершины, у которых ДОМИНИРУЮЩАЯ кость скиннинга входит в заданный набор.
+    /// Радиус не годится: он захватывает голень и коробка стопы раздувается
+    /// с 25 см до 42 см. Веса скиннинга дают точную принадлежность.
+    /// </summary>
+    static List<Vector3> CollectVertsBySkinWeights(GameObject root, HashSet<string> boneNames)
+    {
+        var result = new List<Vector3>();
+
+        foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (sm == null || !sm.enabled || sm.sharedMesh == null) continue;
+            sm.forceMatrixRecalculationPerRender = true;
+
+            var mesh = sm.sharedMesh;
+            var bones = sm.bones;
+            var weights = mesh.boneWeights;
+            if (bones == null || bones.Length == 0 || weights == null || weights.Length == 0) continue;
+
+            // индексы костей, которые нам нужны
+            var wanted = new HashSet<int>();
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i] != null && boneNames.Contains(bones[i].name)) wanted.Add(i);
+            if (wanted.Count == 0) continue;
+
+            var baked = new Mesh();
+            sm.BakeMesh(baked, true);
+            var vs = baked.vertices;
+            var m = sm.transform.localToWorldMatrix;
+            int n = Mathf.Min(vs.Length, weights.Length);
+
+            for (int i = 0; i < n; i++)
+            {
+                var bw = weights[i];
+                int best = -1;
+                float bestW = 0f;
+                // ищем доминирующую кость
+                if (bw.weight0 > bestW) { bestW = bw.weight0; best = bw.boneIndex0; }
+                if (bw.weight1 > bestW) { bestW = bw.weight1; best = bw.boneIndex1; }
+                if (bw.weight2 > bestW) { bestW = bw.weight2; best = bw.boneIndex2; }
+                if (bw.weight3 > bestW) { bestW = bw.weight3; best = bw.boneIndex3; }
+
+                if (best >= 0 && wanted.Contains(best))
+                    result.Add(m.MultiplyPoint3x4(vs[i]));
+            }
+            Object.DestroyImmediate(baked);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// СТОПА: три сферы по подошве — пятка, середина, носок.
+    ///
+    /// Коробка не годится: ось-выровненный бокс в локальных осях повёрнутой
+    /// кости раздувается (выходило 34 см высоты), его углы уходят под пол и
+    /// поднимают всю куклу. Три сферы повторяют подошву и дают ровную опору —
+    /// именно то, что нужно для обучения стоянию.
+    /// </summary>
+    static bool BuildFootCollider(Transform foot, Transform toe, float scale, GameObject root, out string info)
+    {
+        info = "";
+        var names = new HashSet<string> { foot.name };
+        if (toe != null) names.Add(toe.name);
+        var verts = CollectVertsBySkinWeights(root, names);
+        if (verts.Count < 8) { info = $"вершин мало ({verts.Count})"; return false; }
+
+        // ось «вперёд» — от лодыжки к носку, в горизонтали
+        Vector3 fwd = toe != null ? (toe.position - foot.position) : Vector3.forward;
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+        fwd.Normalize();
+
+        // ширина стопы → радиус сферы
+        Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+        var lateral = verts.Select(v => Vector3.Dot(v - foot.position, right)).ToList();
+        float width = lateral.Max() - lateral.Min();
+        // радиус = половина ширины, сферы должны перекрываться вдоль стопы
+        float radius = Mathf.Clamp(width * 0.5f, 0.040f, 0.060f);
+
+        // делим подошву на ПЯТЬ полос вдоль стопы, в каждой берём самую низкую точку.
+        // Три сферы оставляли между собой щели, и при падении подошва проваливалась
+        // на 2–4 см — пять перекрывают подошву без разрывов.
+        var projected = verts.Select(v => Vector3.Dot(v - foot.position, fwd)).ToList();
+        float pmin = projected.Min(), pmax = projected.Max();
+        float span = Mathf.Max(1e-4f, pmax - pmin);
+
+        const int bands = 5;
+        var picked = new List<Vector3>();
+        for (int b = 0; b < bands; b++)
+        {
+            float lo = pmin + span * b / bands;
+            float hi = pmin + span * (b + 1) / bands;
+            float lowestY = float.MaxValue;
+            Vector3 lowest = Vector3.zero;
+            bool any = false;
+            for (int i = 0; i < verts.Count; i++)
+            {
+                if (projected[i] < lo || projected[i] > hi) continue;
+                any = true;
+                if (verts[i].y < lowestY) { lowestY = verts[i].y; lowest = verts[i]; }
+            }
+            if (any) picked.Add(lowest);
+        }
+        if (picked.Count == 0) { info = "не удалось разбить подошву"; return false; }
+
+        foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
+
+        float rLocal = radius / scale;
+        for (int i = 0; i < picked.Count; i++)
+        {
+            // центр поднимаем на радиус: сфера КАСАЕТСЯ подошвы, а не тонет в ней
+            Vector3 centerWorld = picked[i] + Vector3.up * radius;
+            var sph = foot.gameObject.AddComponent<SphereCollider>();
+            sph.radius = rLocal;
+            sph.center = foot.InverseTransformPoint(centerWorld);
+            sph.material = RagdollMaterial();
+        }
+
+        info = $"сфер {picked.Count} × r={radius:F3} м (вершин {verts.Count})";
+        return true;
+    }
+
+    /// <summary>Вершины меша в мире рядом с указанными костями.</summary>
+    static List<Vector3> CollectVertsNear(GameObject root, Transform[] bones, float radius)
+    {
+        var result = new List<Vector3>();
+        var pos = bones.Where(b => b != null).Select(b => b.position).ToArray();
+        if (pos.Length == 0) return result;
+
+        foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (sm == null || !sm.enabled) continue;
+            sm.forceMatrixRecalculationPerRender = true;
+            var baked = new Mesh();
+            sm.BakeMesh(baked, true);
+            var vs = baked.vertices;
+            var m = sm.transform.localToWorldMatrix;
+            for (int i = 0; i < vs.Length; i++)
+            {
+                Vector3 w = m.MultiplyPoint3x4(vs[i]);
+                for (int k = 0; k < pos.Length; k++)
+                    if ((w - pos[k]).sqrMagnitude <= radius * radius) { result.Add(w); break; }
+            }
+            Object.DestroyImmediate(baked);
+        }
+        return result;
     }
 
     /// <summary>Ось капсулы (0=X, 1=Y, 2=Z), ближайшая к направлению кости.</summary>

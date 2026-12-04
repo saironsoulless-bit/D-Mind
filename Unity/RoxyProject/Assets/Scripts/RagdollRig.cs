@@ -107,6 +107,11 @@ public class RagdollRig : MonoBehaviour
         Physics.defaultSolverIterations = 12;
         Physics.defaultSolverVelocityIterations = 4;
 
+        // Стопы должны честно стоять на подошве: без запаса контакта мелкие
+        // коллайдеры «проваливаются» в пол на сантиметр и обучение стоянию
+        // будет опираться на неверную точку опоры.
+        Physics.defaultContactOffset = 0.008f;
+
         // ВАЖНО: режим симуляции мог остаться Script от замеров в редакторе —
         // тогда физика не продвигается сама и кукла «висит». Возвращаем обычный.
         if (Physics.simulationMode != SimulationMode.FixedUpdate)
