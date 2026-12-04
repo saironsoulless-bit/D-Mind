@@ -1,0 +1,379 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// РЭГДОЛЛ-КУКЛА ROXY — рантайм-управление.
+///
+/// Фиксатор: пока включён — все тела kinematic, кукла стоит неподвижно.
+/// Снятие фиксатора — кукла падает под гравитацией.
+/// Метатель шаров: спавн на сфере 2–3 м вокруг таза, полёт в случайную кость,
+/// масса 0.5–7 кг.
+///
+/// Управление:
+///   Space / F — снять/поставить фиксатор
+///   T         — бросить один шар
+///   R         — авто-обстрел вкл/выкл
+///   C         — сбросить куклу в стартовую позу
+///   Esc       — выход
+/// </summary>
+[DisallowMultipleComponent]
+public class RagdollRig : MonoBehaviour
+{
+    [Header("Тела")]
+    public Rigidbody[] bodies;
+    public ConfigurableJoint[] joints;
+    public Transform[] bones;
+    public Transform pelvis;
+
+    [Header("Фиксатор")]
+    public bool frozen = true;
+
+    [Header("Шары")]
+    public float ballMinMass = 0.5f;
+    public float ballMaxMass = 7f;
+    public float spawnRadiusMin = 2f;
+    public float spawnRadiusMax = 3f;
+    public float ballSpeed = 12f;
+    public int maxBalls = 40;
+
+    [Header("Отладка")]
+    public bool showHud = true;
+
+    // ---- внутреннее ----
+    struct BoneState { public Vector3 pos; public Quaternion rot; }
+    BoneState[] _startPose;
+    Rigidbody _pelvisBody;
+    readonly List<GameObject> _balls = new List<GameObject>();
+    readonly List<Transform> _targets = new List<Transform>();
+    int _thrown;
+    float _fpsAcc;
+    int _fpsFrames;
+    float _fps;
+
+    // авто-демонстрация для проверки собранного плеера без участия человека
+    bool _demo;
+    float _demoT;
+    float _diagT;
+    float _phaseT;
+    int _demoStep;
+    string _shotDir;
+
+    /// <summary>Режим проверки: включается ключом -autodemo в командной строке.</summary>
+    public void EnableAutoDemo(string shotDir)
+    {
+        _demo = true;
+        _demoT = 0f;
+        _demoStep = 0;
+        _shotDir = shotDir;
+        EnsureInit();
+    }
+
+    void Awake() { EnsureInit(); }
+
+    bool _inited;
+
+    /// <summary>
+    /// Инициализация. Вызывается из Awake, но также лениво — компонент может быть
+    /// добавлен из редакторного скрипта, где Awake не выполняется.
+    /// </summary>
+    public void EnsureInit()
+    {
+        if (_inited) return;
+        _inited = true;
+
+        if (bodies == null || bodies.Length == 0) bodies = GetComponentsInChildren<Rigidbody>(true);
+        if (joints == null || joints.Length == 0) joints = GetComponentsInChildren<ConfigurableJoint>(true);
+
+        if (bones == null || bones.Length == 0)
+        {
+            var list = new List<Transform>();
+            foreach (var b in bodies) if (b != null) list.Add(b.transform);
+            bones = list.ToArray();
+        }
+        if (pelvis == null && bodies != null && bodies.Length > 0) pelvis = bodies[0].transform;
+
+        _pelvisBody = pelvis != null ? pelvis.GetComponent<Rigidbody>() : null;
+
+        // стартовая поза для сброса
+        _startPose = new BoneState[bones.Length];
+        for (int i = 0; i < bones.Length; i++)
+            _startPose[i] = new BoneState { pos = bones[i].position, rot = bones[i].rotation };
+
+        BuildTargetList();
+
+        // оптимизация решателя под 150+ тел
+        Physics.defaultSolverIterations = 12;
+        Physics.defaultSolverVelocityIterations = 4;
+
+        // ВАЖНО: режим симуляции мог остаться Script от замеров в редакторе —
+        // тогда физика не продвигается сама и кукла «висит». Возвращаем обычный.
+        if (Physics.simulationMode != SimulationMode.FixedUpdate)
+            Physics.simulationMode = SimulationMode.FixedUpdate;
+
+        SetFrozen(frozen);
+    }
+
+    void BuildTargetList()
+    {
+        _targets.Clear();
+        string[] good =
+        {
+            "Head", "Chest", "Hips", "Jaw",
+            "Left Arm", "Right Arm", "Left Elbow", "Right Elbow",
+            "Left Hand", "Right Hand",
+            "Left leg", "Right leg", "Left Knee", "Right Knee",
+            "Left Foot", "Right Foot",
+            "Tail 1", "Tail 2", "Tail 3", "Tail 4", "Tail 5",
+            "Left Ear", "Right Ear",
+        };
+        var map = new Dictionary<string, Transform>();
+        foreach (var b in bones) if (b != null && !map.ContainsKey(b.name)) map[b.name] = b;
+        foreach (var g in good) if (map.TryGetValue(g, out var t)) _targets.Add(t);
+        if (_targets.Count == 0)
+            foreach (var b in bones) if (b != null) _targets.Add(b);
+    }
+
+    void Update()
+    {
+        _fpsAcc += Time.unscaledDeltaTime;
+        _fpsFrames++;
+        if (_fpsAcc >= 0.5f) { _fps = _fpsFrames / _fpsAcc; _fpsAcc = 0f; _fpsFrames = 0; }
+
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.F))
+            SetFrozen(!frozen);
+
+        if (Input.GetKeyDown(KeyCode.T)) ThrowBall();
+        if (Input.GetKeyDown(KeyCode.C)) ResetPose();
+        if (Input.GetKeyDown(KeyCode.F12)) Shot("manual");
+        if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+
+        if (_demo) DemoStep();
+    }
+
+    /// <summary>
+    /// Автоматический прогон для замеров в собранном плеере:
+    /// 1.0 с  — снимок «стоит на фиксаторе»
+    /// 2.0 с  — снять фиксатор
+    /// 2.6 с  — снимок «падает»
+    /// 5.0 с  — бросок шара
+    /// 7.0 с  — снимок «после удара»
+    /// 8.0 с  — выход
+    /// </summary>
+    void DemoStep()
+    {
+        _demoT += Time.unscaledDeltaTime;
+
+        _diagT += Time.unscaledDeltaTime;
+        if (_diagT >= 0.5f)
+        {
+            _diagT = 0f;
+            string hy = pelvis != null ? pelvis.position.y.ToString("F3") : "?";
+            int kin = 0;
+            foreach (var rb in bodies) if (rb != null && rb.isKinematic) kin++;
+            Debug.Log($"[DIAG] t={_demoT:F1} hipsY={hy} frozen={frozen} kin={kin}/{bodies.Length} " +
+                      $"mode={Physics.simulationMode}");
+        }
+
+        switch (_demoStep)
+        {
+            case 0:   // стоит на фиксаторе
+                if (_demoT >= 1.5f) { Shot("01_frozen"); _demoStep = 1; _phaseT = 0f; }
+                break;
+
+            case 1:   // снять фиксатор
+                SetFrozen(false);
+                _phaseT = 0f;
+                _demoStep = 2;
+                break;
+
+            case 2:   // падает — снимок через 0.35 с после снятия
+                _phaseT += Time.unscaledDeltaTime;
+                if (_phaseT >= 0.35f)
+                {
+                    Shot("02_falling");
+                    Debug.Log($"[DEMO] falling shot: hipsY={pelvis.position.y:F3}");
+                    _demoStep = 3;
+                    _phaseT = 0f;
+                }
+                break;
+
+            case 3:   // дать кукле улечься — шаров в демо нет, они только по кнопке
+                _phaseT += Time.unscaledDeltaTime;
+                if (_phaseT >= 2.0f)
+                {
+                    Shot("03_settled");
+                    Debug.Log($"[DEMO] settled shot: hipsY={pelvis.position.y:F3}");
+                    _demoStep = 4;
+                    _phaseT = 0f;
+                }
+                break;
+
+            case 4:
+                _phaseT += Time.unscaledDeltaTime;
+                if (_phaseT >= 1.0f)
+                {
+                    Debug.Log($"[DEMO] finished, hipsY={pelvis.position.y:F3}");
+                    Application.Quit();
+                }
+                break;
+        }
+    }
+
+    /// <summary>Скриншот изнутри игры (внешний захват окна не работает).</summary>
+    public void Shot(string tag)
+    {
+        if (string.IsNullOrEmpty(_shotDir)) return;
+        try
+        {
+            System.IO.Directory.CreateDirectory(_shotDir);
+            string p = System.IO.Path.Combine(_shotDir, $"player_{tag}.png");
+            ScreenCapture.CaptureScreenshot(p);
+            Debug.Log($"[SHOT] {p}");
+        }
+        catch (System.Exception e) { Debug.LogError($"[SHOT] {e.Message}"); }
+    }
+
+    // ------------------------------------------------------------------
+    public void SetFrozen(bool value)
+    {
+        EnsureInit();
+        frozen = value;
+        if (bodies == null) return;
+        foreach (var rb in bodies)
+        {
+            if (rb == null) continue;
+            if (value)
+            {
+                // сначала обнуляем скорости, только потом делаем kinematic —
+                // иначе Unity ругается на запись скорости кинематическому телу
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
+                rb.isKinematic = true;
+            }
+            else
+            {
+                rb.isKinematic = false;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.WakeUp();
+            }
+        }
+    }
+
+    public void ResetPose()
+    {
+        if (_startPose == null) return;
+        SetFrozen(true);
+        for (int i = 0; i < bones.Length; i++)
+        {
+            if (bones[i] == null) continue;
+            bones[i].position = _startPose[i].pos;
+            bones[i].rotation = _startPose[i].rot;
+        }
+        Physics.SyncTransforms();
+        foreach (var b in _balls) if (b != null) Destroy(b);
+        _balls.Clear();
+        _thrown = 0;
+    }
+
+    // ------------------------------------------------------------------
+    public GameObject ThrowBall()
+    {
+        EnsureInit();
+        if (pelvis == null || _targets.Count == 0) return null;
+        if (_balls.Count >= maxBalls) { var old = _balls[0]; _balls.RemoveAt(0); if (old != null) Destroy(old); }
+
+        // точка спавна на сфере вокруг таза
+        Vector3 dir = Random.onUnitSphere;
+        dir.y = Mathf.Abs(dir.y) * 0.75f + 0.12f;   // не из-под пола
+        dir.Normalize();
+        float r = Random.Range(spawnRadiusMin, spawnRadiusMax);
+        Vector3 spawn = pelvis.position + dir * r + Vector3.up * 0.25f;
+
+        // цель — случайная кость
+        Transform target = _targets[Random.Range(0, _targets.Count)];
+        Vector3 aim = target.position + Random.insideUnitSphere * 0.05f;
+
+        // шар
+        float mass = Random.Range(ballMinMass, ballMaxMass);
+        float radius = Mathf.Clamp(0.045f * Mathf.Pow(mass, 1f / 3f) * 1.35f, 0.055f, 0.14f);
+
+        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "Ball";
+        go.transform.position = spawn;
+        go.transform.localScale = Vector3.one * (radius * 2f);
+
+        var col = go.GetComponent<Collider>();
+        if (col != null) { col.material = new PhysicsMaterial("BallMat") { bounciness = 0.35f, dynamicFriction = 0.5f, staticFriction = 0.5f }; }
+
+        var rb = go.AddComponent<Rigidbody>();
+        rb.mass = mass;
+        rb.linearDamping = 0.02f;
+        rb.angularDamping = 0.05f;
+        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+        rb.maxDepenetrationVelocity = 5f;
+
+        Vector3 v = (aim - spawn).normalized * ballSpeed;
+        rb.linearVelocity = v;
+        rb.angularVelocity = Random.insideUnitSphere * 4f;
+
+        var rend = go.GetComponent<Renderer>();
+        if (rend != null)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            float t = Mathf.InverseLerp(ballMinMass, ballMaxMass, mass);
+            m.color = Color.Lerp(new Color(0.95f, 0.85f, 0.2f), new Color(0.85f, 0.15f, 0.1f), t);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.color);
+            rend.sharedMaterial = m;
+        }
+
+        _balls.Add(go);
+        _thrown++;
+        return go;
+    }
+
+    // ------------------------------------------------------------------
+    void OnGUI()
+    {
+        if (!showHud) return;
+
+        var style = new GUIStyle(GUI.skin.label) { fontSize = 15, richText = true };
+        GUILayout.BeginArea(new Rect(12, 12, 440, 300), GUI.skin.box);
+
+        string state = frozen
+            ? "<color=#ffcc33><b>ФИКСАТОР ВКЛЮЧЁН</b></color> — кукла стоит неподвижно"
+            : "<color=#66dd66><b>ФИКСАТОР СНЯТ</b></color> — кукла падает";
+        GUILayout.Label(state, style);
+        GUILayout.Label($"Тел: <b>{bodies.Length}</b>   Шарниров: <b>{joints.Length}</b>   FPS: <b>{_fps:F0}</b>", style);
+        GUILayout.Label($"Брошено шаров: <b>{_thrown}</b>   шаров в сцене: <b>{_balls.Count}</b>", style);
+
+        GUILayout.Space(8);
+
+        // ---- КНОПКИ ----
+        var btn = new GUIStyle(GUI.skin.button) { fontSize = 15, fixedHeight = 34 };
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button(frozen ? "▶  Снять фиксатор" : "■  Поставить фиксатор", btn))
+            SetFrozen(!frozen);
+        if (GUILayout.Button("●  Бросить шар", btn))
+            ThrowBall();
+        GUILayout.EndHorizontal();
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("↺  Сбросить куклу", btn))
+            ResetPose();
+        if (GUILayout.Button("✖  Выход", btn))
+            Application.Quit();
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(6);
+        GUILayout.Label("<b>Space</b> — фиксатор   <b>T</b> — шар   <b>C</b> — сброс   <b>F12</b> — скриншот", style);
+        GUILayout.Label("<b>ЛКМ+движение</b> — вращать камеру, <b>колесо</b> — зум", style);
+
+        GUILayout.EndArea();
+    }
+}

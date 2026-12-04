@@ -1,0 +1,717 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// СТАДИЯ 15 — РЭГДОЛЛ-КУКЛА С ГРАВИТАЦИЕЙ.
+///
+/// Источник — Stage12_Master.unity (мастер-скелет, 160 костей). Сцена 12 НЕ МЕНЯЕТСЯ:
+/// мы открываем её, работаем в памяти и сохраняем под новым именем.
+///
+/// Что делает:
+///   1. снимает позу Idle с рабочего клипа (руки по швам), аниматор выключает;
+///   2. каждой кости — Rigidbody + коллайдер по размеру кости;
+///   3. каждой паре кость/родитель — ConfigurableJoint с анатомическими лимитами;
+///   4. массы по таблице Демпстера, сумма ровно TotalMass;
+///   5. камера-орбита + RagdollRig (фиксатор, метатель шаров).
+/// </summary>
+public static class RoxyStage15
+{
+    const string SrcScene = "Assets/Scenes/Stage12_Master.unity";
+    const string DstScene = "Assets/Scenes/Stage15_Ragdoll.unity";
+    const string IdleClip = "Assets/Roxy/Animations/WolfMaster/W_Roxy_Idle_LOOP.anim";
+    const string OutDir = @"C:\SAIRON\Roxy\Stage15_Ragdoll";
+    const string ExeName = "RoxyRagdoll15.exe";
+    const string ReportPath = @"C:\SAIRON\Roxy\Docs\ragdoll_build.log";
+
+    public const float TotalMass = 105f;   // Roxy: 90–120 кг, ориентир из ТЗ
+
+    static readonly StringBuilder Log = new StringBuilder();
+    static void L(string s) { Log.AppendLine(s); Debug.Log(s); }
+
+    [MenuItem("Roxy/Собрать стадию 15 — рэгдолл")]
+    public static void Build()
+    {
+        int c = BuildInternal(true);
+        if (Application.isBatchMode) EditorApplication.Exit(c);
+    }
+
+    /// <summary>Только сцена, без сборки плеера (быстрая проверка).</summary>
+    public static void BuildSceneOnly()
+    {
+        int c = BuildInternal(false);
+        if (Application.isBatchMode) EditorApplication.Exit(c);
+    }
+
+    public static int BuildInternal(bool buildPlayer)
+    {
+        if (SrcScene == DstScene) { Debug.LogError("[S15] источник и цель совпадают"); return 2; }
+
+        AssetDatabase.Refresh();
+        EnsureLayers();
+        var scene = EditorSceneManager.OpenScene(SrcScene, OpenSceneMode.Single);
+        var root = GameObject.Find("ROXY_MASTER");
+        if (root == null) { Debug.LogError("[S15] ROXY_MASTER не найден в " + SrcScene); return 1; }
+        L($"[S15] источник: {SrcScene}");
+
+        // ---- убрать игровые компоненты, которые двигают модель ----
+        foreach (var pc in Object.FindObjectsByType<RoxyPlayerController>(FindObjectsSortMode.None))
+            Object.DestroyImmediate(pc.gameObject);
+        foreach (var fc in Object.FindObjectsByType<FollowCamera>(FindObjectsSortMode.None))
+            Object.DestroyImmediate(fc);
+
+        // ---- убрать прежний рэгдолл (идемпотентность) ----
+        CleanRagdoll(root);
+
+        // ---- 1. оси суставов считаем В T-ПОЗЕ (однозначная геометрия) ----
+        var boneIndex = BuildBoneIndex(root);
+        var axes = ComputeAxesInTPose(boneIndex);
+        L($"[S15] костей в скелете: {boneIndex.Count}");
+
+        // ---- 2. стартовая поза: руки по швам, ноги прямые ----
+        // Клип Idle даёт согнутые колени и поднятые руки — для куклы не годится.
+        // Берём T-позу (прямые ноги) и детерминированно опускаем руки.
+        var anim = root.GetComponentInChildren<Animator>(true);
+        if (anim != null) { anim.enabled = false; anim.runtimeAnimatorController = null; }
+
+        StandPose(root, boneIndex);
+        Physics.SyncTransforms();
+        L("[S15] стартовая поза: руки по швам, ноги прямые (из T-позы)");
+
+        // ---- 3. тела и коллайдеры ----
+        var bodies = CreateBodies(root, boneIndex);
+        L($"[S15] тел создано: {bodies.Count}");
+
+        // ---- 4. шарниры ----
+        int joints = CreateJoints(bodies, axes);
+        L($"[S15] шарниров создано: {joints}");
+
+        // ---- 5. поставить подошвами на пол (по коллайдерам, а не по bounds меша) ----
+        DropToFloor(root);
+
+        // ---- 6. массы ----
+        var allBodies = root.GetComponentsInChildren<Rigidbody>(true);
+        RagdollProfile.Apply(allBodies, TotalMass, out string massReport);
+        foreach (var line in massReport.Split('\n')) if (line.Length > 0) L(line);
+
+        // ---- 7. камера и управление ----
+        var camGo = GameObject.Find("Main Camera");
+        if (camGo == null) { camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera"; camGo.AddComponent<Camera>(); }
+        var cam = camGo.GetComponent<Camera>();
+        cam.fieldOfView = 45f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.10f, 0.11f, 0.14f);
+        if (camGo.GetComponent<AudioListener>() == null) camGo.AddComponent<AudioListener>();
+        var camScript = camGo.GetComponent<RagdollCamera>();
+        if (camScript == null) camScript = camGo.AddComponent<RagdollCamera>();
+        camScript.target = root.transform;
+        camScript.distance = 3.4f;
+        camScript.lookHeight = 0.9f;
+        // персонаж смотрит в +Z, поэтому камера спереди — со стороны +Z.
+        // yaw=180 ставит её перед лицом, а не за спиной.
+        camScript.yaw = 180f;
+        camScript.pitch = 8f;
+
+        var rig = root.GetComponent<RagdollRig>();
+        if (rig == null) rig = root.AddComponent<RagdollRig>();
+        if (root.GetComponent<RagdollBootstrap>() == null) root.AddComponent<RagdollBootstrap>();
+        rig.bones = allBodies.Select(b => b.transform).ToArray();
+        rig.bodies = allBodies;
+        rig.joints = root.GetComponentsInChildren<ConfigurableJoint>(true);
+        rig.pelvis = root.transform.Find("Armature/Hips");
+        rig.frozen = true;
+        rig.showHud = true;
+
+        // меш должен обновляться даже вне кадра
+        foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            sm.updateWhenOffscreen = true;
+
+        // зафиксировать
+        foreach (var rb in allBodies) rb.isKinematic = true;
+        Physics.SyncTransforms();
+
+        // ---- 8. сохранить как отдельную сцену ----
+        Directory.CreateDirectory(Path.GetDirectoryName(DstScene.Replace('/', Path.DirectorySeparatorChar)));
+        EditorSceneManager.SaveScene(scene, DstScene);
+        AssetDatabase.Refresh();
+        L($"[S15] сцена сохранена: {DstScene}");
+
+        WriteReport(root, allBodies);
+
+        if (!buildPlayer) return 0;
+
+        Directory.CreateDirectory(OutDir);
+        var opt = new BuildPlayerOptions
+        {
+            scenes = new[] { DstScene },
+            locationPathName = Path.Combine(OutDir, ExeName),
+            target = BuildTarget.StandaloneWindows64,
+            targetGroup = BuildTargetGroup.Standalone,
+            options = BuildOptions.None,
+        };
+        var rep = BuildPipeline.BuildPlayer(opt);
+        L($"[S15] сборка: {rep.summary.result}, {rep.summary.totalSize / (1024 * 1024)} МБ");
+        return rep.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1;
+    }
+
+    // ==================================================================
+    //  ИНДЕКС КОСТЕЙ
+    // ==================================================================
+
+    /// <summary>
+    /// Все кости-кандидаты. Служебные объекты (корень, Armature, объект меша) отбрасываются,
+    /// а кости-кончики (_end) ОСТАЮТСЯ: на них сидят веса геометрии (кончик хвоста,
+    /// кончики пальцев, концы ушей), значит они должны быть физичными.
+    /// </summary>
+    static Dictionary<string, Transform> BuildBoneIndex(GameObject root)
+    {
+        var d = new Dictionary<string, Transform>();
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (t == root.transform) continue;
+            if (t.name == "Armature") continue;
+            if (t.name == "Body") continue;            // объект SkinnedMeshRenderer
+            if (!d.ContainsKey(t.name)) d[t.name] = t;
+        }
+        return d;
+    }
+
+    static bool IsEndMarker(string n)
+    {
+        string s = n.ToLowerInvariant();
+        if (s.EndsWith("_end")) return true;
+        if (s.Contains("_end_")) return true;
+        return false;
+    }
+
+    // ==================================================================
+    //  ОСИ СУСТАВОВ
+    // ==================================================================
+
+    struct JointSpec
+    {
+        public bool hinge;
+        public Vector3 axisWorld;
+        public float lowX, highX;     // для hinge — сгиб; для ball — скрутка
+        public float swing1, swing2;
+        public string note;
+    }
+
+    /// <summary>Считает мировые оси суставов в T-позе и переводит их в локальные оси костей.</summary>
+    static Dictionary<string, Vector3> ComputeAxesInTPose(Dictionary<string, Transform> idx)
+    {
+        var result = new Dictionary<string, Vector3>();
+        foreach (var kv in idx)
+        {
+            var spec = SpecFor(kv.Key, kv.Value);
+            var b = kv.Value;
+            // локальная ось = мировая ось, выраженная в системе самой кости (в T-позе)
+            Vector3 local = b.InverseTransformDirection(spec.axisWorld).normalized;
+            result[kv.Key] = local;
+        }
+        return result;
+    }
+
+    static Vector3 ChildDir(Transform b)
+    {
+        // направление вдоль кости: к первому ребёнку, иначе от родителя
+        foreach (Transform c in b)
+            if (c.name != "Body") return (c.position - b.position).normalized;
+        if (b.parent != null) return (b.position - b.parent.position).normalized;
+        return Vector3.up;
+    }
+
+    static JointSpec SpecFor(string name, Transform b)
+    {
+        var s = new JointSpec();
+        string n = name;
+        bool left = n.StartsWith("Left") || n.StartsWith("L_");
+
+        // ---------- КОЛЕНО: одна ось, только сгиб ----------
+        // Целевой лимит 140°, но решатель Unity допускает перелёт в обе стороны
+        // (~4° вниз, ~7° вверх), поэтому задаётся 4..131 — измеренный диапазон
+        // выходит 0..140. Перелёт вниз опаснее: он и есть выгиб назад.
+        if (n == "Left Knee" || n == "Right Knee")
+        {
+            s.hinge = true; s.axisWorld = Vector3.right;
+            s.lowX = 4f; s.highX = 131f; s.note = "колено 0..140 с поправкой на перелёт решателя";
+            return s;
+        }
+        // ---------- ЛОКОТЬ: одна ось ----------
+        if (n == "Left Elbow")
+        {
+            s.hinge = true; s.axisWorld = Vector3.up;
+            s.lowX = 4f; s.highX = 137f; s.note = "локоть L 0..145 с поправкой";
+            return s;
+        }
+        if (n == "Right Elbow")
+        {
+            s.hinge = true; s.axisWorld = Vector3.down;
+            s.lowX = 4f; s.highX = 137f; s.note = "локоть R 0..145 с поправкой";
+            return s;
+        }
+        // ---------- ПАЛЬЦЫ: одна ось, только сгиб ----------
+        if (IsFinger(n))
+        {
+            s.hinge = true;
+            s.axisWorld = left ? Vector3.forward : Vector3.back;
+            s.lowX = -2f; s.highX = 90f; s.note = "фаланга 0..90";
+            return s;
+        }
+        // ---------- СТОПА-ПАЛЕЦ ----------
+        if (n == "Left Toe" || n == "Right Toe")
+        {
+            s.hinge = true; s.axisWorld = Vector3.left;
+            s.lowX = -5f; s.highX = 60f; s.note = "палец ноги 0..60 вверх";
+            return s;
+        }
+        // ---------- ЧЕЛЮСТЬ ----------
+        if (n == "Jaw")
+        {
+            s.hinge = true; s.axisWorld = Vector3.right;
+            s.lowX = -2f; s.highX = 25f; s.note = "челюсть";
+            return s;
+        }
+
+        // ---------- ШАРОВЫЕ ----------
+        s.hinge = false;
+        s.axisWorld = ChildDir(b);          // ось X = вдоль кости (скрутка)
+
+        if (n == "Left Arm" || n == "Right Arm")          // плечо: 3 степени свободы
+        { s.lowX = -90f; s.highX = 90f; s.swing1 = 90f; s.swing2 = 90f; s.note = "плечо 3 DOF"; }
+        else if (n == "Left leg" || n == "Right leg")     // бедро
+        { s.lowX = -25f; s.highX = 25f; s.swing1 = 120f; s.swing2 = 45f; s.note = "бедро 0..120 / отведение 0..45"; }
+        else if (n == "Left Shoulder" || n == "Right Shoulder")
+        { s.lowX = -15f; s.highX = 15f; s.swing1 = 20f; s.swing2 = 20f; s.note = "ключица"; }
+        else if (n == "Left Hand" || n == "Right Hand")
+        { s.lowX = -30f; s.highX = 30f; s.swing1 = 45f; s.swing2 = 30f; s.note = "кисть"; }
+        else if (n == "Left Foot" || n == "Right Foot")
+        { s.lowX = -15f; s.highX = 15f; s.swing1 = 40f; s.swing2 = 25f; s.note = "голеностоп"; }
+        else if (n == "Neck")
+        { s.lowX = -20f; s.highX = 20f; s.swing1 = 25f; s.swing2 = 25f; s.note = "шея 25°"; }
+        else if (n == "Head")
+        { s.lowX = -20f; s.highX = 20f; s.swing1 = 25f; s.swing2 = 25f; s.note = "голова 25°"; }
+        else if (n == "Chest")
+        { s.lowX = -15f; s.highX = 15f; s.swing1 = 25f; s.swing2 = 25f; s.note = "грудь 25°"; }
+        else if (n == "Spine")
+        { s.lowX = -10f; s.highX = 10f; s.swing1 = 20f; s.swing2 = 20f; s.note = "поясница 20°"; }
+        else if (n == "Hips")
+        { s.lowX = -10f; s.highX = 10f; s.swing1 = 15f; s.swing2 = 15f; s.note = "таз"; }
+        else if (n.StartsWith("Tail"))
+        { s.lowX = -20f; s.highX = 20f; s.swing1 = 30f; s.swing2 = 30f; s.note = "хвост 30°"; }
+        else if (n.Contains("Ear"))
+        { s.lowX = -10f; s.highX = 10f; s.swing1 = 30f; s.swing2 = 20f; s.note = "ухо"; }
+        else if (n.Contains("Hair"))
+        { s.lowX = -20f; s.highX = 20f; s.swing1 = 25f; s.swing2 = 25f; s.note = "волосы"; }
+        else if (n.Contains("Jiggle"))
+        { s.lowX = -20f; s.highX = 20f; s.swing1 = 20f; s.swing2 = 20f; s.note = "jiggle"; }
+        else if (n.Contains("ShoulderPad"))
+        { s.lowX = -10f; s.highX = 10f; s.swing1 = 10f; s.swing2 = 10f; s.note = "наплечник"; }
+        else if (n.Contains("Eye") || n.Contains("Eyelid"))
+        { s.lowX = -5f; s.highX = 5f; s.swing1 = 5f; s.swing2 = 5f; s.note = "глаз/веко"; }
+        else
+        { s.lowX = -15f; s.highX = 15f; s.swing1 = 20f; s.swing2 = 20f; s.note = "прочее"; }
+
+        return s;
+    }
+
+    static bool IsFinger(string n)
+    {
+        if (n.Contains("Hand")) return false;
+        if (n.Contains("Index") || n.Contains("Middle") || n.Contains("Ring") ||
+            n.Contains("Pinky") || n.Contains("Thumb")) return true;
+        return false;
+    }
+
+    // ==================================================================
+    //  ТЕЛА И КОЛЛАЙДЕРЫ
+    // ==================================================================
+
+    /// <summary>Слой рэгдолла: свои тела не сталкиваются друг с другом (держат шарниры).</summary>
+    public const int RagdollLayer = 8;
+
+    static List<Rigidbody> CreateBodies(GameObject root, Dictionary<string, Transform> idx)
+    {
+        var list = new List<Rigidbody>();
+        float scale = 1f;
+        var arm = root.transform.Find("Armature");
+        if (arm != null) scale = Mathf.Max(0.0001f, arm.lossyScale.x);
+
+        foreach (var kv in idx)
+        {
+            var b = kv.Value;
+            var go = b.gameObject;
+            go.layer = RagdollLayer;
+
+            var rb = go.GetComponent<Rigidbody>();
+            if (rb == null) rb = go.AddComponent<Rigidbody>();
+            rb.mass = 1f;
+            rb.useGravity = true;
+            rb.isKinematic = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            rb.maxDepenetrationVelocity = 3f;
+            rb.maxAngularVelocity = 20f;
+            rb.sleepThreshold = 0.01f;
+            list.Add(rb);
+
+            // длина сегмента вдоль ЦЕПОЧКИ (а не до случайного jiggle-ребёнка)
+            float lenW = SegmentLength(b, out _);
+            float rW = RadiusFor(kv.Key, lenW);
+
+            // убрать старые коллайдеры
+            foreach (var c in go.GetComponents<Collider>()) Object.DestroyImmediate(c);
+
+            float lL = lenW / scale;
+            float rL = rW / scale;
+            // минимум задаём В МИРОВЫХ единицах, иначе масштаб 29.27 раздувает его
+            float minLocal = 0.012f / scale;
+
+            // если радиус велик относительно сегмента (таз, грудь, голова) — сфера,
+            // иначе капсула вдоль кости
+            if (lenW > 0.02f && rW <= lenW * 0.5f)
+            {
+                var cap = go.AddComponent<CapsuleCollider>();
+                cap.direction = 1;                                  // вдоль локальной Y
+                cap.radius = Mathf.Max(rL, minLocal);
+                cap.height = Mathf.Max(lL, cap.radius * 2f);
+                cap.center = new Vector3(0f, lL * 0.5f, 0f);
+                cap.material = RagdollMaterial();
+            }
+            else
+            {
+                var sph = go.AddComponent<SphereCollider>();
+                sph.radius = Mathf.Max(rL, minLocal);
+                sph.center = new Vector3(0f, Mathf.Max(0f, lL * 0.4f), 0f);
+                sph.material = RagdollMaterial();
+            }
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Длина кости до «главного» ребёнка: продолжение цепочки, а не боковой jiggle.
+    /// Из детей, идущих в ту же сторону, что и родитель→кость, берём самый длинный.
+    /// </summary>
+    static float SegmentLength(Transform b, out Transform mainChild)
+    {
+        mainChild = null;
+        Vector3 inDir = Vector3.up;
+        if (b.parent != null)
+        {
+            Vector3 d = b.position - b.parent.position;
+            if (d.sqrMagnitude > 1e-8f) inDir = d.normalized;
+        }
+
+        float bestScore = float.NegativeInfinity;
+        float bestLen = 0f;
+
+        foreach (Transform c in b)
+        {
+            if (c.name == "Body") continue;
+            Vector3 d = c.position - b.position;
+            float len = d.magnitude;
+            if (len < 1e-5f) continue;
+            float dot = Vector3.Dot(d / len, inDir);
+            float score = (dot > 0.5f) ? (1f + len) : (dot + len * 0.1f);
+            if (score > bestScore) { bestScore = score; bestLen = len; mainChild = c; }
+        }
+        return bestLen;
+    }
+
+    static PhysicsMaterial _mat;
+    static PhysicsMaterial RagdollMaterial()
+    {
+        if (_mat != null) return _mat;
+        _mat = new PhysicsMaterial("RagdollMat")
+        {
+            dynamicFriction = 0.6f,
+            staticFriction = 0.6f,
+            bounciness = 0.02f,
+            frictionCombine = PhysicsMaterialCombine.Average,
+            bounceCombine = PhysicsMaterialCombine.Minimum,
+        };
+        return _mat;
+    }
+
+    /// <summary>Радиус коллайдера в метрах по типу кости.</summary>
+    static float RadiusFor(string name, float lenW)
+    {
+        string n = name;
+        if (IsEndMarker(n)) return 0.018f;             // кости-кончики: мелкая сфера
+        if (n.Contains("EyeBall")) return 0.022f;
+        if (n.Contains("Eyelid") || n.Contains("EyeLID")) return 0.020f;
+        if (n.Contains("Jiggle")) return 0.030f;
+        if (n.Contains("Hair")) return 0.032f;
+        if (n.Contains("Ear")) return 0.028f;
+        if (n.StartsWith("Tail")) return 0.042f;
+        if (IsFinger(n)) return 0.012f;
+        if (n == "Left Toe" || n == "Right Toe") return 0.030f;
+        if (n.Contains("ShoulderPad")) return 0.045f;
+        if (n == "Jaw") return 0.045f;
+        if (n == "Neck") return 0.058f;
+        if (n == "Head") return 0.100f;
+        if (n == "Chest") return 0.130f;
+        if (n == "Spine") return 0.125f;
+        if (n == "Hips") return 0.135f;
+        if (n.Contains("Shoulder")) return 0.055f;
+        if (n.Contains("Elbow")) return 0.045f;
+        if (n.Contains("Hand")) return 0.038f;
+        if (n.Contains("Arm")) return 0.055f;
+        if (n.Contains("Knee")) return 0.060f;
+        if (n.Contains("Foot")) return 0.048f;
+        if (n.Contains("leg")) return 0.080f;
+        return Mathf.Clamp(lenW * 0.14f, 0.015f, 0.060f);
+    }
+
+    // ==================================================================
+    //  ШАРНИРЫ
+    // ==================================================================
+
+    static int CreateJoints(List<Rigidbody> bodies, Dictionary<string, Vector3> axes)
+    {
+        int made = 0;
+        foreach (var rb in bodies)
+        {
+            var child = rb.transform;
+            // ближайший предок с телом
+            Rigidbody parentBody = null;
+            var p = child.parent;
+            while (p != null) { var prb = p.GetComponent<Rigidbody>(); if (prb != null) { parentBody = prb; break; } p = p.parent; }
+            if (parentBody == null) continue;   // корень (Hips)
+
+            var spec = SpecFor(child.name, child);
+
+            var j = child.gameObject.GetComponent<ConfigurableJoint>();
+            if (j == null) j = child.gameObject.AddComponent<ConfigurableJoint>();
+
+            j.connectedBody = parentBody;
+            j.autoConfigureConnectedAnchor = false;
+            j.anchor = Vector3.zero;
+            j.connectedAnchor = parentBody.transform.InverseTransformPoint(child.position);
+            j.configuredInWorldSpace = false;
+            j.enableCollision = false;
+            // проекция держит скелет связным под нагрузкой шаров
+            j.projectionMode = JointProjectionMode.PositionAndRotation;
+            j.projectionDistance = 0.01f;
+            j.projectionAngle = 5f;
+            j.rotationDriveMode = RotationDriveMode.XYAndZ;
+
+            Vector3 ax = axes.TryGetValue(child.name, out var a) ? a : Vector3.up;
+            if (ax.sqrMagnitude < 1e-6f) ax = Vector3.up;
+            j.axis = ax;
+
+            // вторичная ось — любая перпендикулярная
+            Vector3 sec = Vector3.Cross(ax, Vector3.forward);
+            if (sec.sqrMagnitude < 0.01f) sec = Vector3.Cross(ax, Vector3.right);
+            j.secondaryAxis = sec.normalized;
+
+            // поступательные степени — жёстко
+            j.xMotion = ConfigurableJointMotion.Locked;
+            j.yMotion = ConfigurableJointMotion.Locked;
+            j.zMotion = ConfigurableJointMotion.Locked;
+
+            var loX = j.lowAngularXLimit;
+            var hiX = j.highAngularXLimit;
+
+            if (spec.hinge)
+            {
+                // ВАЖНО: положительное направление angularX у ConfigurableJoint
+                // противоположно повороту вокруг child.axis — измерено числом
+                // (силовой тест: лимит -2..140 пускал выгиб на 140° назад).
+                // Поэтому анатомический сгиб [lo..hi] задаётся как [-hi..-lo]:
+                // хотим 0..140 → ставим -140..0 (+2° — допуск на прямую конечность).
+                loX.limit = -Mathf.Max(spec.highX, 0f);
+                hiX.limit = -Mathf.Min(spec.lowX, 0f);
+            }
+            else
+            {
+                loX.limit = Mathf.Clamp(spec.lowX, -180f, 180f);
+                hiX.limit = Mathf.Clamp(spec.highX, -180f, 180f);
+            }
+            j.lowAngularXLimit = loX;
+            j.highAngularXLimit = hiX;
+
+            if (spec.hinge)
+            {
+                // ПЕТЛЯ: только одна ось
+                j.angularXMotion = ConfigurableJointMotion.Limited;
+                j.angularYMotion = ConfigurableJointMotion.Locked;
+                j.angularZMotion = ConfigurableJointMotion.Locked;
+                var s1 = j.angularYLimit; s1.limit = 0f; j.angularYLimit = s1;
+                var s2 = j.angularZLimit; s2.limit = 0f; j.angularZLimit = s2;
+            }
+            else
+            {
+                j.angularXMotion = ConfigurableJointMotion.Limited;
+                j.angularYMotion = ConfigurableJointMotion.Limited;
+                j.angularZMotion = ConfigurableJointMotion.Limited;
+                var s1 = j.angularYLimit; s1.limit = spec.swing1; j.angularYLimit = s1;
+                var s2 = j.angularZLimit; s2.limit = spec.swing2; j.angularZLimit = s2;
+            }
+
+            made++;
+        }
+        return made;
+    }
+
+    /// <summary>
+    /// Стартовая поза куклы: руки по швам, ноги прямые.
+    /// Опирается на T-позу (ноги и так прямые) и поворачивает плечи вниз
+    /// вокруг мировой оси Z. Детерминированно и проверяемо числами.
+    /// </summary>
+    static void StandPose(GameObject root, Dictionary<string, Transform> idx)
+    {
+        // T-поза: левая рука смотрит в -X, правая в +X.
+        // Поворот вокруг +Z: (-1,0,0) -> вниз при +90°, (1,0,0) -> вниз при -90°.
+        float drop = 78f;
+
+        RotateWorld(idx, "Left Arm", Quaternion.AngleAxis(drop, Vector3.forward));
+        RotateWorld(idx, "Right Arm", Quaternion.AngleAxis(-drop, Vector3.forward));
+
+        // чуть согнуть локти, чтобы кисти не входили в бёдра
+        RotateWorld(idx, "Left Elbow", Quaternion.AngleAxis(8f, Vector3.up));
+        RotateWorld(idx, "Right Elbow", Quaternion.AngleAxis(-8f, Vector3.up));
+
+        // проверить результат числом
+        if (idx.TryGetValue("Left Shoulder", out var ls) && idx.TryGetValue("Left Hand", out var lh))
+        {
+            float a = Vector3.Angle(lh.position - ls.position, Vector3.down);
+            L($"[S15] левая рука от вертикали вниз: {a:F1}°");
+        }
+        if (idx.TryGetValue("Right Shoulder", out var rs) && idx.TryGetValue("Right Hand", out var rh))
+        {
+            float a = Vector3.Angle(rh.position - rs.position, Vector3.down);
+            L($"[S15] правая рука от вертикали вниз: {a:F1}°");
+        }
+        Physics.SyncTransforms();
+    }
+
+    static void RotateWorld(Dictionary<string, Transform> idx, string bone, Quaternion delta)
+    {
+        if (!idx.TryGetValue(bone, out var t)) return;
+        t.rotation = delta * t.rotation;
+    }
+
+    // ==================================================================
+    //  ВСПОМОГАТЕЛЬНОЕ
+    // ==================================================================
+
+    /// <summary>Слой 8 = Ragdoll, без самоколлизий.</summary>
+    static void EnsureLayers()
+    {
+        var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
+        if (assets == null || assets.Length == 0) { Debug.LogWarning("[S15] TagManager не найден"); return; }
+        var so = new SerializedObject(assets[0]);
+        var layers = so.FindProperty("layers");
+        if (layers == null || layers.arraySize <= RagdollLayer) return;
+
+        var el = layers.GetArrayElementAtIndex(RagdollLayer);
+        if (string.IsNullOrEmpty(el.stringValue))
+        {
+            el.stringValue = "Ragdoll";
+            so.ApplyModifiedProperties();
+            AssetDatabase.SaveAssets();
+            L("[S15] создан слой 8 = Ragdoll");
+        }
+
+        // свои с собой не сталкиваются
+        Physics.IgnoreLayerCollision(RagdollLayer, RagdollLayer, true);
+        L($"[S15] слой {RagdollLayer}: самоколлизии выключены");
+    }
+
+    static void CleanRagdoll(GameObject root)
+    {
+        foreach (var j in root.GetComponentsInChildren<Joint>(true)) Object.DestroyImmediate(j);
+        foreach (var rb in root.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(rb);
+        foreach (var c in root.GetComponentsInChildren<Collider>(true))
+            if (c.GetComponent<SkinnedMeshRenderer>() == null) Object.DestroyImmediate(c);
+        foreach (var r in root.GetComponentsInChildren<RagdollRig>(true)) Object.DestroyImmediate(r);
+    }
+
+    /// <summary>
+    /// Ставит куклу подошвами на пол по низу запечённой геометрии.
+    /// BakeMesh может отдавать позу с задержкой, поэтому сдвиг повторяется
+    /// до сходимости — так результат не зависит от порядка обновления меша.
+    /// </summary>
+    static void DropToFloor(GameObject root)
+    {
+        Physics.SyncTransforms();
+        float first = RagdollUtil.MeshMinY(root);
+        if (first == float.MaxValue) return;
+
+        float total = 0f;
+        for (int iter = 0; iter < 6; iter++)
+        {
+            float minY = RagdollUtil.MeshMinY(root);
+            if (minY == float.MaxValue) break;
+            if (Mathf.Abs(minY) < 0.001f) break;
+            root.transform.position += new Vector3(0f, -minY, 0f);
+            total += -minY;
+            Physics.SyncTransforms();
+        }
+        L($"[S15] пол: старт {first:F4} → суммарный сдвиг {total:F4} м, " +
+          $"итог меша {RagdollUtil.MeshMinY(root):F4}, коллайдеров {RagdollUtil.ColliderMinY(root):F4}");
+    }
+
+    static void WriteReport(GameObject root, Rigidbody[] bodies)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("# RAGDOLL BUILD REPORT");
+        sb.AppendLine($"bodies={bodies.Length}");
+        sb.AppendLine($"joints={root.GetComponentsInChildren<ConfigurableJoint>(true).Length}");
+        sb.AppendLine($"totalMass={TotalMass}");
+        float sum = 0f;
+        foreach (var b in bodies) sum += b.mass;
+        sb.AppendLine($"sumMass={sum:F4}");
+        sb.AppendLine();
+        sb.AppendLine("name,mass,collider,radiusWorld,lenWorld,jointType,lowX,highX,swing1,swing2");
+        var ci = CultureInfo.InvariantCulture;
+        float scale = root.transform.Find("Armature")?.lossyScale.x ?? 1f;
+
+        foreach (var b in bodies)
+        {
+            string col = "-"; float r = 0f, len = 0f;
+            var cap = b.GetComponent<CapsuleCollider>();
+            var sph = b.GetComponent<SphereCollider>();
+            if (cap != null) { col = "capsule"; r = cap.radius * scale; len = cap.height * scale; }
+            else if (sph != null) { col = "sphere"; r = sph.radius * scale; len = r * 2f; }
+
+            var j = b.GetComponent<ConfigurableJoint>();
+            string jt = "-"; float lo = 0, hi = 0, s1 = 0, s2 = 0;
+            if (j != null)
+            {
+                bool hinge = j.angularYMotion == ConfigurableJointMotion.Locked;
+                jt = hinge ? "hinge" : "ball";
+                // для петель показываем АНАТОМИЧЕСКИЙ диапазон [lo..hi],
+                // а не сырые значения Unity (они инвертированы)
+                float rawLo = j.lowAngularXLimit.limit;
+                float rawHi = j.highAngularXLimit.limit;
+                if (hinge) { lo = -rawHi; hi = -rawLo; }
+                else { lo = rawLo; hi = rawHi; }
+                s1 = j.angularYLimit.limit; s2 = j.angularZLimit.limit;
+            }
+            sb.AppendLine(string.Join(",", new[]
+            {
+                b.name.Replace(",", " "),
+                b.mass.ToString("F4", ci),
+                col,
+                r.ToString("F4", ci),
+                len.ToString("F4", ci),
+                jt,
+                lo.ToString("F1", ci), hi.ToString("F1", ci),
+                s1.ToString("F1", ci), s2.ToString("F1", ci),
+            }));
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(ReportPath));
+        File.WriteAllText(ReportPath, sb.ToString());
+        File.WriteAllText(ReportPath.Replace(".log", "_unity.log"), Log.ToString());
+        L($"[S15] отчёт: {ReportPath}");
+    }
+}

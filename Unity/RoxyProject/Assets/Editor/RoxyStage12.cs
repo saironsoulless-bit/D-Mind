@@ -189,7 +189,8 @@ public static class RoxyStage12
         return rep.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1;
     }
 
-    static void ApplyTextures(GameObject go)
+    /// <summary>Текстуры GLB на меш FBX. Открыт для Stage15.</summary>
+    public static void ApplyTextures(GameObject go)
     {
         // текстуры из GLB
         var glbPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Glb);
@@ -284,7 +285,8 @@ public static class RoxyStage12
         }
         Debug.Log($"[S12] палитра применена к слотам: {applied}");
     }
-    static void PortExtras(GameObject fbx, GameObject glb)
+    /// <summary>Портирование доп. костей GLB на мастер. Открыт для Stage15.</summary>
+    public static void PortExtras(GameObject fbx, GameObject glb)
     {
         var fbxMap = Index(fbx);
         var glbMap = Index(glb);
@@ -413,7 +415,8 @@ public static class RoxyStage12
         return ctrl;
     }
 
-    static void FitHeight(GameObject go, float h)
+    /// <summary>Нормировка роста. Открыта для Stage15.</summary>
+    public static void FitHeight(GameObject go, float h)
     {
         var rs = go.GetComponentsInChildren<Renderer>();
         if (rs.Length == 0) return;
