@@ -47,7 +47,10 @@ def main():
 
     # направление продолжения — ОБЩАЯ ось хвоста от Tail 1 к Tail 5
     first = arm.data.edit_bones.get("Tail 1")
-    raw = (last.tail - first.head).normalized()
+    # Направление из GLB: TailE -> TailEND_end = (0.20, -0.53, -0.80) в Unity.
+    # Пересчёт Unity -> Blender: (x, y, z) -> (x, -z, y)
+    #   => (0.20, 0.80, -0.53), нормируем
+    raw = Vector((0.204, 0.816, -0.541)).normalized()
     print(f"ось хвоста Tail1->Tail5: ({raw.x:.3f},{raw.y:.3f},{raw.z:.3f})")
     # проверяем знак: продолжение должно уводить от тела
     print(f"  Tail1.head=({first.head.x:.3f},{first.head.y:.3f},{first.head.z:.3f})")
