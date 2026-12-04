@@ -72,6 +72,30 @@ public static class RoxyStage12
         Physics.SyncTransforms();
 
         PortExtras(model, glb);
+        // Префаб-инстанс нельзя перевешивать — распаковываем
+        if (PrefabUtility.IsPartOfPrefabInstance(model))
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely,
+                                               InteractionMode.AutomatedAction);
+
+        // КОНЧИК: Tail 5_end — маркер конца из FBX, на нём сидит геометрия
+        // кончика. Перевешиваем его на настоящий конец цепочки TailEND,
+        // иначе он торчит вперёд.
+        {
+            var all = model.GetComponentsInChildren<Transform>();
+            var tailEnd = all.FirstOrDefault(x => x.name.StartsWith("TailEND_jnt_085_128"));
+            var tail5End = all.FirstOrDefault(x => x.name == "Tail 5_end");
+            if (tailEnd != null && tail5End != null)
+            {
+                Vector3 wp = tail5End.position;
+                tail5End.SetParent(tailEnd, true);
+                tail5End.position = wp;
+                tail5End.localRotation = Quaternion.identity;
+                Physics.SyncTransforms();
+                Debug.Log($"[S12] Tail 5_end перевешен под {tailEnd.name}, " +
+                          $"позиция ({tail5End.position.x:F2},{tail5End.position.y:F2},{tail5End.position.z:F2})");
+            }
+            else Debug.Log($"[S12] кончик: tailEnd={(tailEnd != null)} tail5End={(tail5End != null)}");
+        }
         Object.DestroyImmediate(glb);
 
         // ---- рост ----
@@ -112,7 +136,7 @@ public static class RoxyStage12
         var p = pg.AddComponent<RoxyPlayerController>();
         p.model = model;
         p.animator = animator;
-        p.mode = RoxyPlayerController.Mode.Human;
+        p.mode = RoxyPlayerController.Mode.Wolf;
         p.allowHumanForm = true;
 
         p.humanIdle = "R_Dwarf_Idle";
@@ -127,18 +151,18 @@ public static class RoxyStage12
         p.faceClipName = "";
 
         // волчьих пока нет — ставим людские, чтобы не падало
-        p.wolfIdle = "R_Dwarf_Idle";
-        p.wolfWalk = "R_Walking";
-        p.wolfRun = "R_Fast_Run";
-        p.wolfDashClip = "R_Fast_Run";
-        p.wolfVentJump = "R_Jumping";
-        p.wolfVentLand = "R_Jumping";
-        p.wolfPounceAntic = "R_Jumping";
-        p.wolfPounceIn = "R_Jumping";
-        p.wolfPounceLoop = "R_Jumping";
-        p.wolfPounceLand = "R_Jumping";
-        p.wolfTurnL = "R_Left_Turn";
-        p.wolfTurnR = "R_Right_Turn";
+        p.wolfIdle = "W_Roxy_Idle_LOOP";
+        p.wolfWalk = "W_Roxy_Walk_LOOP";
+        p.wolfRun = "W_Roxy_Run_LOOP";
+        p.wolfDashClip = "W_Roxy_Run_LOOP";
+        p.wolfVentJump = "W_Roxy_Vent_Jump";
+        p.wolfVentLand = "W_Roxy_Vent_Land";
+        p.wolfPounceAntic = "PounceAntic";
+        p.wolfPounceIn = "PounceJump_In";
+        p.wolfPounceLoop = "PounceJump_Loop";
+        p.wolfPounceLand = "PounceLand";
+        p.wolfTurnL = "W_Roxy_Walk_Look_L";
+        p.wolfTurnR = "W_Roxy_Walk_Look_R";
         p.wolfStrafeWalkL = "R_Walking";
         p.wolfStrafeWalkR = "R_Walking";
         p.wolfStrafeL = "R_Walking";
@@ -280,6 +304,8 @@ public static class RoxyStage12
             if (!glbToFbx.ContainsKey(kv.Value)) glbToFbx[kv.Value] = kv.Key;
 
         int ported = 0;
+        var created = new Dictionary<string, Transform>();
+
         foreach (var kv in RoxyBoneMap.GlbExtraBones)
         {
             if (!glbMap.TryGetValue(kv.Key, out var g)) continue;
@@ -287,6 +313,7 @@ public static class RoxyStage12
             Transform aG = g.parent, aF = null;
             while (aG != null)
             {
+                if (created.TryGetValue(aG.name, out var cr)) { aF = cr; break; }
                 if (glbToFbx.TryGetValue(aG, out var found)) { aF = found; break; }
                 aG = aG.parent;
             }
@@ -297,6 +324,7 @@ public static class RoxyStage12
             bone.transform.SetParent(aF, false);
             bone.transform.position = aF.position + off;
             bone.transform.rotation = aF.rotation;
+            created[kv.Key] = bone.transform;
             ported++;
         }
         Physics.SyncTransforms();
@@ -309,7 +337,7 @@ public static class RoxyStage12
         // клипы, запечённые В БИЛДЕ (там игровой цикл продвигает время)
         var list = new List<AnimationClip>();
         foreach (var g in AssetDatabase.FindAssets("t:AnimationClip",
-                     new[] { "Assets/Roxy/Animations/RuntimeBaked" }))
+                     new[] { "Assets/Roxy/Animations/RuntimeBaked", "Assets/Roxy/Animations/WolfMaster" }))
         {
             var c = AssetDatabase.LoadAssetAtPath<AnimationClip>(AssetDatabase.GUIDToAssetPath(g));
             if (c != null) list.Add(c);
