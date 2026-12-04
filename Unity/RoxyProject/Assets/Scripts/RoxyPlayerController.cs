@@ -130,6 +130,11 @@ public class RoxyPlayerController : MonoBehaviour
 
     [Header("Состояние")]
     public Mode mode = Mode.Wolf;
+
+    [Tooltip("Разрешить переключение на людскую форму (Tab). " +
+             "Выключено: в контроллере только волчьи клипы.")]
+    public bool allowHumanForm = false;
+
     public bool showSkeleton;
 
     [Header("Проверка проблемных клипов")]
@@ -177,9 +182,12 @@ public class RoxyPlayerController : MonoBehaviour
         yaw = model.transform.eulerAngles.y;
         baseY = model.transform.position.y;
 
-        // кость таза — по ней берём высоту прыжка из анимации
-        hipsBone = FindBone(model.transform, "Root_jnt_03_8");
-        if (hipsBone == null) hipsBone = FindBoneContains(model.transform, "Root_jnt");
+        // кость таза — по ней берём высоту прыжка из анимации.
+        // Имена различаются: GLB-риг → Root_jnt_03_8, FBX-риг → Hips
+        hipsBone = FindBone(model.transform, "Root_jnt_03_8")
+                ?? FindBone(model.transform, "Hips")
+                ?? FindBoneContains(model.transform, "Root_jnt")
+                ?? FindBoneContains(model.transform, "hips");
         if (hipsBone != null)
         {
             hipsRestLocalY = model.transform.InverseTransformPoint(hipsBone.position).y;
@@ -238,7 +246,7 @@ public class RoxyPlayerController : MonoBehaviour
         if (!busy && Mathf.Abs(animator.speed - 1f) > 0.001f)
             animator.speed = 1f;
 
-        if (Input.GetKeyDown(KeyCode.Tab))
+        if (Input.GetKeyDown(KeyCode.Tab) && allowHumanForm)
         {
             mode = mode == Mode.Wolf ? Mode.Human : Mode.Wolf;
             // быстрый переход, чтобы трансформация не тянулась
@@ -362,6 +370,10 @@ public class RoxyPlayerController : MonoBehaviour
     void ApplyState()
     {
         UpdateFaceLayer();
+
+        // слой поворотов держим нулевым всегда, кроме людского поворота
+        if (mode == Mode.Wolf) ClearTurnLayer();
+
         switch (state)
         {
             case St.Idle:
@@ -381,9 +393,24 @@ public class RoxyPlayerController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Поворот на месте.
+    ///
+    /// ВОЛЧЬЯ: играет свой клип прямо на базовом слое. Слой Turns не нужен —
+    /// теперь в нём нет ни одного стейта, и включение веса ломало позу.
+    ///
+    /// ЛЮДСКАЯ: ноги из turn-клипа через слой, корпус из idle.
+    /// </summary>
     void Turn(bool left)
     {
-        Play(mode == Mode.Wolf ? wolfIdle : humanIdle, crossFade);
+        if (mode == Mode.Wolf)
+        {
+            SetTurnLayer(0f);                       // слой не трогаем
+            Play(left ? wolfTurnL : wolfTurnR, 0f); // мгновенно, без наложения
+            return;
+        }
+
+        Play(humanIdle, crossFade);
 
         string clip = left ? humanTurnL : humanTurnR;
         if (layerTurn >= 0 && available.Contains(clip))
@@ -393,9 +420,16 @@ public class RoxyPlayerController : MonoBehaviour
         }
         else
         {
-            Play(mode == Mode.Wolf ? (left ? wolfTurnL : wolfTurnR)
-                                   : (left ? humanTurnL : humanTurnR), turnCrossFade);
+            SetTurnLayer(0f);
+            Play(clip, turnCrossFade);
         }
+    }
+
+    /// <summary>Гасит слой поворотов (в нём сейчас нет стейтов).</summary>
+    void ClearTurnLayer()
+    {
+        if (layerTurn >= 0 && animator.GetLayerWeight(layerTurn) > 0.01f)
+            animator.SetLayerWeight(layerTurn, 0f);
     }
 
     void SetTurnLayer(float w)
@@ -500,13 +534,21 @@ public class RoxyPlayerController : MonoBehaviour
     {
         if (hipsBone == null || model == null) return 0f;
         Vector3 local = model.transform.InverseTransformPoint(hipsBone.position);
-        return (local.y - hipsRestLocalY) * jumpLiftScale;
+        float raw = (local.y - hipsRestLocalY) * jumpLiftScale;
+
+        // ОГРАНИЧЕНИЕ: Humanoid-ретаргет может задрать таз очень высоко,
+        // и персонаж улетает за кадр. Держим подъём в разумных пределах.
+        return Mathf.Clamp(raw, 0f, maxJumpHeight);
     }
 
     Transform hipsBone;
     float hipsRestLocalY;
+
     [Tooltip("Множитель подъёма по анимации")]
     public float jumpLiftScale = 1.0f;
+
+    [Tooltip("Максимальная высота подъёма в прыжке, м")]
+    public float maxJumpHeight = 0.85f;
 
     /// <summary>Длительность клипа по имени (с запасным значением).</summary>
     float ClipLength(string clipName, float fallback)
@@ -744,6 +786,7 @@ public class RoxyPlayerController : MonoBehaviour
     }
 
     float _fadeOverride = -1f;
+    string _currentClip;
 
     void ManualPick(int i)
     {
@@ -855,6 +898,18 @@ public class RoxyPlayerController : MonoBehaviour
         yield return new WaitForSeconds(anticTime + leapTime * 0.8f);
         Shot("05_jump_run_air");
         yield return jr;
+        yield return new WaitForSeconds(0.3f);
+
+        // ---- ПОВОРОТЫ A/D (волчьи) ----
+        state = St.TurnL; ApplyState();
+        yield return new WaitForSeconds(0.5f);
+        Shot("05b_turn_left");
+
+        state = St.TurnR; ApplyState();
+        yield return new WaitForSeconds(0.5f);
+        Shot("05c_turn_right");
+
+        state = St.Idle; ApplyState();
         yield return new WaitForSeconds(0.3f);
 
         // ---- HUMAN ----

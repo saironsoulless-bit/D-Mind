@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: LOOSE_Mask
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+  m_Elements:
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122/TailB_jnt_080_123
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122/TailB_jnt_080_123/TailC_jnt_081_124
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122/TailB_jnt_080_123/TailC_jnt_081_124/TailD_jnt_082_125
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/FrontHairA_jnt_024_40
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/HairB_jnt_028_45
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122/TailB_jnt_080_123/TailC_jnt_081_124/TailD_jnt_082_125/TailE_jnt_083_126
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/FrontHairA_jnt_024_40/FrontHairB_jnt_025_41
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/HairB_jnt_028_45/HairC_jnt_029_46
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122/TailB_jnt_080_123/TailC_jnt_081_124/TailD_jnt_082_125/TailE_jnt_083_126/TailF_jnt_084_127
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/FrontHairA_jnt_024_40/FrontHairB_jnt_025_41/FrontHairC_jnt_026_42
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/HairB_jnt_028_45/HairC_jnt_029_46/HairD_jnt_030_47
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122/TailB_jnt_080_123/TailC_jnt_081_124/TailD_jnt_082_125/TailE_jnt_083_126/TailF_jnt_084_127/TailEND_jnt_085_128
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/FrontHairA_jnt_024_40/FrontHairB_jnt_025_41/FrontHairC_jnt_026_42/FrontHairD_jnt_027_43
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/HairB_jnt_028_45/HairC_jnt_029_46/HairD_jnt_030_47/HairE_jnt_031_48
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/TailBase_jnt_079_122/TailB_jnt_080_123/TailC_jnt_081_124/TailD_jnt_082_125/TailE_jnt_083_126/TailF_jnt_084_127/TailEND_jnt_085_128/TailEND_jnt_end_0128_129
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/FrontHairA_jnt_024_40/FrontHairB_jnt_025_41/FrontHairC_jnt_026_42/FrontHairD_jnt_027_43/FrontHairD_jnt_end_0103_44
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/HairB_jnt_028_45/HairC_jnt_029_46/HairD_jnt_030_47/HairE_jnt_031_48/HairEND_jnt_032_49
+    m_Weight: 1
+  - m_Path: GLTF_created_0/GLTF_created_0_rootJoint/_rootJoint_6/C_World_jnt_02_7/Root_jnt_03_8/Spine_jnt_04_9/Spine1_jnt_05_10/Neck_jnt_06_11/Head_jnt_07_12/HairB_jnt_028_45/HairC_jnt_029_46/HairD_jnt_030_47/HairE_jnt_031_48/HairEND_jnt_032_49/HairEND_jnt_end_0104_50
+    m_Weight: 1

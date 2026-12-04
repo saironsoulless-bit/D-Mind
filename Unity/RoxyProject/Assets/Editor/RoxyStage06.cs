@@ -50,25 +50,18 @@ public static class RoxyStage06
             .Where(c => !c.name.StartsWith("__preview") && !c.name.ToLowerInvariant().Contains("_add"))
             .OrderBy(c => c.name).ToList();
 
+        // ЧЕЛОВЕЧЕСКАЯ ФОРМА ОТКЛЮЧЕНА.
+        // Людские клипы (папка Baked) в сборку не идут: перенос поворотов
+        // между разными ригами даёт присед из-за разной длины ног.
+        // Людскую форму будем делать через Humanoid-аватар отдельно.
         var humanClips = new List<AnimationClip>();
-        if (AssetDatabase.IsValidFolder(BakedDir))
-        {
-            foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { BakedDir }))
-            {
-                var p = AssetDatabase.GUIDToAssetPath(g);
-                var c = AssetDatabase.LoadAssetAtPath<AnimationClip>(p);
-                if (c != null) humanClips.Add(c);
-            }
-        }
-        humanClips = humanClips.OrderBy(c => c.name).ToList();
 
         // зацикливаем всё, что должно крутиться (иначе Animator замирает)
         foreach (var c in wolfClips.Concat(humanClips))
             SetLoop(c);
         AssetDatabase.SaveAssets();
 
-        Debug.Log($"[Stage06] волчьих={wolfClips.Count}, людских запечённых={humanClips.Count}");
-        foreach (var c in humanClips) Debug.Log($"    {c.name}");
+        Debug.Log($"[Stage06] ТОЛЬКО ВОЛЧЬЕ: клипов={wolfClips.Count}");
 
         // ---- сцена ----
         Directory.CreateDirectory(SceneDir);
@@ -163,6 +156,10 @@ public static class RoxyStage06
         pc.altModel = altModel;
         pc.altAnimator = altAnim;
         pc.altClipNames = altClips.Select(c => c.name).ToList();
+
+        // людская форма выключена: в контроллере только волчьи клипы
+        pc.allowHumanForm = false;
+        pc.mode = RoxyPlayerController.Mode.Wolf;
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);

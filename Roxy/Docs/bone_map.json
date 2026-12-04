@@ -1,0 +1,254 @@
+﻿[
+    {
+        "fbx":  "Hips",
+        "glb":  "Root_jnt_03_8"
+    },
+    {
+        "fbx":  "Spine",
+        "glb":  "Spine_jnt_04_9"
+    },
+    {
+        "fbx":  "Chest",
+        "glb":  "Spine1_jnt_05_10"
+    },
+    {
+        "fbx":  "Neck",
+        "glb":  "Neck_jnt_06_11"
+    },
+    {
+        "fbx":  "Head",
+        "glb":  "Head_jnt_07_12"
+    },
+    {
+        "fbx":  "Jaw",
+        "glb":  "Jaw_jnt_08_13"
+    },
+    {
+        "fbx":  "Left EyeBall",
+        "glb":  "L_Eye_jnt_011_17"
+    },
+    {
+        "fbx":  "Right EyeBall",
+        "glb":  "R_Eye_jnt_015_24"
+    },
+    {
+        "fbx":  "Left Upper EyeLID",
+        "glb":  "L_UpperEyelid_jnt_012_19"
+    },
+    {
+        "fbx":  "Left Lower EyeLID",
+        "glb":  "L_LowerEyelid_jnt_013_21"
+    },
+    {
+        "fbx":  "Right Upper EyeLID",
+        "glb":  "R_UpperEyelid_jnt_016_26"
+    },
+    {
+        "fbx":  "Right Lower EyeLID",
+        "glb":  "R_LowerEyelid_jnt_017_28"
+    },
+    {
+        "fbx":  "Left Ear",
+        "glb":  "L_Ear_jnt_018_30"
+    },
+    {
+        "fbx":  "Left Ear Ring",
+        "glb":  "L_Earing_jnt_019_31"
+    },
+    {
+        "fbx":  "Right Ear",
+        "glb":  "R_Ear_jnt_021_35"
+    },
+    {
+        "fbx":  "Right Ear Ring",
+        "glb":  "R_Earing_jnt_022_36"
+    },
+    {
+        "fbx":  "Green Hair 1",
+        "glb":  "FrontHairA_jnt_024_40"
+    },
+    {
+        "fbx":  "Green Hair 2",
+        "glb":  "FrontHairB_jnt_025_41"
+    },
+    {
+        "fbx":  "Green Hair 3",
+        "glb":  "FrontHairC_jnt_026_42"
+    },
+    {
+        "fbx":  "Green Hair 4",
+        "glb":  "FrontHairD_jnt_027_43"
+    },
+    {
+        "fbx":  "Back Hair 1",
+        "glb":  "HairB_jnt_028_45"
+    },
+    {
+        "fbx":  "Back Hair 2",
+        "glb":  "HairC_jnt_029_46"
+    },
+    {
+        "fbx":  "Back Hair 3",
+        "glb":  "HairD_jnt_030_47"
+    },
+    {
+        "fbx":  "Back Hair 4",
+        "glb":  "HairE_jnt_031_48"
+    },
+    {
+        "fbx":  "Left Arm",
+        "glb":  "L_Shoulder_jnt_035_54"
+    },
+    {
+        "fbx":  "Left Elbow",
+        "glb":  "L_Elbow_jnt_036_55"
+    },
+    {
+        "fbx":  "Left Hand",
+        "glb":  "L_Wrist_jnt_037_56"
+    },
+    {
+        "fbx":  "Right Arm",
+        "glb":  "R_Shoulder_jnt_051_79"
+    },
+    {
+        "fbx":  "Right Elbow",
+        "glb":  "R_Elbow_jnt_052_80"
+    },
+    {
+        "fbx":  "Right Hand",
+        "glb":  "R_Wrist_jnt_053_81"
+    },
+    {
+        "fbx":  "Left Pinky 1",
+        "glb":  "L_PinkyA_jnt_039_59"
+    },
+    {
+        "fbx":  "Left Pinky 2",
+        "glb":  "L_PinkyB_jnt_040_60"
+    },
+    {
+        "fbx":  "Left Middle 1",
+        "glb":  "L_MiddleA_jnt_041_62"
+    },
+    {
+        "fbx":  "Left Middle 2",
+        "glb":  "L_MiddleB_jnt_042_63"
+    },
+    {
+        "fbx":  "Left Index 1",
+        "glb":  "L_IndexA_jnt_043_65"
+    },
+    {
+        "fbx":  "Left Index 2",
+        "glb":  "L_IndexB_jnt_044_66"
+    },
+    {
+        "fbx":  "Left Thumb 1",
+        "glb":  "L_ThumbA_jnt_045_68"
+    },
+    {
+        "fbx":  "Left Thumb 2",
+        "glb":  "L_ThumbB_jnt_046_69"
+    },
+    {
+        "fbx":  "Left Ring 1",
+        "glb":  "L_MiddleA_jnt_041_62"
+    },
+    {
+        "fbx":  "Left Ring 2",
+        "glb":  "L_MiddleB_jnt_042_63"
+    },
+    {
+        "fbx":  "Right Pinky 1",
+        "glb":  "R_PinkyA_jnt_055_84"
+    },
+    {
+        "fbx":  "Right Pinky 2",
+        "glb":  "R_PinkyB_jnt_056_85"
+    },
+    {
+        "fbx":  "Right Middle 1",
+        "glb":  "R_MiddleA_jnt_057_87"
+    },
+    {
+        "fbx":  "Right Middle 2",
+        "glb":  "R_MiddleB_jnt_058_88"
+    },
+    {
+        "fbx":  "Right Index 1",
+        "glb":  "R_IndexA_jnt_059_90"
+    },
+    {
+        "fbx":  "Right Index 2",
+        "glb":  "R_IndexB_jnt_060_91"
+    },
+    {
+        "fbx":  "Right Thumb 1",
+        "glb":  "R_ThumbA_jnt_061_93"
+    },
+    {
+        "fbx":  "Right Thumb 2",
+        "glb":  "R_ThumbB_jnt_062_94"
+    },
+    {
+        "fbx":  "Right Ring 1",
+        "glb":  "R_MiddleA_jnt_057_87"
+    },
+    {
+        "fbx":  "Right Ring 2",
+        "glb":  "R_MiddleB_jnt_058_88"
+    },
+    {
+        "fbx":  "Left leg",
+        "glb":  "L_UpperLeg_jnt_066_102"
+    },
+    {
+        "fbx":  "Left Knee",
+        "glb":  "L_Knee_jnt_067_103"
+    },
+    {
+        "fbx":  "Left Foot",
+        "glb":  "L_Ankle_jnt_068_104"
+    },
+    {
+        "fbx":  "Left Toe",
+        "glb":  "L_Toe_jnt_069_105"
+    },
+    {
+        "fbx":  "Right leg",
+        "glb":  "R_UpperLeg_jnt_072_111"
+    },
+    {
+        "fbx":  "Right Knee",
+        "glb":  "R_Knee_jnt_073_112"
+    },
+    {
+        "fbx":  "Right Foot",
+        "glb":  "R_Ankle_jnt_074_113"
+    },
+    {
+        "fbx":  "Right Toe",
+        "glb":  "R_Toe_jnt_075_114"
+    },
+    {
+        "fbx":  "Tail 1",
+        "glb":  "TailBase_jnt_079_122"
+    },
+    {
+        "fbx":  "Tail 2",
+        "glb":  "TailB_jnt_080_123"
+    },
+    {
+        "fbx":  "Tail 3",
+        "glb":  "TailC_jnt_081_124"
+    },
+    {
+        "fbx":  "Tail 4",
+        "glb":  "TailD_jnt_082_125"
+    },
+    {
+        "fbx":  "Tail 5",
+        "glb":  "TailE_jnt_083_126"
+    }
+]

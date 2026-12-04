@@ -140,6 +140,37 @@ def main():
     print(f"после нормализации: height={z1-z0:.3f} X={x1-x0:.3f} Y={y1-y0:.3f} " +
           f"minZ={z0:.4f}")
 
+    # ---------- 2.5 ФИКС BIND-ПОЗЫ ----------
+    # Bind-поза модели сломана (присед вместо T). Ставим скелет в T-позу
+    # из кадра 0 клипа ROXY_00006_Anim и ПРИМЕНЯЕМ её как новую rest-позу.
+    # Это меняет bind-матрицы меша — модель начнёт стоять в T.
+    try:
+        arm.data.pose_position = 'POSE'
+        tpose = None
+        for act in bpy.data.actions:
+            if 'ROXY_00006' in act.name:
+                tpose = act
+                break
+        if tpose is not None:
+            if arm.animation_data is None:
+                arm.animation_data_create()
+            arm.animation_data.action = tpose
+            fr = int(tpose.frame_range[0])
+            bpy.context.scene.frame_set(fr)
+            bpy.context.view_layer.update()
+            print(f"T-поза взята из {tpose.name}, кадр {fr}")
+
+            bpy.context.view_layer.objects.active = arm
+            bpy.ops.object.mode_set(mode='POSE')
+            bpy.ops.pose.select_all(action='SELECT')
+            bpy.ops.pose.armature_apply(selected=False)
+            bpy.ops.object.mode_set(mode='OBJECT')
+            print("T-поза применена как rest")
+        else:
+            print("клип ROXY_00006 не найден")
+    except Exception as e:
+        print("ошибка фикса bind-позы:", e)
+
     # ---------- 3. Экспорт ----------
     bpy.ops.object.select_all(action='DESELECT')
     for o in bpy.data.objects:

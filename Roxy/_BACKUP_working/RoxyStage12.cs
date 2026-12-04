@@ -1,0 +1,268 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// СТАДИЯ 12 — ПЛЕЕР НА МАСТЕР-СКЕЛЕТЕ (160 костей).
+/// Модель: T-Pose.fbx + 59 доп. костей из GLB.
+/// Анимации: 7 Mixamo (Humanoid, нативно).
+/// </summary>
+public static class RoxyStage12
+{
+    const string Fbx = "Assets/Roxy/Model/T-Pose.fbx";
+    const string Glb = "Assets/Roxy/Animations/roxanne_wolf_with_all_of_her_animations.glb";
+    const string MixamoDir = "Assets/Roxy/Animations/FBX";
+    const string ScenePath = "Assets/Scenes/Stage12_Master.unity";
+    const string CtrlPath = "Assets/Roxy/MASTER12.controller";
+    const string OutputDir = @"C:\SAIRON\Roxy\Stage12_Master";
+    const string ExeName = "RoxyMaster12.exe";
+
+    static readonly string[] MixamoFiles =
+    {
+        "T-Pose@Dwarf Idle.fbx", "T-Pose@Walking.fbx", "T-Pose@Fast Run.fbx",
+        "T-Pose@Jumping.fbx", "T-Pose@runJump.fbx",
+        "T-Pose@Left Turn.fbx", "T-Pose@Right Turn.fbx",
+    };
+
+    [MenuItem("Roxy/Собрать стадию 12")]
+    public static void Build()
+    {
+        int c = BuildInternal();
+        if (Application.isBatchMode) EditorApplication.Exit(c);
+    }
+
+    public static int BuildInternal()
+    {
+        AssetDatabase.Refresh();
+
+        var fbxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Fbx);
+        var glbPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Glb);
+        if (fbxPrefab == null || glbPrefab == null) { Debug.LogError("[S12] нет префабов"); return 1; }
+
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        var sunGo = new GameObject("Sun");
+        var s = sunGo.AddComponent<Light>();
+        s.type = LightType.Directional; s.intensity = 1.2f;
+        sunGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+
+        var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        floor.name = "Floor";
+        floor.transform.localScale = Vector3.one * 8f;
+        var fm = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+        fm.color = new Color(0.2f, 0.22f, 0.25f);
+        floor.GetComponent<Renderer>().sharedMaterial = fm;
+
+        // ---- модель ----
+        var model = (GameObject)PrefabUtility.InstantiatePrefab(fbxPrefab);
+        model.name = "ROXY_MASTER";
+        model.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        foreach (var a in model.GetComponentsInChildren<Animator>(true))
+        { a.runtimeAnimatorController = null; a.Rebind(); a.enabled = false; }
+
+        // ---- порт доп. костей ----
+        var glb = (GameObject)PrefabUtility.InstantiatePrefab(glbPrefab);
+        glb.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        foreach (var a in glb.GetComponentsInChildren<Animator>(true))
+        { a.runtimeAnimatorController = null; a.Rebind(); a.enabled = false; }
+        Physics.SyncTransforms();
+
+        PortExtras(model, glb);
+        Object.DestroyImmediate(glb);
+
+        // ---- рост ----
+        FitHeight(model, 1.75f);
+
+        // ---- аниматор ----
+        var avatar = AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<Avatar>().FirstOrDefault();
+        var animator = model.GetComponentInChildren<Animator>();
+        if (animator == null) animator = model.AddComponent<Animator>();
+        animator.avatar = avatar;
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        var clips = LoadMixamo();
+        var ctrl = BuildController(clips);
+        animator.runtimeAnimatorController = ctrl;
+
+        var camGo = new GameObject("Main Camera");
+        camGo.tag = "MainCamera";
+        var cam = camGo.AddComponent<Camera>();
+        cam.fieldOfView = 45f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.11f, 0.12f, 0.15f);
+        camGo.AddComponent<AudioListener>();
+
+        var follow = camGo.AddComponent<FollowCamera>();
+        follow.target = model.transform;
+        follow.distance = 3.0f;
+        follow.height = 0.2f;
+        follow.lookHeight = 0.95f;
+
+        var pg = new GameObject("RoxyController");
+        var p = pg.AddComponent<RoxyPlayerController>();
+        p.model = model;
+        p.animator = animator;
+        p.mode = RoxyPlayerController.Mode.Human;
+        p.allowHumanForm = true;
+
+        p.humanIdle = "Dwarf Idle";
+        p.humanWalk = "Walking";
+        p.humanRun = "Fast Run";
+        p.humanJump = "Jumping";
+        p.humanJumpRun = "runJump";
+        p.humanTurnL = "Left Turn";
+        p.humanTurnR = "Right Turn";
+        p.jumpIdleClip = "Jumping";
+        p.faceLayerName = "";
+        p.faceClipName = "";
+
+        // волчьих пока нет — ставим людские, чтобы не падало
+        p.wolfIdle = "Dwarf Idle";
+        p.wolfWalk = "Walking";
+        p.wolfRun = "Fast Run";
+        p.wolfDashClip = "Fast Run";
+        p.wolfVentJump = "Jumping";
+        p.wolfVentLand = "Jumping";
+        p.wolfPounceAntic = "Jumping";
+        p.wolfPounceIn = "Jumping";
+        p.wolfPounceLoop = "Jumping";
+        p.wolfPounceLand = "Jumping";
+        p.wolfTurnL = "Left Turn";
+        p.wolfTurnR = "Right Turn";
+        p.wolfStrafeWalkL = "Walking";
+        p.wolfStrafeWalkR = "Walking";
+        p.wolfStrafeL = "Walking";
+        p.wolfStrafeR = "Walking";
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        AssetDatabase.Refresh();
+
+        Directory.CreateDirectory(OutputDir);
+        var opt = new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath },
+            locationPathName = Path.Combine(OutputDir, ExeName),
+            target = BuildTarget.StandaloneWindows64,
+            targetGroup = BuildTargetGroup.Standalone,
+            options = BuildOptions.None,
+        };
+        var rep = BuildPipeline.BuildPlayer(opt);
+        Debug.Log($"[S12] result={rep.summary.result} size={rep.summary.totalSize / (1024 * 1024)}MB");
+        return rep.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1;
+    }
+
+    static void PortExtras(GameObject fbx, GameObject glb)
+    {
+        var fbxMap = Index(fbx);
+        var glbMap = Index(glb);
+
+        float hF = H(fbx), hG = H(glb);
+        float scale = (hF > 0.01f && hG > 0.01f) ? hF / hG : 1f;
+
+        var fbxToGlb = new Dictionary<Transform, Transform>();
+        foreach (var kv in RoxyBoneMap.FbxToGlb)
+        {
+            if (!fbxMap.TryGetValue(kv.Key, out var f)) continue;
+            if (!glbMap.TryGetValue(kv.Value, out var g)) continue;
+            fbxToGlb[f] = g;
+        }
+        var glbToFbx = new Dictionary<Transform, Transform>();
+        foreach (var kv in fbxToGlb)
+            if (!glbToFbx.ContainsKey(kv.Value)) glbToFbx[kv.Value] = kv.Key;
+
+        int ported = 0;
+        foreach (var kv in RoxyBoneMap.GlbExtraBones)
+        {
+            if (!glbMap.TryGetValue(kv.Key, out var g)) continue;
+
+            Transform aG = g.parent, aF = null;
+            while (aG != null)
+            {
+                if (glbToFbx.TryGetValue(aG, out var found)) { aF = found; break; }
+                aG = aG.parent;
+            }
+            if (aF == null) continue;
+
+            Vector3 off = (g.position - aG.position) * scale;
+            var bone = new GameObject(kv.Key);
+            bone.transform.SetParent(aF, false);
+            bone.transform.position = aF.position + off;
+            bone.transform.rotation = aF.rotation;
+            ported++;
+        }
+        Physics.SyncTransforms();
+        Debug.Log($"[S12] порт: {ported} доп. костей, всего " +
+                  $"{fbx.GetComponentsInChildren<Transform>().Length}");
+    }
+
+    static List<AnimationClip> LoadMixamo()
+    {
+        var list = new List<AnimationClip>();
+        var seen = new HashSet<string>();
+        foreach (var f in MixamoFiles)
+        {
+            string p = Path.Combine(MixamoDir, f).Replace('\\', '/');
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(p))
+                if (o is AnimationClip c && !c.name.StartsWith("__preview") && seen.Add(c.name))
+                    list.Add(c);
+        }
+        return list.OrderBy(c => c.name).ToList();
+    }
+
+    static AnimatorController BuildController(List<AnimationClip> clips)
+    {
+        AssetDatabase.DeleteAsset(CtrlPath);
+        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(CtrlPath);
+        var sm = ctrl.layers[0].stateMachine;
+        foreach (var st in sm.states) Object.DestroyImmediate(st.state, true);
+        AnimatorState first = null;
+        foreach (var c in clips)
+        {
+            var st = sm.AddState(c.name);
+            st.motion = c;
+            if (first == null) first = st;
+        }
+        if (first != null) sm.defaultState = first;
+        AssetDatabase.SaveAssets();
+        return ctrl;
+    }
+
+    static void FitHeight(GameObject go, float h)
+    {
+        var rs = go.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return;
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        if (b.size.y < 1e-4f) return;
+        go.transform.localScale *= h / b.size.y;
+        Physics.SyncTransforms();
+        rs = go.GetComponentsInChildren<Renderer>();
+        b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        go.transform.position += new Vector3(0f, -b.min.y, 0f);
+        Physics.SyncTransforms();
+    }
+
+    static float H(GameObject go)
+    {
+        var rs = go.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return 0f;
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        return b.size.y;
+    }
+
+    static Dictionary<string, Transform> Index(GameObject g)
+    {
+        var d = new Dictionary<string, Transform>();
+        foreach (var t in g.GetComponentsInChildren<Transform>())
+            if (!d.ContainsKey(t.name)) d[t.name] = t;
+        return d;
+    }
+}
