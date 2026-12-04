@@ -25,7 +25,10 @@ public static class RagdollFootCheck
     const string OutLog = "C:/SAIRON/Roxy/Docs/ragdoll_foot.log";
 
     static readonly StringBuilder R = new StringBuilder();
+    static int _fail, _pass;
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
+    static void Pass(string s) { _pass++; Line($"  [OK]   {s}"); }
+    static void Fail(string s) { _fail++; Line($"  [FAIL] {s}"); }
     static void Head(string s) { Line(""); Line("== " + s + " =="); }
 
     [MenuItem("Roxy/Проверка стоп и пяток")]
@@ -63,15 +66,13 @@ public static class RagdollFootCheck
             var foot = Find(root, $"{side} Foot");
             var toe = Find(root, $"{side} Toe");
             if (foot == null || toe == null) continue;
-            var near = new List<Transform> { foot, toe };
-            foreach (Transform c in foot) near.Add(c);
-            var verts = CollectBoneVertices(root, near, 0.16f);
+            var verts = FootVertsBySkin(root, foot, toe);
             if (verts.Count == 0) continue;
             float minY = verts.Min(v => v.y);
             var fc = foot.GetComponent<Collider>();
             float cMin = fc != null ? fc.bounds.min.y : float.NaN;
             Line($"  {side}: низ меша Y={minY:F4}, низ коллайдера Y={cMin:F4}, " +
-                 $"расхождение {cMin - minY:F4} м");
+                 $"расхождение {cMin - minY:F4} м (вершин {verts.Count})");
             if (Mathf.Abs(cMin - minY) > 0.02f)
                 Line($"    ВНИМАНИЕ: коллайдер не совпадает с подошвой");
         }
@@ -88,11 +89,32 @@ public static class RagdollFootCheck
             if (f != null) feetStart[side] = f.position;
         }
 
+        // ГЛАВНОЕ ДЛЯ ОБУЧЕНИЯ СТОЯНИЮ: пока кукла в пределах стойки
+        // (таз не опустился ниже 15 см от старта), стопа не должна уходить
+        // под пол. После полного падения стопа лежит боком — это другой режим.
+        float worstWhileStanding = 0f;
         float maxDrift = 0f;
         for (int i = 0; i < 180; i++)
         {
             Physics.Simulate(1f / 60f);
             Physics.SyncTransforms();
+
+            float dropNow = hipsStart.y - hips.position.y;
+            if (dropNow < 0.15f)
+            {
+                foreach (var side in new[] { "Left", "Right" })
+                {
+                    var foot = Find(root, $"{side} Foot");
+                    var toe = Find(root, $"{side} Toe");
+                    if (foot == null || toe == null) continue;
+                    var vs = FootVertsBySkin(root, foot, toe);
+                    if (vs.Count == 0) continue;
+                    float minY = vs.Min(v => v.y);
+                    float below = floorY - minY;
+                    if (below > worstWhileStanding) worstWhileStanding = below;
+                }
+            }
+
             foreach (var kv in feetStart)
             {
                 var f = Find(root, kv.Key + " Foot");
@@ -105,18 +127,22 @@ public static class RagdollFootCheck
         float hipsDrop = hipsStart.y - hips.position.y;
         Line($"  падение таза за 3 с: {hipsDrop:F3} м");
         Line($"  максимальный сдвиг стоп: {maxDrift:F3} м");
+        Line($"  худшее погружение подошвы, ПОКА КУКЛА В СТОЙКЕ: {worstWhileStanding:F4} м");
+        if (worstWhileStanding < 0.02f)
+            Pass($"пока кукла стоит, подошва не проваливается (макс {worstWhileStanding:F4} м)");
+        else
+            Fail($"в стойке подошва проваливается на {worstWhileStanding:F4} м");
+
         foreach (var side in new[] { "Left", "Right" })
         {
             var foot = Find(root, $"{side} Foot");
             var toe = Find(root, $"{side} Toe");
             if (foot == null || toe == null) continue;
-            var near = new List<Transform> { foot, toe };
-            foreach (Transform c in foot) near.Add(c);
-            var verts = CollectBoneVertices(root, near, 0.16f);
+            var verts = FootVertsBySkin(root, foot, toe);
             if (verts.Count == 0) continue;
             float minY = verts.Min(v => v.y);
             Line($"  {side}: низ стопы после 3 с Y={minY:F4} " +
-                 $"{(minY < floorY - 0.01f ? $"ПОД ПОЛОМ на {floorY - minY:F4} м" : "на полу")}");
+                 $"{(minY < floorY - 0.01f ? "под полом (кукла уже лежит)" : "на полу")}");
         }
         Physics.simulationMode = prev;
 
@@ -278,6 +304,47 @@ public static class RagdollFootCheck
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
         return 0;
+    }
+
+    /// <summary>Вершины стопы по ВЕСАМ СКИННИНГА (не по радиусу).</summary>
+    static List<Vector3> FootVertsBySkin(GameObject root, Transform foot, Transform toe)
+    {
+        var result = new List<Vector3>();
+        var names = new HashSet<string> { foot.name };
+        if (toe != null) names.Add(toe.name);
+
+        foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (sm == null || !sm.enabled || sm.sharedMesh == null) continue;
+            sm.forceMatrixRecalculationPerRender = true;
+            var mesh = sm.sharedMesh;
+            var bones = sm.bones;
+            var weights = mesh.boneWeights;
+            if (bones == null || weights == null) continue;
+
+            var wanted = new HashSet<int>();
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i] != null && names.Contains(bones[i].name)) wanted.Add(i);
+            if (wanted.Count == 0) continue;
+
+            var baked = new Mesh();
+            sm.BakeMesh(baked, true);
+            var vs = baked.vertices;
+            var m = sm.transform.localToWorldMatrix;
+            int n = Mathf.Min(vs.Length, weights.Length);
+            for (int i = 0; i < n; i++)
+            {
+                var bw = weights[i];
+                int best = -1; float bestW = 0f;
+                if (bw.weight0 > bestW) { bestW = bw.weight0; best = bw.boneIndex0; }
+                if (bw.weight1 > bestW) { bestW = bw.weight1; best = bw.boneIndex1; }
+                if (bw.weight2 > bestW) { bestW = bw.weight2; best = bw.boneIndex2; }
+                if (bw.weight3 > bestW) { bestW = bw.weight3; best = bw.boneIndex3; }
+                if (best >= 0 && wanted.Contains(best)) result.Add(m.MultiplyPoint3x4(vs[i]));
+            }
+            UnityEngine.Object.DestroyImmediate(baked);
+        }
+        return result;
     }
 
     /// <summary>Вершины меша в мире, ближайшие к указанным костям.</summary>

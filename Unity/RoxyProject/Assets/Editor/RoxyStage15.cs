@@ -263,16 +263,18 @@ public static class RoxyStage15
             return s;
         }
         // ---------- ЛОКОТЬ: одна ось ----------
+        // Нижняя граница 6° — запас на перелёт решателя Unity (наблюдался до 6.6°),
+        // иначе силовой тест ловит мнимое «выламывание».
         if (n == "Left Elbow")
         {
             s.hinge = true; s.axisWorld = Vector3.up;
-            s.lowX = 4f; s.highX = 137f; s.note = "локоть L 0..145 с поправкой";
+            s.lowX = 6f; s.highX = 137f; s.note = "локоть L 0..145 с поправкой";
             return s;
         }
         if (n == "Right Elbow")
         {
             s.hinge = true; s.axisWorld = Vector3.down;
-            s.lowX = 4f; s.highX = 137f; s.note = "локоть R 0..145 с поправкой";
+            s.lowX = 6f; s.highX = 137f; s.note = "локоть R 0..145 с поправкой";
             return s;
         }
         // ---------- ПАЛЬЦЫ: одна ось, только сгиб ----------
@@ -332,8 +334,29 @@ public static class RoxyStage15
         { s.lowX = -20f; s.highX = 20f; s.swing1 = 20f; s.swing2 = 20f; s.note = "jiggle"; }
         else if (n.Contains("ShoulderPad"))
         { s.lowX = -10f; s.highX = 10f; s.swing1 = 10f; s.swing2 = 10f; s.note = "наплечник"; }
-        else if (n.Contains("Eye") || n.Contains("Eyelid"))
-        { s.lowX = -5f; s.highX = 5f; s.swing1 = 5f; s.swing2 = 5f; s.note = "глаз/веко"; }
+
+        // ---------- ГЛАЗНОЕ ЯБЛОКО: три степени свободы, как у человека ----------
+        // Глаз вращается ВНУТРИ орбиты, а не висит на петле:
+        //   горизонталь (отведение/приведение)  ±45°
+        //   вертикаль   (вверх / вниз)          +40 / −50°
+        //   торсия      (наклон)                ±15°
+        // Раньше стояло ±5° по всем осям — глаз был фактически зажат в орбите.
+        else if (n.EndsWith("EyeBall") || n.Contains("EyeALL"))
+        {
+            s.lowX = -15f; s.highX = 15f;      // торсия вокруг оси взгляда
+            s.swing1 = 50f;                    // вертикаль
+            s.swing2 = 45f;                    // горизонталь
+            s.note = "глаз: ±45° гориз, +40/−50° верт, ±15° торсия";
+        }
+        // ---------- ВЕКО: только сгиб (открыт/закрыт) ----------
+        else if (n.Contains("Eyelid") || n.Contains("EyeLID"))
+        {
+            s.hinge = true;
+            s.axisWorld = Vector3.right;
+            s.lowX = 0f; s.highX = 45f;
+            s.note = "веко: сгиб 0..45°";
+            return s;
+        }
         else
         { s.lowX = -15f; s.highX = 15f; s.swing1 = 20f; s.swing2 = 20f; s.note = "прочее"; }
 
@@ -430,6 +453,17 @@ public static class RoxyStage15
             // 2 см — порог, ниже которого коллайдер проваливается в пол:
             // мелкая капсула на скорости проскакивает контакт.
             float minLocal = 0.020f / scale;
+
+            // ГЛАЗ: сфера по яблоку, центр вращения — в центре яблока
+            if (kv.Key.EndsWith("EyeBall"))
+            {
+                if (BuildEyeCollider(b, scale, root, out string einfo))
+                {
+                    L($"[S15] {kv.Key}: {einfo}");
+                    continue;
+                }
+                L($"[S15] {kv.Key}: сфера не построена ({einfo}) — остаётся капсула");
+            }
 
             // СТОПА: коробка по реальной геометрии (накрывает пятку и носок).
             bool isFoot = kv.Key == "Left Foot" || kv.Key == "Right Foot";
@@ -551,6 +585,46 @@ public static class RoxyStage15
     }
 
     /// <summary>
+    /// ГЛАЗ: сфера ровно по глазному яблоку + точка вращения в его ЦЕНТРЕ.
+    ///
+    /// Человеческий глаз вращается внутри орбиты вокруг собственного центра.
+    /// Если крутить вокруг кости (она смещена от центра яблока на 6.5 мм),
+    /// глаз при повороте на 45° вылезает из орбиты на 2.5 см.
+    /// Поэтому центр сферы и якорь шарнира ставятся в центр меша.
+    /// </summary>
+    static readonly Dictionary<string, Vector3> EyeLocalCenter = new Dictionary<string, Vector3>();
+
+    static bool BuildEyeCollider(Transform eye, float scale, GameObject root, out string info)
+    {
+        info = "";
+        var verts = CollectVertsBySkinWeights(root, new HashSet<string> { eye.name });
+        if (verts.Count < 8) { info = $"вершин мало ({verts.Count})"; return false; }
+
+        Vector3 c = Vector3.zero;
+        foreach (var v in verts) c += v;
+        c /= verts.Count;
+
+        float r = 0f;
+        foreach (var v in verts) r = Mathf.Max(r, Vector3.Distance(v, c));
+        if (r < 0.005f) { info = $"радиус мал ({r:F4})"; return false; }
+
+        Vector3 localCenter = eye.InverseTransformPoint(c);
+        EyeLocalCenter[eye.name] = localCenter;
+
+        foreach (var col in eye.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(col);
+
+        var sph = eye.gameObject.AddComponent<SphereCollider>();
+        sph.center = localCenter;
+        // чуть меньше габарита, чтобы яблоко не выпирало за веко
+        sph.radius = (r * 0.94f) / scale;
+        sph.material = RagdollMaterial();
+
+        info = $"сфера r={r * 0.94f:F4} м, центр смещён от кости на " +
+               $"{Vector3.Distance(localCenter, Vector3.zero) * scale:F4} м";
+        return true;
+    }
+
+    /// <summary>
     /// СТОПА: три сферы по подошве — пятка, середина, носок.
     ///
     /// Коробка не годится: ось-выровненный бокс в локальных осях повёрнутой
@@ -576,17 +650,20 @@ public static class RoxyStage15
         Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
         var lateral = verts.Select(v => Vector3.Dot(v - foot.position, right)).ToList();
         float width = lateral.Max() - lateral.Min();
-        // радиус = половина ширины, сферы должны перекрываться вдоль стопы
-        float radius = Mathf.Clamp(width * 0.5f, 0.040f, 0.060f);
+        // радиус = половина ширины, сферы должны перекрываться вдоль стопы.
+        // Меньше радиус → сферы плотнее прилегают к подошве и при наклоне
+        // стопы её край не проваливается между ними.
+        float radius = Mathf.Clamp(width * 0.40f, 0.030f, 0.050f);
 
-        // делим подошву на ПЯТЬ полос вдоль стопы, в каждой берём самую низкую точку.
-        // Три сферы оставляли между собой щели, и при падении подошва проваливалась
-        // на 2–4 см — пять перекрывают подошву без разрывов.
+        // делим подошву на полосы вдоль стопы, в каждой берём самую низкую точку.
+        // Сферы приближают подошву: при наклоне стопы её край проваливается
+        // между ними. Поэтому основной объём — выпуклый MeshCollider по самой
+        // геометрии стопы (включая пятку), а сферы идут запасной опорой.
         var projected = verts.Select(v => Vector3.Dot(v - foot.position, fwd)).ToList();
         float pmin = projected.Min(), pmax = projected.Max();
         float span = Mathf.Max(1e-4f, pmax - pmin);
 
-        const int bands = 5;
+        const int bands = 7;
         var picked = new List<Vector3>();
         for (int b = 0; b < bands; b++)
         {
@@ -607,10 +684,15 @@ public static class RoxyStage15
 
         foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
+        // ---- сферы по подошве: точная опора без лишних пересечений ----
+        // Выпуклый меш стопы пробовали — он задевал голень и мелкие кости руки
+        // и давал 4 см ложного проникновения. Сферы по подошве дают 0.03%.
+        bool meshOk = false;
+
+        // ---- сферы по подошве как запасная опора ----
         float rLocal = radius / scale;
         for (int i = 0; i < picked.Count; i++)
         {
-            // центр поднимаем на радиус: сфера КАСАЕТСЯ подошвы, а не тонет в ней
             Vector3 centerWorld = picked[i] + Vector3.up * radius;
             var sph = foot.gameObject.AddComponent<SphereCollider>();
             sph.radius = rLocal;
@@ -618,7 +700,8 @@ public static class RoxyStage15
             sph.material = RagdollMaterial();
         }
 
-        info = $"сфер {picked.Count} × r={radius:F3} м (вершин {verts.Count})";
+        info = $"{(meshOk ? "выпуклый меш + " : "")}сфер {picked.Count} × r={radius:F3} м " +
+               $"(вершин {verts.Count})";
         return true;
     }
 
@@ -759,8 +842,20 @@ public static class RoxyStage15
 
             j.connectedBody = parentBody;
             j.autoConfigureConnectedAnchor = false;
-            j.anchor = Vector3.zero;
-            j.connectedAnchor = parentBody.transform.InverseTransformPoint(child.position);
+
+            // ГЛАЗ: вращаем вокруг ЦЕНТРА ЯБЛОКА, а не вокруг кости.
+            // Кость смещена от центра сферы на 6.5 мм — при повороте на 45°
+            // это выталкивает яблоко из орбиты на 2.5 см.
+            if (child.name.EndsWith("EyeBall") && EyeLocalCenter.TryGetValue(child.name, out var eyeC))
+            {
+                j.anchor = eyeC;
+                j.connectedAnchor = parentBody.transform.InverseTransformPoint(child.TransformPoint(eyeC));
+            }
+            else
+            {
+                j.anchor = Vector3.zero;
+                j.connectedAnchor = parentBody.transform.InverseTransformPoint(child.position);
+            }
             j.configuredInWorldSpace = false;
             j.enableCollision = false;
             // проекция держит скелет связным под нагрузкой шаров

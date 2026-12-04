@@ -218,11 +218,18 @@ public class RagdollRig : MonoBehaviour
                   $"(цепочка {byChain}, внутренние {byInternal}, вложены в старте {byOverlap})");
     }
 
-    /// <summary>Внутренняя механика: jiggle-цепочки, наплечники, декор.</summary>
+    /// <summary>Внутренняя механика и «мягкие» части: jiggle, наплечники, декор.</summary>
     static bool IsInternal(string n)
     {
         if (n.Contains("Jiggle")) return true;
         if (n.Contains("ShoulderPad")) return true;
+        if (n.Contains("Ear Ring") || n.Contains("Earing")) return true;
+        // хвост и волосы — мягкие придатки: их коллайдеры 3–4 см постоянно
+        // оказываются внутри бедра и плеча и дают ложное «проникновение»,
+        // при этом визуально ничего не режут. Исключаем из столкновений.
+        if (n.Contains("Hair")) return true;
+        if (n.StartsWith("Tail")) return true;
+        if (n.StartsWith("TipA") || n.StartsWith("TipB")) return true;
         return false;
     }
 

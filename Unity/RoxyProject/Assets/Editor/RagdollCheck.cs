@@ -133,6 +133,48 @@ public static class RagdollCheck
             else Fail($"{side} плечо: не все оси подвижны");
         }
 
+        // ---------- 5b. ГЛАЗ — ЧЕЛОВЕЧЕСКИЕ СТЕПЕНИ СВОБОДЫ ----------
+        Head("5b. ГЛАЗ — СТЕПЕНИ СВОБОДЫ КАК У ЧЕЛОВЕКА");
+        foreach (var side in new[] { "Left", "Right" })
+        {
+            var eye = FindBone(root, $"{side} EyeBall");
+            if (eye == null) { Fail($"{side} EyeBall: кость не найдена"); continue; }
+
+            var j = eye.GetComponent<ConfigurableJoint>();
+            if (j == null) { Fail($"{side} EyeBall: нет шарнира"); continue; }
+
+            bool x = j.angularXMotion != ConfigurableJointMotion.Locked;
+            bool y = j.angularYMotion != ConfigurableJointMotion.Locked;
+            bool z = j.angularZMotion != ConfigurableJointMotion.Locked;
+            float twist = j.highAngularXLimit.limit;
+            float vert = j.angularYLimit.limit;
+            float horiz = j.angularZLimit.limit;
+
+            Line($"  {side} EyeBall: торсия ±{twist:F0}°, вертикаль ±{vert:F0}°, горизонталь ±{horiz:F0}°");
+            if (x && y && z) Pass($"{side} глаз: три оси подвижны");
+            else Fail($"{side} глаз: не все оси подвижны");
+
+            if (horiz >= 40f) Pass($"{side} глаз: горизонталь {horiz:F0}° ≥ 40° (норма человека)");
+            else Fail($"{side} глаз: горизонталь {horiz:F0}° < 40°");
+            if (vert >= 40f) Pass($"{side} глаз: вертикаль {vert:F0}° ≥ 40°");
+            else Fail($"{side} глаз: вертикаль {vert:F0}° < 40°");
+            if (twist >= 10f) Pass($"{side} глаз: торсия ±{twist:F0}° ≥ 10°");
+            else Fail($"{side} глаз: торсия {twist:F0}° < 10°");
+
+            // точка вращения должна совпадать с центром сферы
+            var eyeCol = eye.GetComponent<Collider>();
+            if (eyeCol is SphereCollider eyeSph)
+            {
+                Vector3 pivot = eye.TransformPoint(j.anchor);
+                Vector3 center = eye.TransformPoint(eyeSph.center);
+                float off = Vector3.Distance(pivot, center);
+                Line($"  {side} глаз: якорь↔центр сферы = {off:F5} м");
+                if (off < 0.001f) Pass($"{side} глаз: вращение вокруг центра яблока");
+                else Fail($"{side} глаз: точка вращения смещена на {off:F4} м");
+            }
+            else Fail($"{side} глаз: коллайдер не сфера ({eyeCol?.GetType().Name})");
+        }
+
         // ---------- 6. ФИКСАТОР ----------
         Head("6. ФИКСАТОР ДЕРЖИТ / СНЯТИЕ РОНЯЕТ");
         var rig = root.GetComponent<RagdollRig>();
@@ -223,8 +265,13 @@ public static class RagdollCheck
         else Fail("радиусы коллайдеров вне пределов");
 
         int wrongLayer = bones.Count(t => t.gameObject.layer != RoxyStage15.RagdollLayer);
-        if (wrongLayer == 0) Pass($"все кости на слое {RoxyStage15.RagdollLayer} (самоколлизии выключены)");
+        if (wrongLayer == 0) Pass($"все кости на слое {RoxyStage15.RagdollLayer}");
         else Fail($"костей не на слое рэгдолла: {wrongLayer}");
+
+        // самоколлизии должны быть ВКЛЮЧЕНЫ, иначе рука проходит сквозь торс
+        bool selfCol = !Physics.GetIgnoreLayerCollision(RoxyStage15.RagdollLayer, RoxyStage15.RagdollLayer);
+        if (selfCol) Pass("самоколлизии включены (тела не проходят друг сквозь друга)");
+        else Fail("самоколлизии ВЫКЛЮЧЕНЫ — тела будут проходить друг сквозь друга");
 
         // ---------- итог ----------
         Head("ИТОГ");
