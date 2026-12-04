@@ -68,6 +68,11 @@ public static class RoxyStage15
         // ---- убрать прежний рэгдолл (идемпотентность) ----
         CleanRagdoll(root);
 
+        // ---- пол: Plane даёт MeshCollider НУЛЕВОЙ толщины, мелкие коллайдеры
+        // (пальцы, jiggle, волосы) его туннелируют и уходят под пол.
+        // Заменяем на толстый BoxCollider. ----
+        FixFloor();
+
         // ---- 1. оси суставов считаем В T-ПОЗЕ (однозначная геометрия) ----
         var boneIndex = BuildBoneIndex(root);
         var axes = ComputeAxesInTPose(boneIndex);
@@ -199,6 +204,8 @@ public static class RoxyStage15
     {
         if (n.Contains("ShoulderPad")) return true;
         if (n.Contains("Jiggle")) return true;
+        // серьги — висящее украшение, объёма для столкновений не имеют
+        if (n.Contains("Ear Ring") || n.Contains("Earing")) return true;
         return false;
     }
 
@@ -371,11 +378,32 @@ public static class RoxyStage15
             rb.maxDepenetrationVelocity = 3f;
             rb.maxAngularVelocity = 20f;
             rb.sleepThreshold = 0.01f;
+
+            // Мелкие коллайдеры (маркеры кончиков, jiggle, декор) на скорости
+            // проскакивают сквозь пол за один шаг — им нужен непрерывный контроль.
+            float rr = RadiusFor(kv.Key, SegmentLength(b, out _));
+            if (rr < 0.015f)
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+
             list.Add(rb);
 
             // длина сегмента вдоль ЦЕПОЧКИ (а не до случайного jiggle-ребёнка)
-            float lenW = SegmentLength(b, out _);
+            float lenW = SegmentLength(b, out Transform mainChild);
             float rW = RadiusFor(kv.Key, lenW);
+
+            // КУДА РЕАЛЬНО ИДЁТ КОСТЬ в её собственных координатах.
+            // Кости ориентированы по-разному: бедро смотрит вниз (−Y), таз — в +Z.
+            // Если строить капсулу всегда вдоль +Y, у бедра она вырастает ВВЕРХ,
+            // в таз, а сам сегмент остаётся без коллайдера — нога проваливается.
+            Vector3 localDir = Vector3.up;
+            float lenLocal = 0f;
+            if (mainChild != null)
+            {
+                Vector3 lp = b.InverseTransformPoint(mainChild.position);
+                lenLocal = lp.magnitude;
+                if (lenLocal > 1e-5f) localDir = lp / lenLocal;
+            }
+            Vector3 midLocal = localDir * (lenLocal * 0.5f);
 
             // убрать старые коллайдеры
             foreach (var c in go.GetComponents<Collider>()) Object.DestroyImmediate(c);
@@ -390,10 +418,14 @@ public static class RoxyStage15
                 continue;
             }
 
-            float lL = lenW / scale;
             float rL = rW / scale;
-            // минимум задаём В МИРОВЫХ единицах, иначе масштаб 29.27 раздувает его
-            float minLocal = 0.012f / scale;
+            // минимум задаём В МИРОВЫХ единицах, иначе масштаб 29.27 раздувает его.
+            // 2 см — порог, ниже которого коллайдер проваливается в пол:
+            // мелкая капсула на скорости проскакивает контакт.
+            float minLocal = 0.020f / scale;
+
+            // ось капсулы = доминирующая ось фактического направления кости
+            int axis = DominantAxis(localDir);
 
             // Торс: сфера радиусом 12–13 см выпирает за силуэт и цепляет руки.
             // Капсула вдоль оси сегмента повторяет форму тела точнее.
@@ -403,10 +435,10 @@ public static class RoxyStage15
             if (torso && lenW > 0.05f)
             {
                 var capT = go.AddComponent<CapsuleCollider>();
-                capT.direction = 1;
+                capT.direction = axis;
                 capT.radius = Mathf.Max(rL * 0.72f, minLocal);
-                capT.height = Mathf.Max(lL, capT.radius * 2f);
-                capT.center = new Vector3(0f, lL * 0.5f, 0f);
+                capT.height = Mathf.Max(lenLocal, capT.radius * 2f);
+                capT.center = midLocal;
                 capT.material = RagdollMaterial();
             }
             // если радиус велик относительно сегмента (голова) — сфера,
@@ -414,21 +446,32 @@ public static class RoxyStage15
             else if (lenW > 0.02f && rW <= lenW * 0.5f)
             {
                 var cap = go.AddComponent<CapsuleCollider>();
-                cap.direction = 1;                                  // вдоль локальной Y
+                cap.direction = axis;
                 cap.radius = Mathf.Max(rL, minLocal);
-                cap.height = Mathf.Max(lL, cap.radius * 2f);
-                cap.center = new Vector3(0f, lL * 0.5f, 0f);
+                cap.height = Mathf.Max(lenLocal, cap.radius * 2f);
+                cap.center = midLocal;
                 cap.material = RagdollMaterial();
             }
             else
             {
+                // сфера должна стоять на середине сегмента, а не в начале кости,
+                // иначе стопа/кисть остаются без объёма на своём конце
                 var sph = go.AddComponent<SphereCollider>();
                 sph.radius = Mathf.Max(rL, minLocal);
-                sph.center = new Vector3(0f, Mathf.Max(0f, lL * 0.4f), 0f);
+                sph.center = midLocal;
                 sph.material = RagdollMaterial();
             }
         }
         return list;
+    }
+
+    /// <summary>Ось капсулы (0=X, 1=Y, 2=Z), ближайшая к направлению кости.</summary>
+    static int DominantAxis(Vector3 v)
+    {
+        float ax = Mathf.Abs(v.x), ay = Mathf.Abs(v.y), az = Mathf.Abs(v.z);
+        if (ay >= ax && ay >= az) return 1;
+        if (ax >= az) return 0;
+        return 2;
     }
 
     /// <summary>
@@ -488,6 +531,7 @@ public static class RoxyStage15
         if (n.Contains("Eyelid") || n.Contains("EyeLID")) return 0.015f;
         if (n.Contains("Jiggle")) return 0.020f;
         if (n.Contains("Hair")) return 0.018f;
+        if (n.Contains("Ear Ring") || n.Contains("Earing")) return 0.020f;
         if (n.Contains("Ear")) return 0.022f;
         if (n.StartsWith("Tail")) return 0.035f;
         if (IsFinger(n)) return 0.009f;
@@ -665,6 +709,42 @@ public static class RoxyStage15
         // (RagdollRig строит список игнорируемых пар), иначе сустав не согнуть.
         Physics.IgnoreLayerCollision(RagdollLayer, RagdollLayer, false);
         L($"[S15] слой {RagdollLayer}: самоколлизии включены, соседи по цепочке игнорируются");
+    }
+
+    /// <summary>
+    /// Пол: заменяет тонкий MeshCollider от Plane на толстый BoxCollider.
+    /// Тонкая поверхность пропускает мелкие коллайдеры (пальцы, jiggle),
+    /// из-за чего части тела оказываются под полом.
+    /// </summary>
+    static void FixFloor()
+    {
+        var floor = GameObject.Find("Floor");
+        if (floor == null) { L("[S15] пол не найден — создаю"); floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.name = "Floor"; }
+
+        var old = floor.GetComponent<Collider>();
+        float sizeX = 80f, sizeZ = 80f, topY = 0f;
+        if (old != null)
+        {
+            sizeX = old.bounds.size.x; sizeZ = old.bounds.size.z; topY = old.bounds.max.y;
+            Object.DestroyImmediate(old);
+        }
+
+        var box = floor.AddComponent<BoxCollider>();
+        const float thickness = 1.0f;
+        // размеры задаются в ЛОКАЛЬНЫХ единицах, а у Plane масштаб 8 —
+        // без деления пол выходит 640 м вместо 80
+        Vector3 s = floor.transform.lossyScale;
+        float sx = Mathf.Max(0.0001f, Mathf.Abs(s.x));
+        float sy = Mathf.Max(0.0001f, Mathf.Abs(s.y));
+        float sz = Mathf.Max(0.0001f, Mathf.Abs(s.z));
+        box.size = new Vector3(sizeX / sx, thickness / sy, sizeZ / sz);
+        // верхняя плоскость остаётся на прежнем уровне
+        box.center = new Vector3(0f, -box.size.y * 0.5f, 0f);
+        floor.transform.position = new Vector3(floor.transform.position.x, topY, floor.transform.position.z);
+        Physics.SyncTransforms();
+
+        L($"[S15] пол: MeshCollider → BoxCollider {sizeX:F0}×{thickness:F1}×{sizeZ:F0} м " +
+          $"(bounds {box.bounds.size.x:F0}×{box.bounds.size.y:F1}×{box.bounds.size.z:F0}), верх на Y={box.bounds.max.y:F3}");
     }
 
     static void CleanRagdoll(GameObject root)
