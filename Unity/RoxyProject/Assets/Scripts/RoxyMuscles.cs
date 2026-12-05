@@ -133,10 +133,13 @@ public class RoxyMuscles : MonoBehaviour
     {
         switch (group)
         {
-            case "ankle": return 20000f;    // ~350 Н·м при 1° рассогласования
-            case "knee": return 22000f;
-            case "hip": return 26000f;
-            case "torso": return 8000f;
+            // Голеностоп — главная мышца стойки. Момент гравитации при наклоне
+            // 30° на высоте ЦМ 0.7 м равен 105*9.81*0.7*sin(30°) = 360 Н·м.
+            // Чтобы уверенно ловить такой наклон, нужен привод с запасом.
+            case "ankle": return 60000f;
+            case "knee": return 40000f;
+            case "hip": return 45000f;
+            case "torso": return 12000f;
             case "shoulder": return 1500f;
             case "elbow": return 1200f;
             default: return 2000f;
@@ -161,12 +164,12 @@ public class RoxyMuscles : MonoBehaviour
     {
         switch (group)
         {
-            // Предел мышцы. Замер: на 1° наклона нужно 12.6 Н·м, значит
-            // 700 Н·м держат наклон до ~55° — с большим запасом на удары.
-            case "ankle": return 700f;
-            case "knee": return 800f;
-            case "hip": return 900f;
-            case "torso": return 300f;
+            // Предел мышцы. Для стойки при наклоне 30° нужно ~360 Н·м,
+            // берём с запасом на удары и неровности.
+            case "ankle": return 1500f;
+            case "knee": return 1200f;
+            case "hip": return 1200f;
+            case "torso": return 500f;
             case "shoulder": return 120f;
             case "elbow": return 100f;
             default: return 200f;

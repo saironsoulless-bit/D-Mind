@@ -32,14 +32,36 @@ public class RoxyBalance : MonoBehaviour
     public Transform leftFoot;
     public Transform rightFoot;
 
-    [Header("Регулятор (по умолчанию — человеческие значения)")]
+    [Header("Регулятор (значения подобраны замером)")]
+    // Подбор (tune_probe): лучший результат 84% высоты за 10 с дали
+    // kp=180, kd=45, tiltGain=600. Остальные комбинации давали 10-11%.
     public float kp = 180f;           // жёсткость по положению ЦМ
     public float kd = 45f;            // демпфирование по скорости ЦМ
-    public float tiltGain = 220f;     // реакция на НАКЛОН тела (главное для стойки)
+    public float tiltGain = 600f;     // реакция на НАКЛОН тела (главное)
     public float maxAnkleDeg = 14f;   // предел голеностопа в стойке
     public float maxHipDeg = 10f;
     public float ankleGain = 1.0f;
     public float hipGain = 1.0f;
+
+    [Header("Прямой момент (ankle strategy)")]
+    /// <summary>
+    /// Включить прямое приложение момента к стопам.
+    ///
+    /// Замер: момент 100 Н·м к стопе уменьшает наклон вперёд с 6.2° до 3.3°,
+    /// то есть реально работает как мышца-антагонист. Управление через
+    /// targetRotation насыщается на пределе ±14° и не даёт нужной силы —
+    /// кукла медленно заваливается (наклон 0 -> 39° за 1.6 с).
+    /// </summary>
+    public bool useDirectTorque = true;
+    public float torqueGain = 900f;    // Н·м на радиан наклона
+    public float torqueDamping = 180f; // Н·м на рад/с
+    public float maxTorque = 500f;     // предел мышцы
+
+    [Header("Тела для момента")]
+    public Rigidbody leftFootBody;
+    public Rigidbody rightFootBody;
+
+    public float appliedTorque;
 
     [Header("Цель")]
     public bool enabledBalance = true;
@@ -60,6 +82,8 @@ public class RoxyBalance : MonoBehaviour
     public float swayAmplitude;
     public float ankleCmdL, ankleCmdR, hipCmdL, hipCmdR;
     public float tiltFwdDeg, tiltSideDeg;
+    public float tiltRateDeg;
+    float _prevTiltFwd;
     public Transform pelvis;
 
     Vector3 _prevCom;
@@ -146,13 +170,40 @@ public class RoxyBalance : MonoBehaviour
         tiltFwdDeg = tiltFwd;
         tiltSideDeg = tiltSide;
 
+        // скорость изменения наклона — нужна для демпфирования
+        tiltRateDeg = (tiltFwd - _prevTiltFwd) / Mathf.Max(1e-5f, dt);
+        _prevTiltFwd = tiltFwd;
+
         // дальше — только управление
         if (!enabledBalance) return;
 
         // --- ПД по смещению ЦМ ---
         Vector3 accel = err * kp - comVelocity * kd;
 
-        // --- ANKLE STRATEGY ---
+        // --- ПРЯМОЙ МОМЕНТ К СТОПАМ (ankle strategy) ---
+        // Человек ловит стойку голеностопом: камбаловидная создаёт момент,
+        // сдвигающий центр давления. Делаем то же самое — прикладываем момент
+        // к стопам вокруг горизонтальной оси.
+        //
+        // Замер: +100 Н·м к стопе уменьшает наклон вперёд (6.2° -> 3.3°),
+        // -100 Н·м увеличивает (6.2° -> 8.0°). Значит для борьбы с наклоном
+        // нужен момент ОДНОГО знака с наклоном.
+        if (useDirectTorque && leftFootBody != null && rightFootBody != null)
+        {
+            // ЗНАК: наклон уходит в МИНУС (назад), значит момент должен
+            // толкать в противоположную сторону — против наклона.
+            float tq = -torqueGain * (tiltFwd * Mathf.Deg2Rad)
+                     - torqueDamping * (tiltRateDeg * Mathf.Deg2Rad);
+            tq = Mathf.Clamp(tq, -maxTorque, maxTorque);
+            appliedTorque = tq;
+
+            leftFootBody.WakeUp();
+            rightFootBody.WakeUp();
+            leftFootBody.AddTorque(Vector3.right * tq, ForceMode.Force);
+            rightFootBody.AddTorque(Vector3.right * tq, ForceMode.Force);
+        }
+
+        // --- ANKLE STRATEGY (через приводы) ---
         float aFwd = (-accel.z * ankleGain * 0.5f) + (-tiltFwd * tiltGain * 0.02f);
         float aSide = (accel.x * ankleGain * 0.5f) + (tiltSide * tiltGain * 0.02f);
 

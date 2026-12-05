@@ -146,6 +146,11 @@ public static class RoxyStage15
             }
         }
         L($"[S15] равновесие: leftFoot={(bal.leftFoot != null)} rightFoot={(bal.rightFoot != null)}");
+
+        // тела стоп для прямого момента (ankle strategy)
+        bal.leftFootBody = bal.leftFoot != null ? bal.leftFoot.GetComponent<Rigidbody>() : null;
+        bal.rightFootBody = bal.rightFoot != null ? bal.rightFoot.GetComponent<Rigidbody>() : null;
+        L($"[S15] момент стоп: L={(bal.leftFootBody != null)} R={(bal.rightFootBody != null)}");
         rig.bones = allBodies.Select(b => b.transform).ToArray();
         rig.bodies = allBodies;
         rig.joints = root.GetComponentsInChildren<ConfigurableJoint>(true);
