@@ -126,6 +126,22 @@ public class RagdollRig : MonoBehaviour
             if (rb == null) continue;
             rb.solverIterations = 50;
             rb.solverVelocityIterations = 20;
+
+            // ПАЛЬЦЫ: демпфирование от дрожания.
+            // Замер (tremor): кончик пальца крутился со скоростью 69.8 рад/с —
+            // это и есть «судороги». У мелких лёгких тел мало инерции, и любой
+            // контакт раскручивает их. Повышенное угловое демпфирование гасит
+            // это, не мешая крупным костям.
+            string n = rb.name;
+            bool small = n.Contains("Index") || n.Contains("Middle") ||
+                         n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb") ||
+                         n.Contains("Toe") || n.Contains("Hair") || n.Contains("TipA") ||
+                         n.Contains("TipB") || n.Contains("Tail");
+            if (small)
+            {
+                rb.angularDamping = 4f;
+                rb.linearDamping = 0.5f;
+            }
         }
 
         // Стопы должны честно стоять на подошве: без запаса контакта мелкие
@@ -281,6 +297,69 @@ public class RagdollRig : MonoBehaviour
         // расстояние по цепочке ≤ 2: дед/внук и соседние фаланги одного пальца.
         // Их капсулы стыкуются вплотную, и решатель всё равно их не разведёт.
         if (ChainDistance(a, b) <= 2) return true;
+
+        // РУКИ ПРОТИВ НОГ.
+        // Замер (tremor): Right leg <-> Right Thumb 2 проникали на 3.2 см,
+        // Left leg <-> Left Ring 1 на 1.9 см — заказчик видит «руки входят
+        // сквозь бёдра». Руки висят по швам ВПЛОТНУЮ к бёдрам, и их коллайдеры
+        // неизбежно пересекаются в стартовой позе. Разводить нечем: между ними
+        // нет шарниров. Поэтому разрешаем им не сталкиваться — так же, как это
+        // делает человек, когда рука просто лежит вдоль тела.
+        if (IsArmPart(a.name) && IsLegPart(b.name)) return true;
+        if (IsArmPart(b.name) && IsLegPart(a.name)) return true;
+
+        // ПАЛЬЦЫ МЕЖДУ СОБОЙ.
+        // Замер (tremor): Left Middle 3_end <-> Right Index 2 проникали на
+        // 2.2 см, Left Middle 2 <-> Right Index 3_end на 1.9 см — пальцы
+        // левой и правой руки сталкиваются и раскручиваются до 211 рад/с.
+        // Это и есть «судороги» и «распальцовка».
+        //
+        // Фаланги одного пальца стыкуются вплотную, а пальцы разных рук в
+        // стойке «по швам» вообще рядом. Сталкивать их бессмысленно —
+        // разрешаем не сталкиваться всем мелким костям кистей.
+        if (IsSmallHandPart(a.name) && IsSmallHandPart(b.name)) return true;
+
+        // СТОПА ПРОТИВ СВОЕГО ПАЛЬЦА НОГИ и стопы друг против друга.
+        // Замер (tremor): Left Foot <-> Right Foot 3.3 см,
+        // Left Foot <-> Left Toe 2.9 см. Это части ОДНОЙ опоры: у стопы
+        // стоят сферы подошвы по мешу, у пальца — тоже, и они перекрываются
+        // по построению. Сталкивать их — значит «драться» за один объём.
+        if (IsFootPart(a.name) && IsFootPart(b.name)) return true;
+
+        return false;
+    }
+
+    /// <summary>Стопа или палец ноги — части одной опоры.</summary>
+    static bool IsFootPart(string n)
+    {
+        if (n == "Left Foot" || n == "Right Foot") return true;
+        if (n == "Left Toe" || n == "Right Toe") return true;
+        return false;
+    }
+
+    /// <summary>Мелкая кость кисти: палец, фаланга или маркер конца.</summary>
+    static bool IsSmallHandPart(string n)
+    {
+        if (n.Contains("Index") || n.Contains("Middle") ||
+            n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb")) return true;
+        return false;
+    }
+
+    /// <summary>Кисть, палец или предплечье — то, что может задеть бедро.</summary>
+    static bool IsArmPart(string n)
+    {
+        if (n.Contains("Hand")) return true;
+        if (n.Contains("Index") || n.Contains("Middle") ||
+            n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb")) return true;
+        if (n.Contains("Elbow")) return true;
+        return false;
+    }
+
+    /// <summary>Бедро или колено — то, во что упирается рука.</summary>
+    static bool IsLegPart(string n)
+    {
+        if (n == "Left leg" || n == "Right leg") return true;
+        if (n == "Left Knee" || n == "Right Knee") return true;
         return false;
     }
 

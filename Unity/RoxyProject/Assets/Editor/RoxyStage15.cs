@@ -984,6 +984,37 @@ public static class RoxyStage15
             j.projectionAngle = 5f;
             j.rotationDriveMode = RotationDriveMode.XYAndZ;
 
+            // СУДОРОГИ ПАЛЬЦЕВ.
+            // Замер (tremor): у 59 шарниров пальцев maximumForce оставался
+            // float.MaxValue (3.4e38) — «бесконечная» мышца. Физика бросала
+            // пальцы со скоростью 69.8 рад/с: заказчик видит «распальцовку».
+            //
+            // Обнуление драйва НЕ помогло (стало 211 рад/с) — свободные
+            // пальцы просто болтаются. Пальцам нужен УМЕРЕННЫЙ привод:
+            // достаточный, чтобы держать позу, но не бесконечный.
+            bool isFingerJoint = IsFinger(child.name) ||
+                                 child.name.Contains("_end") ||
+                                 child.name.Contains("jnt_end");
+            if (isFingerJoint)
+            {
+                j.slerpDrive = new JointDrive
+                {
+                    positionSpring = 800f,
+                    positionDamper = 60f,
+                    maximumForce = 40f
+                };
+                j.targetRotation = Quaternion.identity;
+            }
+            else
+            {
+                j.slerpDrive = new JointDrive
+                {
+                    positionSpring = 0f,
+                    positionDamper = 0f,
+                    maximumForce = 0f
+                };
+            }
+
             Vector3 ax = axes.TryGetValue(child.name, out var a) ? a : Vector3.up;
             if (ax.sqrMagnitude < 1e-6f) ax = Vector3.up;
             j.axis = ax;
