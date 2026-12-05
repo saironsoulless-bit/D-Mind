@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// СПИННОЙ МОЗГ: связывает нейросеть с телом.
+///
+/// Никаких ПД-регуляторов, никаких правил «если наклон, то команда».
+/// Только: сенсоры → нейросеть → целевые углы мышц.
+///
+/// «Сознание» (внешний код или игрок) просто говорит «стой» — этот
+/// компонент дальше всё делает сам, как спинной мозг.
+///
+/// ЧТО ДЕЛАЕТ:
+///   1. собирает сенсоры (ЦМ, наклон, высота, углы и скорости суставов)
+///   2. прогоняет их через нейросеть
+///   3. превращает выход сети в целевые углы суставов
+///   4. отдаёт их мышцам (RoxyMuscles → ConfigurableJoint.slerpDrive)
+///
+/// АНАТОМИЧЕСКИЕ ПРЕДЕЛЫ соблюдаются: выход сети масштабируется в
+/// допустимый диапазон каждого сустава, заданный шарниром.
+/// </summary>
+public class RoxySpinalCord : MonoBehaviour
+{
+    [Header("Ссылки")]
+    public RagdollRig rig;
+    public RoxyMuscles muscles;
+    public RoxyBalance body;          // только для чтения ЦМ/наклона
+    public RoxySkin skin;             // осязание: давление на стопы и касания
+
+    [Header("Мозг")]
+    public string brainPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
+    public RoxyBrain brain;
+
+    [Header("Размерности")]
+    public int hiddenNeurons = 32;
+
+    [Header("Управляемые суставы (в этом порядке — моторные команды)")]
+    public string[] motorJoints = {
+        "Left leg", "Right leg",
+        "Left Knee", "Right Knee",
+        "Left Foot", "Right Foot",
+        "Spine", "Chest",
+    };
+
+    [Header("Состояние")]
+    public bool active;
+    public float[] lastSensors;
+    public float[] lastMotor;
+
+    // ---------- внутреннее ----------
+    ConfigurableJoint[] _joints;
+    Transform[] _jointTransforms;
+    Quaternion[] _restRot;
+    float[] _loLimit, _hiLimit;      // допустимый диапазон угла, градусы
+    Vector3 _startPos;
+    bool _inited;
+
+    /// <summary>
+    /// Сенсоров: 10 общих + 2 на каждый сустав (угол + скорость) + тактильные.
+    /// </summary>
+    public int SensorCount => 10 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
+    public int MotorCount => motorJoints.Length;
+
+    public void EnsureInit()
+    {
+        if (_inited) return;
+        _inited = true;
+
+        if (rig == null) rig = GetComponent<RagdollRig>();
+        if (muscles == null) muscles = GetComponent<RoxyMuscles>();
+        if (body == null) body = GetComponent<RoxyBalance>();
+        if (skin == null) skin = GetComponent<RoxySkin>();
+        if (rig != null) rig.EnsureInit();
+        if (muscles != null) muscles.EnsureInit();
+        if (body != null) body.EnsureInit();
+        if (skin != null) skin.EnsureInit();
+
+        int n = motorJoints.Length;
+        _joints = new ConfigurableJoint[n];
+        _jointTransforms = new Transform[n];
+        _restRot = new Quaternion[n];
+        _loLimit = new float[n];
+        _hiLimit = new float[n];
+
+        for (int i = 0; i < n; i++)
+        {
+            var t = FindBone(motorJoints[i]);
+            if (t == null) continue;
+            var j = t.GetComponent<ConfigurableJoint>();
+            if (j == null) continue;
+            _joints[i] = j;
+            _jointTransforms[i] = t;
+            _restRot[i] = t.localRotation;
+
+            // анатомические пределы берём из шарнира
+            ReadLimits(j, out _loLimit[i], out _hiLimit[i]);
+        }
+
+        int nIn = SensorCount;
+        int nOut = MotorCount;
+
+        brain = RoxyBrain.Load(brainPath);
+        if (brain == null || brain.nIn != nIn || brain.nOut != nOut)
+        {
+            brain = new RoxyBrain(nIn, hiddenNeurons, nOut);
+            brain.Randomize(new System.Random(12345));
+            Debug.Log($"[CORD] новый мозг {nIn}->{hiddenNeurons}->{nOut}, " +
+                      $"весов {brain.WeightCount}");
+        }
+        else
+        {
+            Debug.Log($"[CORD] мозг загружен из {brainPath}, весов {brain.WeightCount}");
+        }
+
+        lastSensors = new float[nIn];
+        lastMotor = new float[nOut];
+        _startPos = rig != null && rig.pelvis != null ? rig.pelvis.position : transform.position;
+    }
+
+    static void ReadLimits(ConfigurableJoint j, out float lo, out float hi)
+    {
+        // основной диапазон — по оси X (сгиб), он у нас рабочий
+        lo = j.lowAngularXLimit.limit;
+        hi = j.highAngularXLimit.limit;
+
+        // у колен и локтей знак инвертирован при сборке
+        string n = j.name;
+        if (n.Contains("Knee") || n.Contains("Elbow"))
+        {
+            lo = -j.highAngularXLimit.limit;
+            hi = -j.lowAngularXLimit.limit;
+        }
+
+        // страховка от вырожденных пределов
+        if (hi - lo < 5f) { lo = -30f; hi = 30f; }
+    }
+
+    Transform FindBone(string name)
+    {
+        foreach (var t in GetComponentsInChildren<Transform>(true))
+            if (t.name == name) return t;
+        return null;
+    }
+
+    // ==================================================================
+    //  СЕНСОРЫ
+    // ==================================================================
+
+    /// <summary>
+    /// Собрать состояние тела так, как его «чувствует» спинной мозг.
+    /// Всё нормировано в примерно [-1, 1], чтобы сеть работала устойчиво.
+    /// </summary>
+    public float[] ReadSensors()
+    {
+        EnsureInit();
+        var s = lastSensors;
+        int k = 0;
+
+        Vector3 com = body != null ? body.com : Vector3.zero;
+        Vector3 sup = body != null ? body.supportCenter : Vector3.zero;
+        Vector3 cv = body != null ? body.comVelocity : Vector3.zero;
+
+        // 1-2: смещение ЦМ относительно опоры (горизонталь)
+        s[k++] = Clamp((com.x - sup.x) / 0.15f);
+        s[k++] = Clamp((com.z - sup.z) / 0.15f);
+
+        // 3-4: скорость ЦМ (горизонталь)
+        s[k++] = Clamp(cv.x / 1.0f);
+        s[k++] = Clamp(cv.z / 1.0f);
+
+        // 5-6: наклон корпуса
+        s[k++] = Clamp((body != null ? body.tiltFwdDeg : 0f) / 45f);
+        s[k++] = Clamp((body != null ? body.tiltSideDeg : 0f) / 45f);
+
+        // 7-8: скорость наклона
+        float rf = body != null ? body.tiltRateDeg : 0f;
+        s[k++] = Clamp(rf / 180f);
+        s[k++] = Clamp(rf / 180f);
+
+        // 9: высота таза над опорой
+        float pelvisY = rig != null && rig.pelvis != null ? rig.pelvis.position.y : 0f;
+        s[k++] = Clamp((pelvisY - sup.y) / 1.0f);
+
+        // 10: вертикальная скорость таза
+        float vy = rig != null && rig.pelvis != null && rig.pelvis.GetComponent<Rigidbody>() != null
+            ? rig.pelvis.GetComponent<Rigidbody>().linearVelocity.y : 0f;
+        s[k++] = Clamp(vy / 1.0f);
+
+        // дальше: угол и скорость каждого сустава
+        for (int i = 0; i < motorJoints.Length; i++)
+        {
+            float ang = 0f, vel = 0f;
+            if (_jointTransforms[i] != null)
+            {
+                ang = AngleOf(i);
+                var rb = _jointTransforms[i].GetComponent<Rigidbody>();
+                if (rb != null) vel = rb.angularVelocity.magnitude;
+            }
+            // угол нормируем по пределу сустава
+            float span = Mathf.Max(1f, Mathf.Abs(_hiLimit[i] - _loLimit[i]));
+            s[k++] = Clamp(ang / span);
+            s[k++] = Clamp(vel / 10f);
+        }
+
+        // ОСЯЗАНИЕ: давление на зоны стоп и касания по телу.
+        // Это и есть «чувство веса»: пятка/носок/внутренняя/наружная сторона.
+        if (skin != null)
+        {
+            skin.Sense();
+            k = skin.WriteSensors(s, k);
+        }
+
+        return s;
+    }
+
+    /// <summary>Текущий угол сустава в градусах (по основной оси).</summary>
+    float AngleOf(int i)
+    {
+        if (_jointTransforms[i] == null) return 0f;
+        return Quaternion.Angle(_jointTransforms[i].localRotation, _restRot[i]);
+    }
+
+    static float Clamp(float v) => Mathf.Clamp(v, -1f, 1f);
+
+    // ==================================================================
+    //  МОТОРНЫЕ КОМАНДЫ
+    // ==================================================================
+
+    /// <summary>
+    /// Прогнать сенсоры через сеть и применить моторные команды к мышцам.
+    /// Вызывается из шага физики.
+    /// </summary>
+    public void Think(float dt)
+    {
+        if (!active) return;
+        EnsureInit();
+
+        var sensors = ReadSensors();
+        var motor = brain.Forward(sensors);
+        lastMotor = motor;
+
+        for (int i = 0; i < motorJoints.Length; i++)
+        {
+            if (_joints[i] == null) continue;
+
+            // выход сети [-1,1] → анатомический диапазон сустава
+            float lo = _loLimit[i], hi = _hiLimit[i];
+            float ang = motor[i] >= 0f
+                ? motor[i] * hi
+                : -motor[i] * lo;
+            ang = Mathf.Clamp(ang, lo, hi);
+
+            muscles.SetTarget(motorJoints[i], ang);
+        }
+    }
+
+    // ==================================================================
+    //  СЛУЖЕБНОЕ
+    // ==================================================================
+
+    public void ResetState()
+    {
+        _inited = false;
+        EnsureInit();
+        if (rig != null && rig.pelvis != null) _startPos = rig.pelvis.position;
+    }
+
+    public void SaveBrain() => brain?.Save(brainPath);
+    public void LoadBrain()
+    {
+        var b = RoxyBrain.Load(brainPath);
+        if (b != null && b.nIn == SensorCount && b.nOut == MotorCount)
+        {
+            brain = b;
+            Debug.Log($"[CORD] мозг перезагружен: {brainPath}");
+        }
+    }
+
+    /// <summary>Поставить тело в стартовую позу и включить управление.</summary>
+    public void StandUp()
+    {
+        EnsureInit();
+        if (rig != null)
+        {
+            rig.SetFrozen(true);
+            muscles.PrepareForStance();
+            rig.SetFrozen(false);
+            Physics.SyncTransforms();
+        }
+        if (body != null) body.ResetState();
+        _startPos = rig != null && rig.pelvis != null ? rig.pelvis.position : transform.position;
+        active = true;
+    }
+
+    public void Stop() => active = false;
+}

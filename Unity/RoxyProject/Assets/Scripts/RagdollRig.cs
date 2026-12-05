@@ -340,7 +340,14 @@ public class RagdollRig : MonoBehaviour
         BuildIgnorePairs();
     }
 
-    bool _armLegIgnore = true;
+    // ИГНОР «РУКА — БЕДРО» ВЫКЛЮЧЕН.
+    // Заказчик: «руки сквозь бёдра». Причина именно здесь: эта пара
+    // разрешала руке НЕ сталкиваться с бедром, и рука проходила внутрь тела.
+    //
+    // Правильное решение — не запрещать столкновения, а ОТВЕСТИ руки позой
+    // (StandPose: локти разведены, кисти не входят в бёдра). Тогда руки
+    // висят рядом, но физика честно не даёт им пройти сквозь тело.
+    bool _armLegIgnore = false;
     bool _footPartIgnore = true;
     bool _fingerIgnore = true;
 
@@ -504,7 +511,7 @@ public class RagdollRig : MonoBehaviour
                 if (_balance == null) _balance = GetComponent<RoxyBalance>();
                 if (_balance != null)
                 {
-                    _balance.enabledBalance = true;
+            _balance.enabledBalance = false;   // управление только через нейросеть
                     _balance.useDirectTorque = true;
                     _balance.ankleGain = 1f;
                     _balance.hipGain = 1f;
@@ -600,7 +607,7 @@ public class RagdollRig : MonoBehaviour
             if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
             if (_muscles != null) _muscles.PrepareForStance();
             if (_balance == null) _balance = GetComponent<RoxyBalance>();
-            if (_balance != null) { _balance.ResetState(); _balance.enabledBalance = true; }
+            if (_balance != null) { _balance.ResetState(); _balance.enabledBalance = false; }
 
             // ПРОГРЕВ УБРАН.
             //

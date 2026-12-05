@@ -146,12 +146,6 @@ public static class RoxyStage15
             }
         }
         L($"[S15] равновесие: leftFoot={(bal.leftFoot != null)} rightFoot={(bal.rightFoot != null)}");
-
-        // тела стоп для прямого момента (ankle strategy)
-        bal.leftFootBody = bal.leftFoot != null ? bal.leftFoot.GetComponent<Rigidbody>() : null;
-        bal.rightFootBody = bal.rightFoot != null ? bal.rightFoot.GetComponent<Rigidbody>() : null;
-        L($"[S15] момент стоп: L={(bal.leftFootBody != null)} R={(bal.rightFootBody != null)}");
-        rig.bones = allBodies.Select(b => b.transform).ToArray();
         rig.bodies = allBodies;
         rig.joints = root.GetComponentsInChildren<ConfigurableJoint>(true);
         rig.pelvis = root.transform.Find("Armature/Hips");
@@ -1082,14 +1076,22 @@ public static class RoxyStage15
     {
         // T-поза: левая рука смотрит в -X, правая в +X.
         // Поворот вокруг +Z: (-1,0,0) -> вниз при +90°, (1,0,0) -> вниз при -90°.
-        float drop = 78f;
+        //
+        // НЕ 90°, а 72°: при полном опускании кисть ложится ВПЛОТНУЮ к бедру,
+        // и коллайдеры руки и бедра пересекаются. При 72° рука висит чуть
+        // в стороне — как у человека в расслабленной стойке «смирно».
+        float drop = 72f;
 
         RotateWorld(idx, "Left Arm", Quaternion.AngleAxis(drop, Vector3.forward));
         RotateWorld(idx, "Right Arm", Quaternion.AngleAxis(-drop, Vector3.forward));
 
-        // чуть согнуть локти, чтобы кисти не входили в бёдра
-        RotateWorld(idx, "Left Elbow", Quaternion.AngleAxis(8f, Vector3.up));
-        RotateWorld(idx, "Right Elbow", Quaternion.AngleAxis(-8f, Vector3.up));
+        // локти отведены наружу, чтобы кисти гарантированно не входили в бёдра
+        RotateWorld(idx, "Left Elbow", Quaternion.AngleAxis(18f, Vector3.up));
+        RotateWorld(idx, "Right Elbow", Quaternion.AngleAxis(-18f, Vector3.up));
+
+        // проверить результат числом: расстояние от кисти до бедра
+        CheckHandClearance(idx, "Left", "Left leg");
+        CheckHandClearance(idx, "Right", "Right leg");
 
         // проверить результат числом
         if (idx.TryGetValue("Left Shoulder", out var ls) && idx.TryGetValue("Left Hand", out var lh))
@@ -1103,6 +1105,23 @@ public static class RoxyStage15
             L($"[S15] правая рука от вертикали вниз: {a:F1}°");
         }
         Physics.SyncTransforms();
+    }
+
+    /// <summary>
+    /// Замер: насколько кисть и пальцы отстоят от бедра по горизонтали.
+    /// Если меньше 4 см — рука будет задевать бедро при ходьбе и стойке.
+    /// </summary>
+    static void CheckHandClearance(Dictionary<string, Transform> idx, string side, string legBone)
+    {
+        if (!idx.TryGetValue(side + " Hand", out var hand)) return;
+        if (!idx.TryGetValue(legBone, out var leg)) return;
+
+        Vector3 h = hand.position; h.y = 0f;
+        Vector3 l = leg.position; l.y = 0f;
+        float gap = Vector3.Distance(h, l) * 100f;
+
+        string verdict = gap < 4f ? "ТЕСНО (будет задевать)" : "свободно";
+        L($"[S15] зазор кисть-бедро {side}: {gap:F1} см — {verdict}");
     }
 
     static void RotateWorld(Dictionary<string, Transform> idx, string bone, Quaternion delta)

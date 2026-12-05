@@ -21,6 +21,8 @@ using UnityEngine;
 public class RoxyDriver : MonoBehaviour
 {
     public RoxyBalance balance;
+    /// <summary>Спинной мозг (нейросеть). Он и управляет мышцами.</summary>
+    public RoxySpinalCord cord;
     public float step = 1f / 60f;
 
     float _acc;
@@ -71,8 +73,12 @@ public class RoxyDriver : MonoBehaviour
             Physics.Simulate(step);
             Physics.SyncTransforms();
 
-            // 2. ПОТОМ мозг равновесия — он видит уже обновлённое состояние
+            // 2. ПОТОМ мозг — он видит уже обновлённое состояние.
+            // Управляет ТОЛЬКО нейросеть (RoxySpinalCord). Скриптовый
+            // RoxyBalance работает как сенсор: считает ЦМ и наклон, но
+            // мышцам не командует (enabledBalance = false).
             if (balance != null) balance.Step(step);
+            if (cord != null) cord.Think(step);
         }
         if (guard >= 4) _acc = 0f;
     }
