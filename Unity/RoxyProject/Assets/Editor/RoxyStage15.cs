@@ -1077,17 +1077,22 @@ public static class RoxyStage15
         // T-поза: левая рука смотрит в -X, правая в +X.
         // Поворот вокруг +Z: (-1,0,0) -> вниз при +90°, (1,0,0) -> вниз при -90°.
         //
-        // НЕ 90°, а 72°: при полном опускании кисть ложится ВПЛОТНУЮ к бедру,
-        // и коллайдеры руки и бедра пересекаются. При 72° рука висит чуть
-        // в стороне — как у человека в расслабленной стойке «смирно».
-        float drop = 72f;
+        // НЕ 90°, а 88°: рука почти вертикальна, как у человека «смирно».
+        // При 72° рука не вертикальна, и гравитация доворачивает её к бедру —
+        // замер показал, что зазор падал с 21 см до 1.7 см за 1.5 секунды.
+        float drop = 88f;
 
         RotateWorld(idx, "Left Arm", Quaternion.AngleAxis(drop, Vector3.forward));
         RotateWorld(idx, "Right Arm", Quaternion.AngleAxis(-drop, Vector3.forward));
 
-        // локти отведены наружу, чтобы кисти гарантированно не входили в бёдра
-        RotateWorld(idx, "Left Elbow", Quaternion.AngleAxis(18f, Vector3.up));
-        RotateWorld(idx, "Right Elbow", Quaternion.AngleAxis(-18f, Vector3.up));
+        // ОТВЕДЕНИЕ НАРУЖУ: рука чуть в стороне от бедра, чтобы даже при
+        // вертикальном висе кисть не касалась тела.
+        RotateWorld(idx, "Left Arm", Quaternion.AngleAxis(-10f, Vector3.forward));
+        RotateWorld(idx, "Right Arm", Quaternion.AngleAxis(10f, Vector3.forward));
+
+        // локти чуть согнуты — как у человека в расслабленной стойке
+        RotateWorld(idx, "Left Elbow", Quaternion.AngleAxis(6f, Vector3.up));
+        RotateWorld(idx, "Right Elbow", Quaternion.AngleAxis(-6f, Vector3.up));
 
         // проверить результат числом: расстояние от кисти до бедра
         CheckHandClearance(idx, "Left", "Left leg");
