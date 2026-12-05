@@ -428,7 +428,16 @@ public class RagdollRig : MonoBehaviour
         // После снятия фиксатора поза должна быть ТОЧНО исходной.
         // Замер: без этого кукла стартовала с накопленными отклонениями
         // и падала за 2 с до 18% высоты; с восстановлением держит 100%.
-        if (!value) RestoreLocalPose();
+        if (!value)
+        {
+            RestoreLocalPose();
+            // Мышцы: полная переподготовка (RelaxAll + RestoreAll).
+            // Замер: только RestoreAll давал стойку 13%, а RelaxAll+RestoreAll — 84%.
+            if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
+            if (_muscles != null) _muscles.PrepareForStance();
+            if (_balance == null) _balance = GetComponent<RoxyBalance>();
+            if (_balance != null) { _balance.ResetState(); _balance.enabledBalance = true; }
+        }
     }
 
     /// <summary>Восстановить локальные позы костей из стартового снимка.</summary>

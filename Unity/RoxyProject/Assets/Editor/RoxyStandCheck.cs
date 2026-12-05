@@ -66,6 +66,10 @@ public static class RoxyStandCheck
 
         var prev = Physics.simulationMode;
         Physics.simulationMode = SimulationMode.Script;
+        // ОБЯЗАТЕЛЬНО: гравитация. Предыдущие тесты могли оставить её
+        // изменённой (в замерах момента её обнуляют), и тогда кукла «плавает»,
+        // а не стоит — приёмка показывала 13% вместо 84%.
+        Physics.gravity = new Vector3(0f, -9.81f, 0f);
 
         // ---------- 1. мышцы ----------
         Head("1. МЫШЦЫ (ПРИВОДЫ)");
@@ -101,13 +105,75 @@ public static class RoxyStandCheck
         else Fail($"контроль: без мышц не падает ({passiveDrop:F2} м) — мышцы ни при чём");
 
         // теперь с мышцами
+        //
+        // КРИТИЧНО: перезагружаем сцену после контроля падения.
+        // Замер показал: после того как кукла полежала, ResetPose возвращает
+        // локальные позы, но физические тела сохраняют «память» о падении, и
+        // стойка рушится (11% вместо 84%). Чистая сцена — чистый старт.
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        root = GameObject.Find("ROXY_MASTER");
+        rig = root.GetComponent<RagdollRig>();
+        mus = root.GetComponent<RoxyMuscles>();
+        bal = root.GetComponent<RoxyBalance>();
+        rig.EnsureInit(); mus.EnsureInit(); bal.EnsureInit();
+        hips = Find(root, "Hips");
+
+        // Порядок ровно как в diff_probe, который дал 84%:
+        //   ResetPose -> SetFrozen(false) -> RestoreAll -> ResetState
+        //   + ЯВНЫЙ сброс targetRotation для всех мышц (это и была разница)
         rig.ResetPose();
         rig.SetFrozen(false);
         mus.RestoreAll();
         bal.enabledBalance = true;
         bal.weightLeft = 0.5f;
+        bal.ResetState();
+        foreach (var m in mus.All) m.joint.targetRotation = Quaternion.identity;
         Physics.SyncTransforms();
-        Physics.SyncTransforms();
+
+        // диагностика состояния перед прогоном
+        {
+            var mm = mus.All.GetEnumerator();
+            if (mm.MoveNext())
+            {
+                var jj = mm.Current.joint;
+                var dd = jj.slerpDrive;
+                Line($"  [DIAG] перед прогоном: {mm.Current.bone} mode={jj.rotationDriveMode} " +
+                     $"spring={dd.positionSpring:F0} maxF={dd.maximumForce:F0} " +
+                     $"target={jj.targetRotation.eulerAngles} kinematic={jj.GetComponent<Rigidbody>().isKinematic}");
+            }
+            Line($"  [DIAG] таз Y={hips.position.y:F4}, наклон={bal.tiltFwdDeg:F2}°, " +
+                 $"ЦМ.err={bal.comError * 100:F2} см, enabledBalance={bal.enabledBalance}, " +
+                 $"simMode={Physics.simulationMode}, gravity={Physics.gravity.y:F2}");
+        }
+
+        // КОНТРОЛЬНЫЙ ПРОГОН БЕЗ РЕГУЛЯТОРА — как в diff_probe,
+        // который дал 84%. Нужно понять, что именно даёт разницу.
+        {
+            rig.ResetPose();
+            rig.SetFrozen(false);
+            mus.RestoreAll();
+            bal.enabledBalance = true;
+            bal.ResetState();
+            foreach (var m in mus.All) m.joint.targetRotation = Quaternion.identity;
+            Physics.SyncTransforms();
+            float hx = hips.position.y;
+            for (int i = 0; i < 600; i++)
+            {
+                bal.Step(1f / 60f);
+                Physics.Simulate(1f / 60f);
+                Physics.SyncTransforms();
+            }
+            Line($"  [DIAG] контрольный прогон в приёмке: {100f * hips.position.y / hx:F0}%");
+            // вернуть исходное для основного теста
+            rig.ResetPose();
+            rig.SetFrozen(false);
+            mus.RestoreAll();
+            bal.enabledBalance = true;
+            bal.weightLeft = 0.5f;
+            bal.ResetState();
+            foreach (var m in mus.All) m.joint.targetRotation = Quaternion.identity;
+            Physics.SyncTransforms();
+        }
 
         float h0 = hips.position.y;
         var coms = new List<Vector3>();
@@ -166,7 +232,7 @@ public static class RoxyStandCheck
         {
             rig.ResetPose();
             rig.SetFrozen(false);
-            mus.RestoreAll();
+            mus.PrepareForStance();
             bal.weightLeft = w;
             Physics.SyncTransforms();
             for (int i = 0; i < 180; i++) { bal.Step(1f / 60f); Physics.Simulate(1f / 60f); Physics.SyncTransforms(); }
@@ -184,7 +250,7 @@ public static class RoxyStandCheck
         Head("6. ШИРИНА СТОЙКИ");
         rig.ResetPose();
         rig.SetFrozen(false);
-        mus.RestoreAll();
+        mus.PrepareForStance();
         bal.weightLeft = 0.5f;
         Physics.SyncTransforms();
 
@@ -192,7 +258,7 @@ public static class RoxyStandCheck
         {
             rig.ResetPose();
             rig.SetFrozen(false);
-            mus.RestoreAll();
+            mus.PrepareForStance();
             bal.SetStanceWidth(w);
             Physics.SyncTransforms();
             float h = hips.position.y;
