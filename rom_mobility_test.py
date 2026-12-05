@@ -9,11 +9,14 @@ Blender 3.6+ / 4.x.  Scripting -> New -> вставить -> Run Script.
   * каждый сустав по очереди проходит весь диапазон по каждой оси:
     нейтраль -> край -> нейтраль -> другой край -> нейтраль;
   * какие локальные оси отвечают за сгибание / отведение / скрутку, скрипт
-    определяет САМ по геометрии рига (сдвигает хвост кости и смотрит, куда
-    он поехал) — поэтому не важно, Mixamo это, Rigify или кастомный скелет;
+    определяет САМ по rest-матрице кости: поворачивает её мысленно вокруг
+    каждой оси и смотрит, куда уезжает хвост. Поэтому не важно, Mixamo это,
+    Rigify или кастомный скелет с любыми roll — оси подстроятся;
   * знаки подбирает по анатомическим подсказкам: колено гнётся назад,
-    локоть вперёд, стопа тянет носок вверх, бедро/плечо отводится наружу;
-  * левая и правая сторона идут со сдвигом фазы, а не синхронно;
+    локоть вперёд, стопа тянет носок вверх, плечо поднимается, бедро
+    отводится наружу;
+  * правая сторона идёт со сдвигом фазы относительно левой (волна, а не
+    синхронное движение двумя руками);
   * интерполяция AUTO_CLAMPED — кривые не вылетают за заданный диапазон;
   * в конце поза гарантированно возвращается в rest.
 
@@ -277,17 +280,30 @@ def build_plan(rig):
             bones.append({"pb": pb, "name": name, "map": mapping})
         if not bones:
             continue
-        offset = 0 if len(bones) == 1 else PHASE
+        # правая сторона идёт со сдвигом, левая — ведущая: получается «волна»,
+        # а не синхронное движение двумя руками
+        offsets = {}
+        for i, bone in enumerate(bones):
+            # левая половина тела — ведущая, правая догоняет на PHASE кадров
+            leading = bone["name"].startswith("Left") or not bone["name"].startswith("Right")
+            offsets[bone["name"]] = 0 if leading else PHASE
+        if len(bones) == 1:
+            offsets[bones[0]["name"]] = 0
         plan.append({
             "bones": bones,
             "roles": item["roles"],
-            "offset": offset,
-            "span": 4 * HALF * len(item["roles"]) + offset + GAP,
+            "offsets": offsets,
+            "span": 4 * HALF * len(item["roles"]) + max(offsets.values()) + GAP,
         })
     return plan, missing
 
 
-def report(plan, missing, total):
+def plan_end(plan):
+    """Последний кадр анимации: сумма span минус хвостовая пауза."""
+    return START_FRAME + sum(item["span"] for item in plan) - GAP
+
+
+def report(plan, missing, end):
     print("\n" + "=" * 72)
     print("ROM Mobility Test — план анимации")
     print("=" * 72)
@@ -305,7 +321,8 @@ def report(plan, missing, total):
     print("-" * 72)
     if missing:
         print("НЕ НАЙДЕНЫ / ПРОПУЩЕНЫ: " + ", ".join(missing))
-    print(f"Кадров: {total}  ({total / FPS:.1f} с при {FPS} fps)")
+    frames = end - START_FRAME + 1
+    print(f"Кадров: {frames}  ({frames / FPS:.1f} с при {FPS} fps)")
     print("=" * 72 + "\n")
 
 
@@ -333,8 +350,8 @@ def main():
         print("  Калибровка по локальным углам может врать — отключи IK или запекай после.\n")
 
     plan, missing = build_plan(rig)
-    total = sum(item["span"] for item in plan)
-    report(plan, missing, total)
+    end = plan_end(plan)
+    report(plan, missing, end)
 
     if REPORT_ONLY or not plan:
         return
@@ -373,11 +390,13 @@ def main():
             lo, hi = item["roles"][role]
             for bone in item["bones"]:
                 axis, sign = bone["map"][role]
-                sweep(bone["pb"], axis, sign, lo, hi, frame + (item["offset"] if len(item["bones"]) > 1 else 0))
+                sweep(bone["pb"], axis, sign, lo, hi,
+                      frame + item["offsets"][bone["name"]])
             frame += 4 * HALF
-        frame += (item["offset"] if len(item["bones"]) > 1 else 0) + GAP
+        frame += max(item["offsets"].values()) + GAP
 
     end = frame - GAP
+    assert end == plan_end(plan), f"расчёт конца разошёлся: {end} != {plan_end(plan)}"
     scene.frame_start = START_FRAME
     scene.frame_end = end
 

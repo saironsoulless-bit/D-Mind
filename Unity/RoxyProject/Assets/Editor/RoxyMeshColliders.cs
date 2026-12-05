@@ -62,6 +62,21 @@ public static class RoxyMeshColliders
         var tris = mesh.triangles;
         var mtx = smr.transform.localToWorldMatrix;
 
+        // ВАЖНО: mesh.vertices — это БАЗОВЫЕ координаты (bind pose), а не
+        // реальные позиции в позе стоя. Для этого скелета они почти все в
+        // одной точке, и выпуклые оболочки получались вырожденными:
+        // замер показал габарит 0.00 м у кисти, 0.01 м у груди.
+        // Из-за этого коллайдеры не задевали ничего — руки проходили сквозь
+        // тело и пол.
+        //
+        // BakeMesh даёт РЕАЛЬНЫЕ деформированные позиции в позе стоя.
+        smr.forceMatrixRecalculationPerRender = true;
+        var baked = new Mesh();
+        smr.BakeMesh(baked, true);
+        var bakedVerts = baked.vertices;
+        var bakedMtx = smr.transform.localToWorldMatrix;
+        Debug.Log($"[MESHCOL] запечено вершин: {bakedVerts.Length}, базовых: {verts.Length}");
+
         // 1. распределить вершины по доминирующей кости
         var byBone = new Dictionary<int, List<int>>();
         int n = Mathf.Min(verts.Length, weights.Length);
@@ -110,8 +125,12 @@ public static class RoxyMeshColliders
             foreach (int vi in idx)
             {
                 remap[vi] = vlist.Count;
-                // В ЛОКАЛЬНЫХ осях кости: Unity сам применит lossyScale (29.27)
-                vlist.Add(bone.InverseTransformPoint(mtx.MultiplyPoint3x4(verts[vi])));
+                // В ЛОКАЛЬНЫХ осях кости, из ЗАПЕЧЁННЫХ вершин (реальная поза).
+                // Unity сам применит lossyScale (29.27) к размерам коллайдера.
+                Vector3 world = vi < bakedVerts.Length
+                    ? bakedMtx.MultiplyPoint3x4(bakedVerts[vi])
+                    : mtx.MultiplyPoint3x4(verts[vi]);
+                vlist.Add(bone.InverseTransformPoint(world));
             }
 
             // треугольники, у которых все три вершины принадлежат этой кости
@@ -149,6 +168,8 @@ public static class RoxyMeshColliders
 
             Line($"{bn,-26} | {idx.Count,6} | {tlist.Count / 3,6} | выпуклый меш");
         }
+
+        if (baked != null) UnityEngine.Object.DestroyImmediate(baked);
 
         AssetDatabase.SaveAssets();
         Line("");
