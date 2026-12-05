@@ -128,8 +128,11 @@ public class RoxyBalance : MonoBehaviour
         // управлении (иначе диагностика показывает нули).
         ComputeCom(dt);
 
+        // читаем через Rigidbody.position, а не Transform.position:
+        // Transform.position при autoSyncTransforms=false может дёрнуть
+        // синхронизацию и внести разброс (замер step_probe: остаток 10%).
         supportCenter = (leftFoot != null && rightFoot != null)
-            ? (leftFoot.position + rightFoot.position) * 0.5f
+            ? (RBPos(leftFoot) + RBPos(rightFoot)) * 0.5f
             : transform.position;
 
         Vector3 target = supportCenter + comTargetOffset;
@@ -185,6 +188,13 @@ public class RoxyBalance : MonoBehaviour
         if (_swayT >= 1f) { swayAmplitude = _swayAcc / _swayT; _swayAcc = 0f; _swayT = 0f; }
     }
 
+    /// <summary>Позиция тела без обращения к Transform (не дёргает синхронизацию).</summary>
+    static Vector3 RBPos(Transform t)
+    {
+        var rb = t.GetComponent<Rigidbody>();
+        return rb != null ? rb.position : t.position;
+    }
+
     void ComputeCom(float dt)
     {
         Vector3 sum = Vector3.zero;
@@ -193,7 +203,18 @@ public class RoxyBalance : MonoBehaviour
         {
             var rb = bodies[i];
             if (rb == null) continue;
-            sum += rb.worldCenterOfMass * rb.mass;
+
+            // ВАЖНО: не worldCenterOfMass!
+            //
+            // ЗАМЕР (step_probe): с вызовом body.Step() разброс высоты был
+            // 89% (11%, 12%, 100%), без него — 1.1% (22%, 22%, 23%).
+            // Сам Step ничего не пишет в физику, но ломал детерминизм.
+            //
+            // Причина: worldCenterOfMass — вычисляемое свойство, Unity
+            // пересчитывает инерцию и может дёрнуть решатель. Читаем позу
+            // напрямую: position + повёрнутый centerOfMass. Это чистое
+            // чтение и не влияет на симуляцию.
+            sum += (rb.position + rb.rotation * rb.centerOfMass) * rb.mass;
             m += rb.mass;
         }
         if (m <= 0f) return;

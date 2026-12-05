@@ -38,8 +38,8 @@ public static class RoxyTrainer
     // укладывалось в разумное время и можно было видеть прогресс, стартуем
     // с 24 особей × 120 поколений = 2880 оценок ≈ 40 минут.
     // Дальше можно дообучать, загружая сохранённый мозг.
-    const int POP = 24;            // особей в поколении
-    const int ELITE = 6;           // сколько выживает
+    const int POP = 16;            // особей в поколении (оценка втрое дороже)
+    const int ELITE = 4;           // сколько выживает
     const int GENERATIONS = 120;
     const int STEPS = 600;         // 10 секунд при 60 Гц
     const float DT = 1f / 60f;
@@ -61,6 +61,11 @@ public static class RoxyTrainer
         Line($"популяция {POP}, элита {ELITE}, поколений {gens}, шагов {STEPS}");
 
         var rng = new System.Random(seed == 0 ? 12345 : seed);
+
+        // УЗНАТЬ РЕАЛЬНУЮ РАЗМЕРНОСТЬ до создания мозга.
+        // Иначе тренер и спинной мозг расходятся (41 против 43), EnsureInit
+        // подменяет мозг случайным, и обучение выбрасывается.
+        ProbeDimensions();
 
         // загрузить лучший мозг, если есть
         var best = RoxyBrain.Load(BrainPath);
@@ -206,7 +211,69 @@ public static class RoxyTrainer
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
-    static int Sensors => 10 + MotorJoints.Length * 2 + 15;
+    // РАЗМЕРНОСТЬ СЕНСОРОВ ДОЛЖНА СОВПАДАТЬ С RoxySpinalCord.
+    //
+    // ЗАМЕР (stand_test): обученный мозг не работал — она падала до 12%.
+    // Причина: тренер считал входы как 10 + 16 + 15 = 41, а спинной мозг
+    // считает 10 + 16 + skin.SensorCount = 10 + 16 + 17 = 43. Из-за
+    // несовпадения EnsureInit создавал НОВЫЙ СЛУЧАЙНЫЙ мозг, и всё
+    // обучение выбрасывалось.
+    //
+    // Теперь берём размерность ИЗ САМОГО спинного мозга — единственный
+    // источник правды.
+    static int _sensorsCached = -1;
+    static int Sensors
+    {
+        get
+        {
+            if (_sensorsCached > 0) return _sensorsCached;
+            return 10 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
+        }
+    }
+
+    /// <summary>Сверить размерность с живым RoxySpinalCord и запомнить.</summary>
+    static void SyncDimensions(RoxySpinalCord cord)
+    {
+        _sensorsCached = cord.SensorCount;
+        // логируем только один раз — иначе на каждую особь пишется строка
+        // и лог забивается стектрейсами на десятки мегабайт
+        if (!_dimsLogged)
+        {
+            _dimsLogged = true;
+            Debug.Log($"[TRAIN] размерность из спинного мозга: " +
+                      $"{cord.SensorCount} -> {HIDDEN} -> {cord.MotorCount}");
+        }
+    }
+    static bool _dimsLogged;
+
+    /// <summary>
+    /// Узнать реальную размерность сенсоров, собрав временный спинной мозг.
+    /// Вызывается ДО создания популяции, чтобы nIn совпадал.
+    /// </summary>
+    static void ProbeDimensions()
+    {
+        if (_sensorsCached > 0) return;
+        EditorSceneManager.OpenScene("Assets/Scenes/Stage15_Ragdoll.unity", OpenSceneMode.Single);
+        var root = GameObject.Find("ROXY_MASTER");
+        if (root == null) return;
+
+        var rig = root.GetComponent<RagdollRig>();
+        var mus = root.GetComponent<RoxyMuscles>();
+        var body = root.GetComponent<RoxyBalance>();
+        var skin = root.GetComponent<RoxySkin>();
+        if (skin == null) skin = root.AddComponent<RoxySkin>();
+        var cord = root.GetComponent<RoxySpinalCord>();
+        if (cord == null) cord = root.AddComponent<RoxySpinalCord>();
+
+        rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        skin.rig = rig; skin.EnsureInit();
+        cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
+        cord.hiddenNeurons = HIDDEN;
+        cord.motorJoints = MotorJoints;
+        cord.brainPath = BrainPath;
+        cord.EnsureInit();
+        SyncDimensions(cord);
+    }
 
     /// <summary>Подробности последнего фитнеса (для лога).</summary>
     static string lastFitnessDetail = "-";
@@ -216,8 +283,26 @@ public static class RoxyTrainer
     /// <summary>
     /// Оценить мозг: поставить куклу и дать ей 10 секунд «стоять смирно».
     /// Возвращает фитнес 0..1 (1 — идеальная неподвижная стойка).
+    ///
+    /// УСРЕДНЕНИЕ ПО НЕСКОЛЬКИМ ПРОГОНАМ.
+    ///
+    /// ЗАМЕР (trainer_determinism, angle_scale): система БИСТАБИЛЬНА.
+    /// При абсолютно одинаковых условиях она даёт то 11%, то 100% —
+    /// падает в одну из двух ям. Один прогон = подбрасывание монеты,
+    /// и эволюция оптимизирует не поведение, а удачу.
+    ///
+    /// Поэтому оцениваем ТРИЖДЫ и берём среднее. Тогда сигнал отражает
+    /// надёжность мозга, а не везение конкретного запуска.
     /// </summary>
     static float Evaluate(float[] weights)
+    {
+        const int TRIALS = 3;
+        float sum = 0f;
+        for (int t = 0; t < TRIALS; t++) sum += EvaluateOnce(weights);
+        return sum / TRIALS;
+    }
+
+    static float EvaluateOnce(float[] weights)
     {
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
@@ -238,7 +323,14 @@ public static class RoxyTrainer
         cord.motorJoints = MotorJoints;
         cord.brainPath = BrainPath;
         cord.EnsureInit();
-        cord.brain = new RoxyBrain(Sensors, HIDDEN, Motors);
+
+        // СВЕРИТЬ РАЗМЕРНОСТЬ с живым спинным мозгом.
+        // Раньше тренер жёстко считал 41 вход, а спинной мозг — 43, из-за
+        // чего EnsureInit создавал новый случайный мозг и обучение
+        // выбрасывалось (замер stand_test: падала до 12%).
+        SyncDimensions(cord);
+
+        cord.brain = new RoxyBrain(cord.SensorCount, HIDDEN, cord.MotorCount);
         cord.brain.SetWeights(weights);
 
         Physics.simulationMode = SimulationMode.Script;
@@ -407,6 +499,7 @@ public static class RoxyTrainer
 
         Line($"# ПРОВЕРКА МОЗГА  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line($"весов: {brain.WeightCount}");
+        Line($"размерность мозга: {brain.nIn}->{HIDDEN}->{brain.nOut}");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
