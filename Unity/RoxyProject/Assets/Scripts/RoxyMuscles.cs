@@ -103,6 +103,21 @@ public class RoxyMuscles : MonoBehaviour
     static readonly string[] Shoulder = { "Left Shoulder", "Right Shoulder", "Left Arm", "Right Arm" };
     static readonly string[] Elbow = { "Left Elbow", "Right Elbow" };
 
+    /// <summary>Фаланги пальцев рук (без _end — это маркеры конца).</summary>
+    static readonly string[] Finger =
+    {
+        "Left Index 1", "Left Index 2", "Left Index 3",
+        "Left Middle 1", "Left Middle 2", "Left Middle 3",
+        "Left Ring 1", "Left Ring 2", "Left Ring 3",
+        "Left Pinky 1", "Left Pinky 2", "Left Pinky 3",
+        "Left Thumb 1", "Left Thumb 2", "Left Thumb 3",
+        "Right Index 1", "Right Index 2", "Right Index 3",
+        "Right Middle 1", "Right Middle 2", "Right Middle 3",
+        "Right Ring 1", "Right Ring 2", "Right Ring 3",
+        "Right Pinky 1", "Right Pinky 2", "Right Pinky 3",
+        "Right Thumb 1", "Right Thumb 2", "Right Thumb 3",
+    };
+
     static bool In(string n, string[] set)
     {
         for (int i = 0; i < set.Length; i++) if (set[i] == n) return true;
@@ -118,6 +133,10 @@ public class RoxyMuscles : MonoBehaviour
         if (In(n, Torso)) return "torso";
         if (In(n, Shoulder)) return "shoulder";
         if (In(n, Elbow)) return "elbow";
+        // ПАЛЬЦЫ: заказчик просил настроить мускулатуру пальцев.
+        // Без мышц фаланги болтаются свободно и «двигаются сами по себе».
+        // С мышцей палец держит позу и возвращается в неё после толчка.
+        if (In(n, Finger)) return "finger";
         return null;
     }
 
@@ -147,6 +166,10 @@ public class RoxyMuscles : MonoBehaviour
             // «залипать» (55.9° на нижнем пределе).
             case "shoulder": return 4000f;
             case "elbow": return 4000f;
+            // ПАЛЬЦЫ: мягкая пружина — фаланги лёгкие (2.5 г), жёсткая
+            // пружина их «выстреливает». 300 хватает, чтобы держать позу
+            // и возвращаться после толчка.
+            case "finger": return 300f;
             default: return 2000f;
         }
     }
@@ -161,6 +184,8 @@ public class RoxyMuscles : MonoBehaviour
             case "torso": return 400f;
             case "shoulder": return 400f;
             case "elbow": return 400f;
+            // ПАЛЬЦЫ: сильное демпфирование гасит «дрожание» лёгких фаланг.
+            case "finger": return 120f;
             default: return 200f;
         }
     }
@@ -177,6 +202,8 @@ public class RoxyMuscles : MonoBehaviour
             case "torso": return 500f;
             case "shoulder": return 300f;
             case "elbow": return 300f;
+            // ПАЛЬЦЫ: 25 Н·м хватает фаланге весом 2.5 г.
+            case "finger": return 25f;
             default: return 200f;
         }
     }

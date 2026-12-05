@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ROM Mobility Protocol — плеер</title>
+<style>
+  :root {
+    --bg: #0b0d11;
+    --panel: #141821;
+    --panel2: #1b2029;
+    --line: #2a313d;
+    --txt: #e6ebf5;
+    --dim: #7c879b;
+    --accent: #ff9d2e;
+    --accent2: #4ea8ff;
+    --hold: #35d07f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font: 13px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  header h1 { font-size: 14px; margin: 0; letter-spacing: .12em; color: var(--accent); }
+  header .sub { color: var(--dim); font-size: 11px; }
+
+  main { flex: 1; display: flex; min-height: 0; }
+  #stage { flex: 1; position: relative; min-width: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  aside {
+    width: 330px;
+    border-left: 1px solid var(--line);
+    background: var(--panel);
+    padding: 14px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  .card h2 { font-size: 10px; letter-spacing: .14em; color: var(--dim); margin: 0 0 8px; font-weight: 600; }
+
+  .now-bone { font-size: 17px; color: var(--txt); margin-bottom: 2px; }
+  .now-role { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; }
+  .now-deg { font-size: 30px; color: var(--accent); line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .now-deg small { font-size: 13px; color: var(--dim); }
+  .badge { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 9px; letter-spacing: .08em; }
+  .badge.hold { background: rgba(53,208,127,.16); color: var(--hold); border: 1px solid rgba(53,208,127,.35); }
+  .badge.move { background: rgba(255,157,46,.14); color: var(--accent); border: 1px solid rgba(255,157,46,.35); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  td { padding: 2px 0; vertical-align: top; }
+  td:first-child { color: var(--dim); width: 88px; }
+  td:last-child { color: var(--txt); }
+
+  footer {
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  button {
+    background: var(--panel2);
+    color: var(--txt);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 6px 12px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  #scrub { flex: 1; accent-color: var(--accent); }
+  .frame-num { color: var(--dim); font-variant-numeric: tabular-nums; min-width: 118px; text-align: right; }
+  .speeds { display: flex; gap: 4px; }
+  .speeds button { padding: 4px 8px; font-size: 11px; }
+
+  .jump { display: flex; flex-wrap: wrap; gap: 4px; }
+  .jump button { padding: 3px 7px; font-size: 10px; }
+
+  .legend { font-size: 10px; color: var(--dim); line-height: 1.7; }
+  .swatch { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ROM MOBILITY PROTOCOL</h1>
+  <span class="sub" id="src"></span>
+</header>
+
+<main>
+  <div id="stage"><canvas id="cv"></canvas></div>
+
+  <aside>
+    <div class="card">
+      <h2>СЕЙЧАС ИЗМЕРЯЕТСЯ</h2>
+      <div class="now-bone" id="nowBone">—</div>
+      <div class="now-role" id="nowRole">—</div>
+      <div class="now-deg" id="nowDeg">—</div>
+      <div style="margin-top:8px"><span class="badge" id="nowKind">—</span></div>
+    </div>
+
+    <div class="card">
+      <h2>ПАРАМЕТРЫ ЗАМЕРА</h2>
+      <table>
+        <tr><td>канон</td><td id="pCanon">—</td></tr>
+        <tr><td>плоскость</td><td id="pPlane">—</td></tr>
+        <tr><td>кадр</td><td id="pFrame">—</td></tr>
+        <tr><td>время</td><td id="pTime">—</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>ПЕРЕЙТИ К СУСТАВУ</h2>
+      <div class="jump" id="jump"></div>
+    </div>
+
+    <div class="card">
+      <h2>ОБОЗНАЧЕНИЯ</h2>
+      <div class="legend">
+        <div><span class="swatch" style="background:var(--accent)"></span>измеряемый сустав</div>
+        <div><span class="swatch" style="background:#5d6b82"></span>остальной скелет</div>
+        <div><span class="swatch" style="background:#2f3947"></span>поза покоя (T-поза)</div>
+        <div style="margin-top:6px">зелёный — окно удержания (замер)<br>оранжевый — движение к краю</div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <button id="play">▶ Играть</button>
+  <button id="prev" title="предыдущий замер">⏮</button>
+  <button id="next" title="следующий замер">⏭</button>
+  <input id="scrub" type="range" min="0" max="0" value="0">
+  <span class="frame-num" id="frameNum">—</span>
+  <div class="speeds" id="speeds"></div>
+  <button id="spin">Вращение</button>
+</footer>
+
+<script src="player_data.js"></script>
+<script>
+(function () {
+  const D = window.PLAYER_DATA;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+
+  let frame = 0;
+  let playing = false;
+  let speed = 1;
+  let spinning = false;
+  let spinAngle = -0.55;   // поворот вокруг вертикали
+  let tilt = 0.12;
+
+  const N = D.frames.length;
+  const FPS = D.fps;
+
+  // ---------- точки замеров (начала окон удержания) ----------
+  const holds = [];
+  for (let i = 0; i < N; i++) {
+    const e = D.frames[i].e;
+    if (e && e.hold) {
+      const prev = i > 0 ? D.frames[i - 1].e : null;
+      if (!prev || !prev.hold || prev.bone !== e.bone || prev.role !== e.role || prev.deg !== e.deg) {
+        holds.push(i);
+      }
+    }
+  }
+
+  // ---------- список суставов для быстрых переходов ----------
+  const byBone = new Map();
+  for (const i of holds) {
+    const e = D.frames[i].e;
+    if (!byBone.has(e.canon)) byBone.set(e.canon, i);
+  }
+  const jump = document.getElementById('jump');
+  [...byBone.keys()].sort().forEach(name => {
+    const b = document.createElement('button');
+    b.textContent = name.replace(/([A-Z])/g, ' $1').trim();
+    b.onclick = () => { playing = false; setPlaying(false); frame = byBone.get(name); render(); };
+    jump.appendChild(b);
+  });
+
+  // ---------- скорости ----------
+  const speeds = [0.25, 0.5, 1, 2, 4];
+  const spdBox = document.getElementById('speeds');
+  speeds.forEach(s => {
+    const b = document.createElement('button');
+    b.textContent = s + '×';
+    if (s === 1) b.classList.add('on');
+    b.onclick = () => {
+      speed = s;
+      [...spdBox.children].forEach(c => c.classList.remove('on'));
+      b.classList.add('on');
+    };
+    spdBox.appendChild(b);
+  });
+
+  // ---------- проекция ----------
+  let W = 0, H = 0, scale = 1, cx = 0, cy = 0;
+  const bounds = D.bounds;
+
+  function fit() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = cv.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const spanZ = bounds.hi[2] - bounds.lo[2];
+    const spanXY = Math.max(bounds.hi[0] - bounds.lo[0], bounds.hi[1] - bounds.lo[1]);
+    scale = Math.min((H - 90) / spanZ, (W - 90) / Math.max(spanXY, 0.001));
+    cx = W / 2;
+    cy = H / 2 + (bounds.lo[2] + bounds.hi[2]) / 2 * scale * 0.0;
+  }
+
+  // камера: поворот вокруг вертикали (ось Z)
+  function project(p) {
+    const x = p[0], y = p[1], z = p[2];
+    const ca = Math.cos(spinAngle), sa = Math.sin(spinAngle);
+    const rx = x * ca - y * sa;
+    const ry = x * sa + y * ca;
+    // небольшой наклон
+    const zz = z * Math.cos(tilt) - ry * Math.sin(tilt);
+    return [cx + rx * scale, cy - (zz - (bounds.lo[2] + bounds.hi[2]) / 2) * scale];
+  }
+
+  // ---------- отрисовка ----------
+  function drawSkeleton(pts, colorFn, width) {
+    for (const [a, b] of D.edges) {
+      const pa = pts[a], pb = pts[b];
+      if (!pa || !pb) continue;
+      const A = project(pa), B = project(pb);
+      ctx.beginPath();
+      ctx.moveTo(A[0], A[1]);
+      ctx.lineTo(B[0], B[1]);
+      ctx.strokeStyle = colorFn(a, b);
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    for (const name in pts) {
+      const P = project(pts[name]);
+      ctx.beginPath();
+      ctx.arc(P[0], P[1], width * 1.15, 0, Math.PI * 2);
+      ctx.fillStyle = colorFn(name, null);
+      ctx.fill();
+    }
+  }
+
+  const restPts = D.frames[0].p;
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    // сетка-пол
+    ctx.strokeStyle = '#171c24';
+    ctx.lineWidth = 1;
+    const floorY = project([0, 0, bounds.lo[2]])[1];
+    for (let i = -3; i <= 3; i++) {
+      const a = project([i * 0.6, -2, bounds.lo[2]]);
+      const b = project([i * 0.6, 2, bounds.lo[2]]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+
+    const fr = D.frames[frame];
+    const e = fr.e;
+
+    // поза покоя призраком
+    drawSkeleton(restPts, () => '#2f3947', 2);
+
+    // текущая поза
+    const hot = e ? e.bone : null;
+    drawSkeleton(fr.p, (a, b) => {
+      if (hot && (a === hot || b === hot)) return '#ff9d2e';
+      return '#5d6b82';
+    }, 3.2);
+
+    // подпись измеряемого сустава у его точки
+    if (hot && fr.p[hot]) {
+      const P = project(fr.p[hot]);
+      ctx.fillStyle = '#ff9d2e';
+      ctx.font = '600 12px ui-monospace, monospace';
+      ctx.fillText(e.canon, P[0] + 12, P[1] - 10);
+    }
+
+    updateUI(e, fr);
+  }
+
+  function updateUI(e, fr) {
+    const boneEl = document.getElementById('nowBone');
+    const roleEl = document.getElementById('nowRole');
+    const degEl = document.getElementById('nowDeg');
+    const kindEl = document.getElementById('nowKind');
+
+    if (!e) {
+      boneEl.textContent = '—'; roleEl.textContent = 'нейтраль';
+      degEl.textContent = '0°'; kindEl.textContent = '—';
+      kindEl.className = 'badge';
+    } else {
+      boneEl.textContent = e.canon;
+      roleEl.textContent = ({ bend: 'сгибание', spread: 'отведение', twist: 'скрутка' })[e.role] || e.role;
+      degEl.innerHTML = (e.deg > 0 ? '+' : '') + e.deg.toFixed(0) + '<small>°</small>';
+      kindEl.textContent = e.hold ? 'ОКНО ЗАМЕРА' : 'движение';
+      kindEl.className = 'badge ' + (e.hold ? 'hold' : 'move');
+    }
+
+    document.getElementById('pCanon').textContent = e ? e.canon : '—';
+    document.getElementById('pPlane').textContent = e ? e.plane : '—';
+    document.getElementById('pFrame').textContent = (frame + D.frame_start) + ' / ' + D.frame_end;
+    document.getElementById('pTime').textContent = ((frame) / FPS).toFixed(2) + ' с';
+    document.getElementById('frameNum').textContent = (frame + D.frame_start) + ' / ' + D.frame_end;
+    document.getElementById('scrub').value = frame;
+  }
+
+  // ---------- управление ----------
+  const scrub = document.getElementById('scrub');
+  scrub.max = N - 1;
+  scrub.oninput = () => { frame = +scrub.value; render(); };
+
+  function setPlaying(v) {
+    playing = v;
+    document.getElementById('play').textContent = v ? '⏸ Пауза' : '▶ Играть';
+    document.getElementById('play').classList.toggle('on', v);
+  }
+
+  document.getElementById('play').onclick = () => setPlaying(!playing);
+
+  document.getElementById('prev').onclick = () => {
+    setPlaying(false);
+    let i = holds.length - 1;
+    while (i >= 0 && holds[i] >= frame) i--;
+    frame = holds[Math.max(0, i)];
+    render();
+  };
+  document.getElementById('next').onclick = () => {
+    setPlaying(false);
+    const i = holds.findIndex(h => h > frame);
+    frame = i === -1 ? holds[holds.length - 1] : holds[i];
+    render();
+  };
+
+  document.getElementById('spin').onclick = (ev) => {
+    spinning = !spinning;
+    ev.target.classList.toggle('on', spinning);
+  };
+
+  // перетаскивание мышью — поворот камеры
+  let dragging = false, lastX = 0;
+  cv.onmousedown = e => { dragging = true; lastX = e.clientX; };
+  window.onmouseup = () => dragging = false;
+  window.onmousemove = e => {
+    if (!dragging) return;
+    spinAngle += (e.clientX - lastX) * 0.01;
+    lastX = e.clientX;
+    render();
+  };
+
+  window.onkeydown = e => {
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+    if (e.code === 'ArrowRight') { setPlaying(false); frame = Math.min(N - 1, frame + 1); render(); }
+    if (e.code === 'ArrowLeft') { setPlaying(false); frame = Math.max(0, frame - 1); render(); }
+    if (e.code === 'KeyN') document.getElementById('next').click();
+    if (e.code === 'KeyP') document.getElementById('prev').click();
+  };
+
+  // ---------- цикл ----------
+  let acc = 0, last = performance.now();
+  function loop(now) {
+    const dt = Math.min(100, now - last);
+    last = now;
+
+    if (playing) {
+      acc += dt * speed;
+      const step = 1000 / FPS;
+      while (acc >= step) {
+        acc -= step;
+        frame++;
+        if (frame >= N) { frame = 0; }
+      }
+    }
+    if (spinning) {
+      spinAngle += dt * 0.0004;
+    }
+    if (playing || spinning) render();
+
+    requestAnimationFrame(loop);
+  }
+
+  window.onresize = () => { fit(); render(); };
+
+  document.getElementById('src').textContent =
+    D.source + ' · ' + N + ' кадров · ' + FPS + ' fps · ' + D.dwell + ' кадров удержания';
+
+  fit();
+  render();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

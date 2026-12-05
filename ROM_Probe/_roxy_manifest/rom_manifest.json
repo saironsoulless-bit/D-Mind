@@ -1,0 +1,1113 @@
+{
+  "tool": "ROM Mobility Test",
+  "generated_by": "rom_mobility_test.py",
+  "fps": 30,
+  "frame_start": 1,
+  "frame_end": 1307,
+  "dwell_frames": 10,
+  "ramp_frames": 6,
+  "axes": {
+    "forward": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "up": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "side": [
+      1.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "note": "РОЛЬ — главная характеристика: bend (сгиб), spread (отведение), twist (скрутка). ПЛОСКОСТЬ считается по оси вращения В T-ПОЗЕ, поэтому у локтя и предплечья в T-позе она transverse: рука ходит горизонтально, хотя в стойке смирно тот же сгиб был бы сагиттальным. Не путай это с ошибкой: сравнивай роли и диапазоны. В Unity ConfigurableJoint скрутка — это angularX, а два swing (angularY/angularZ) задаются произвольно через secondaryAxis, поэтому swing сверяй по ПЛОСКОСТИ, а не по букве оси.",
+  "joints": {
+    "Spine": {
+      "canonical": "Spine",
+      "rest_head": [
+        -0.0,
+        0.02249,
+        2.96388
+      ],
+      "rest_tail": [
+        -0.0,
+        0.02196,
+        3.42103
+      ],
+      "rest_dir": [
+        0.0,
+        -0.00116,
+        1.0
+      ],
+      "length": 0.45715,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 25,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 38,
+              "to": 47,
+              "deg": -20
+            },
+            {
+              "from": 12,
+              "to": 21,
+              "deg": 25
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -15,
+          "max_deg": 15,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 94,
+              "to": 103,
+              "deg": -15
+            },
+            {
+              "from": 68,
+              "to": 77,
+              "deg": 15
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 20,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 150,
+              "to": 159,
+              "deg": -20
+            },
+            {
+              "from": 124,
+              "to": 133,
+              "deg": 20
+            }
+          ]
+        }
+      ]
+    },
+    "Chest": {
+      "canonical": "Spine2",
+      "rest_head": [
+        -0.0,
+        0.02196,
+        3.42103
+      ],
+      "rest_tail": [
+        -0.0,
+        0.02256,
+        4.0627
+      ],
+      "rest_dir": [
+        0.0,
+        0.00095,
+        1.0
+      ],
+      "length": 0.64166,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 25,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 210,
+              "to": 219,
+              "deg": -20
+            },
+            {
+              "from": 184,
+              "to": 193,
+              "deg": 25
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -15,
+          "max_deg": 15,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 266,
+              "to": 275,
+              "deg": -15
+            },
+            {
+              "from": 240,
+              "to": 249,
+              "deg": 15
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 20,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 322,
+              "to": 331,
+              "deg": -20
+            },
+            {
+              "from": 296,
+              "to": 305,
+              "deg": 20
+            }
+          ]
+        }
+      ]
+    },
+    "Neck": {
+      "canonical": "Neck",
+      "rest_head": [
+        0.0,
+        0.0225,
+        3.98126
+      ],
+      "rest_tail": [
+        0.0,
+        -0.04452,
+        4.27754
+      ],
+      "rest_dir": [
+        0.0,
+        -0.22061,
+        0.97536
+      ],
+      "length": 0.30377,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": -25,
+          "max_deg": 35,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 382,
+              "to": 391,
+              "deg": -25
+            },
+            {
+              "from": 356,
+              "to": 365,
+              "deg": 35
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -25,
+          "max_deg": 25,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 438,
+              "to": 447,
+              "deg": -25
+            },
+            {
+              "from": 412,
+              "to": 421,
+              "deg": 25
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -30,
+          "max_deg": 30,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 494,
+              "to": 503,
+              "deg": -30
+            },
+            {
+              "from": 468,
+              "to": 477,
+              "deg": 30
+            }
+          ]
+        }
+      ]
+    },
+    "Head": {
+      "canonical": "Head",
+      "rest_head": [
+        -0.0,
+        -0.04453,
+        4.27754
+      ],
+      "rest_tail": [
+        -0.0,
+        -0.04453,
+        4.82625
+      ],
+      "rest_dir": [
+        0.0,
+        -0.0,
+        1.0
+      ],
+      "length": 0.54871,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": -25,
+          "max_deg": 35,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 554,
+              "to": 563,
+              "deg": -25
+            },
+            {
+              "from": 528,
+              "to": 537,
+              "deg": 35
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -25,
+          "max_deg": 25,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 610,
+              "to": 619,
+              "deg": -25
+            },
+            {
+              "from": 584,
+              "to": 593,
+              "deg": 25
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -30,
+          "max_deg": 30,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 666,
+              "to": 675,
+              "deg": -30
+            },
+            {
+              "from": 640,
+              "to": 649,
+              "deg": 30
+            }
+          ]
+        }
+      ]
+    },
+    "Left Arm": {
+      "canonical": "LeftArm",
+      "rest_head": [
+        0.48898,
+        1e-05,
+        3.96506
+      ],
+      "rest_tail": [
+        1.44181,
+        0.01594,
+        3.96712
+      ],
+      "rest_dir": [
+        0.99986,
+        0.01672,
+        0.00216
+      ],
+      "length": 0.95296,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": -1,
+          "min_deg": 0,
+          "max_deg": 135,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 700,
+              "to": 709,
+              "deg": 135
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": -45,
+          "max_deg": 90,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 756,
+              "to": 765,
+              "deg": -45
+            },
+            {
+              "from": 730,
+              "to": 739,
+              "deg": 90
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -70,
+          "max_deg": 70,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 812,
+              "to": 821,
+              "deg": -70
+            },
+            {
+              "from": 786,
+              "to": 795,
+              "deg": 70
+            }
+          ]
+        }
+      ]
+    },
+    "Right Arm": {
+      "canonical": "RightArm",
+      "rest_head": [
+        -0.48899,
+        1e-05,
+        3.96507
+      ],
+      "rest_tail": [
+        -1.44181,
+        0.01594,
+        3.96713
+      ],
+      "rest_dir": [
+        -0.99986,
+        0.01672,
+        0.00216
+      ],
+      "length": 0.95296,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": 0,
+          "max_deg": 135,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 700,
+              "to": 709,
+              "deg": 135
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": -45,
+          "max_deg": 90,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 756,
+              "to": 765,
+              "deg": -45
+            },
+            {
+              "from": 730,
+              "to": 739,
+              "deg": 90
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -70,
+          "max_deg": 70,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 812,
+              "to": 821,
+              "deg": -70
+            },
+            {
+              "from": 786,
+              "to": 795,
+              "deg": 70
+            }
+          ]
+        }
+      ]
+    },
+    "Left Elbow": {
+      "canonical": "LeftForeArm",
+      "rest_head": [
+        1.44181,
+        0.01594,
+        3.96713
+      ],
+      "rest_tail": [
+        2.21394,
+        0.01391,
+        3.96885
+      ],
+      "rest_dir": [
+        0.99999,
+        -0.00263,
+        0.00222
+      ],
+      "length": 0.77214,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": -1,
+          "min_deg": 0,
+          "max_deg": 145,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 846,
+              "to": 855,
+              "deg": 145
+            }
+          ]
+        }
+      ]
+    },
+    "Right Elbow": {
+      "canonical": "RightForeArm",
+      "rest_head": [
+        -1.44181,
+        0.01594,
+        3.96711
+      ],
+      "rest_tail": [
+        -2.21394,
+        0.01391,
+        3.96882
+      ],
+      "rest_dir": [
+        -0.99999,
+        -0.00263,
+        0.00222
+      ],
+      "length": 0.77214,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": 0,
+          "max_deg": 145,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 846,
+              "to": 855,
+              "deg": 145
+            }
+          ]
+        }
+      ]
+    },
+    "Left Hand": {
+      "canonical": "LeftHand",
+      "rest_head": [
+        2.21393,
+        0.0139,
+        3.96884
+      ],
+      "rest_tail": [
+        2.54519,
+        0.01317,
+        3.96997
+      ],
+      "rest_dir": [
+        0.99999,
+        -0.00221,
+        0.0034
+      ],
+      "length": 0.33126,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "frontal",
+          "local_axis": "X",
+          "sign": -1,
+          "min_deg": -70,
+          "max_deg": 70,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 906,
+              "to": 915,
+              "deg": -70
+            },
+            {
+              "from": 880,
+              "to": 889,
+              "deg": 70
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 30,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 962,
+              "to": 971,
+              "deg": -20
+            },
+            {
+              "from": 936,
+              "to": 945,
+              "deg": 30
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -90,
+          "max_deg": 90,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 1018,
+              "to": 1027,
+              "deg": -90
+            },
+            {
+              "from": 992,
+              "to": 1001,
+              "deg": 90
+            }
+          ]
+        }
+      ]
+    },
+    "Right Hand": {
+      "canonical": "RightHand",
+      "rest_head": [
+        -2.21394,
+        0.01391,
+        3.96884
+      ],
+      "rest_tail": [
+        -2.5452,
+        0.01318,
+        3.96996
+      ],
+      "rest_dir": [
+        -0.99999,
+        -0.00221,
+        0.0034
+      ],
+      "length": 0.33126,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "frontal",
+          "local_axis": "X",
+          "sign": -1,
+          "min_deg": -70,
+          "max_deg": 70,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 906,
+              "to": 915,
+              "deg": -70
+            },
+            {
+              "from": 880,
+              "to": 889,
+              "deg": 70
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 30,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 962,
+              "to": 971,
+              "deg": -20
+            },
+            {
+              "from": 936,
+              "to": 945,
+              "deg": 30
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -90,
+          "max_deg": 90,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 1018,
+              "to": 1027,
+              "deg": -90
+            },
+            {
+              "from": 992,
+              "to": 1001,
+              "deg": 90
+            }
+          ]
+        }
+      ]
+    },
+    "Left leg": {
+      "canonical": "LeftUpLeg",
+      "rest_head": [
+        0.29267,
+        0.02247,
+        2.57807
+      ],
+      "rest_tail": [
+        0.29267,
+        0.02247,
+        3.62222
+      ],
+      "rest_dir": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "length": 1.04415,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": -1,
+          "min_deg": 0,
+          "max_deg": 120,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 1052,
+              "to": 1061,
+              "deg": 120
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": 0,
+          "max_deg": 45,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 1082,
+              "to": 1091,
+              "deg": 45
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -40,
+          "max_deg": 40,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 1138,
+              "to": 1147,
+              "deg": -40
+            },
+            {
+              "from": 1112,
+              "to": 1121,
+              "deg": 40
+            }
+          ]
+        }
+      ]
+    },
+    "Right leg": {
+      "canonical": "RightUpLeg",
+      "rest_head": [
+        -0.29267,
+        0.02249,
+        2.57807
+      ],
+      "rest_tail": [
+        -0.29267,
+        0.02249,
+        3.62222
+      ],
+      "rest_dir": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "length": 1.04415,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": -1,
+          "min_deg": 0,
+          "max_deg": 120,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 1052,
+              "to": 1061,
+              "deg": 120
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "frontal",
+          "local_axis": "Z",
+          "sign": -1,
+          "min_deg": 0,
+          "max_deg": 45,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 1082,
+              "to": 1091,
+              "deg": 45
+            }
+          ]
+        },
+        {
+          "role": "twist",
+          "plane": "axial",
+          "local_axis": "Y",
+          "sign": 1,
+          "min_deg": -40,
+          "max_deg": 40,
+          "unity_hint": "angularX (скрутка вдоль оси шарнира)",
+          "hold_windows": [
+            {
+              "from": 1138,
+              "to": 1147,
+              "deg": -40
+            },
+            {
+              "from": 1112,
+              "to": 1121,
+              "deg": 40
+            }
+          ]
+        }
+      ]
+    },
+    "Left Knee": {
+      "canonical": "LeftLeg",
+      "rest_head": [
+        0.32222,
+        0.02284,
+        1.53434
+      ],
+      "rest_tail": [
+        0.32217,
+        0.03776,
+        0.31182
+      ],
+      "rest_dir": [
+        -4e-05,
+        0.0122,
+        -0.99993
+      ],
+      "length": 1.22261,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": 0,
+          "max_deg": 135,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 1172,
+              "to": 1181,
+              "deg": 135
+            }
+          ]
+        }
+      ]
+    },
+    "Right Knee": {
+      "canonical": "RightLeg",
+      "rest_head": [
+        -0.32222,
+        0.02286,
+        1.53434
+      ],
+      "rest_tail": [
+        -0.32217,
+        0.03791,
+        0.31182
+      ],
+      "rest_dir": [
+        4e-05,
+        0.01231,
+        -0.99992
+      ],
+      "length": 1.22261,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": 1,
+          "min_deg": 0,
+          "max_deg": 135,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 1172,
+              "to": 1181,
+              "deg": 135
+            }
+          ]
+        }
+      ]
+    },
+    "Left Foot": {
+      "canonical": "LeftFoot",
+      "rest_head": [
+        0.32217,
+        0.03776,
+        0.31182
+      ],
+      "rest_tail": [
+        0.32211,
+        -0.20052,
+        0.16182
+      ],
+      "rest_dir": [
+        -0.00021,
+        -0.84629,
+        -0.53272
+      ],
+      "length": 0.28156,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": -1,
+          "min_deg": -50,
+          "max_deg": 20,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 1232,
+              "to": 1241,
+              "deg": -50
+            },
+            {
+              "from": 1206,
+              "to": 1215,
+              "deg": 20
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 20,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 1288,
+              "to": 1297,
+              "deg": -20
+            },
+            {
+              "from": 1262,
+              "to": 1271,
+              "deg": 20
+            }
+          ]
+        }
+      ]
+    },
+    "Right Foot": {
+      "canonical": "RightFoot",
+      "rest_head": [
+        -0.32218,
+        0.03778,
+        0.31182
+      ],
+      "rest_tail": [
+        -0.32213,
+        -0.19972,
+        0.16146
+      ],
+      "rest_dir": [
+        0.0002,
+        -0.84492,
+        -0.53489
+      ],
+      "length": 0.28109,
+      "dof": [
+        {
+          "role": "bend",
+          "plane": "sagittal",
+          "local_axis": "X",
+          "sign": -1,
+          "min_deg": -50,
+          "max_deg": 20,
+          "unity_hint": "один из swing (angularY/angularZ)",
+          "hold_windows": [
+            {
+              "from": 1232,
+              "to": 1241,
+              "deg": -50
+            },
+            {
+              "from": 1206,
+              "to": 1215,
+              "deg": 20
+            }
+          ]
+        },
+        {
+          "role": "spread",
+          "plane": "transverse",
+          "local_axis": "Z",
+          "sign": 1,
+          "min_deg": -20,
+          "max_deg": 20,
+          "unity_hint": "другой swing (angularZ/angularY)",
+          "hold_windows": [
+            {
+              "from": 1288,
+              "to": 1297,
+              "deg": -20
+            },
+            {
+              "from": 1262,
+              "to": 1271,
+              "deg": 20
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

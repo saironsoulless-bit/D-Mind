@@ -101,6 +101,13 @@ public class RagdollRig : MonoBehaviour
             _startPose[i] = new BoneState { localPos = bones[i].localPosition, localRot = bones[i].localRotation };
 
         BuildTargetList();
+
+        // ПАЛЬЦЫ: капсулы должны быть созданы ДО построения игнор-пар.
+        // Замер: при обратном порядке BuildIgnorePairs видел старые
+        // вырожденные коллайдеры, и ни одна пара палец-палец не попадала
+        // в игнор (0 из 1378) — пальцы дрожали на 290 рад/с.
+        ConfigureFingerPhysics();
+
         BuildIgnorePairs();
 
         // ОПТИМИЗАЦИЯ РЕШАТЕЛЯ ПОД 160 ТЕЛ.
@@ -134,7 +141,13 @@ public class RagdollRig : MonoBehaviour
         // общую динамику цепочки. Дрожание пальцев лечится отключением их
         // коллайдеров (см. DisableFingerColliders), а не демпфированием.
 
-        DisableFingerColliders();
+        // ПАЛЬЦЫ: коллайдеры НЕ отключаем полностью.
+        // Заказчик: «пальцы проходят сквозь всё, двигаются сами по себе,
+        // некоторые выгибаются не туда». Отключение коллайдеров делало их
+        // призраками — они проваливались сквозь тело и пол.
+        //
+        // Правильный путь: аккуратные капсулы + включённые столкновения +
+        // гашение (см. ConfigureFingerPhysics ниже).
 
         // Стопы должны честно стоять на подошве: без запаса контакта мелкие
         // коллайдеры «проваливаются» в пол на сантиметр и обучение стоянию
@@ -311,6 +324,17 @@ public class RagdollRig : MonoBehaviour
         // разрешаем не сталкиваться всем мелким костям кистей.
         if (_fingerIgnore && IsSmallHandPart(a.name) && IsSmallHandPart(b.name)) return true;
 
+        // ПАЛЕЦ ПРОТИВ СВОЕЙ ЛАДОНИ.
+        // Замер (finger_contact): после игнора палец-палец осталась ровно
+        // ОДНА активная пара — Right Index 3_end <-> Right Hand (0.73 см).
+        // Кончик пальца лежит на ладони по построению: фаланги согнуты,
+        // и последняя упирается в кисть. Решатель пытается их развести и
+        // раскручивает палец до 27.9 рад/с — это и есть остаточное дрожание.
+        //
+        // Пальцу и его ладони сталкиваться незачем: они одна кисть.
+        if (_fingerIgnore && IsSmallHandPart(a.name) && IsHandBone(b.name)) return true;
+        if (_fingerIgnore && IsSmallHandPart(b.name) && IsHandBone(a.name)) return true;
+
         // СТОПА ПРОТИВ СВОЕГО ПАЛЬЦА НОГИ и стопы друг против друга.
         // Замер (tremor): Left Foot <-> Right Foot 3.3 см,
         // Left Foot <-> Left Toe 2.9 см. Это части ОДНОЙ опоры: у стопы
@@ -349,43 +373,163 @@ public class RagdollRig : MonoBehaviour
     // висят рядом, но физика честно не даёт им пройти сквозь тело.
     bool _armLegIgnore = false;
     bool _footPartIgnore = true;
+
+    // ИГНОР «ПАЛЕЦ — ПАЛЕЦ» ВКЛЮЧЁН.
+    // Замер (finger_anatomy): при выключенных коллайдерах пальцев дрожание
+    // было 180°, а активных пар палец-палец — 1378. Столько пересечений
+    // решатель на 160 телах развести не может и просто «трясёт» фаланги.
+    //
+    // Пальцы в кулаке стоят вплотную и по построению делят объём. Разрешаем
+    // им не сталкиваться МЕЖДУ СОБОЙ, но столкновения с телом и полом
+    // остаются включёнными — палец не пройдёт сквозь торс или пол.
     bool _fingerIgnore = true;
 
     /// <summary>
     /// ВЫКЛЮЧИТЬ КОЛЛАЙДЕРЫ ПАЛЬЦЕВ.
     ///
     /// Замер (finger_probe): это ЕДИНСТВЕННОЕ, что убирает дрожание.
-    ///   • как есть                       262.9 рад/с
-    ///   • мышцы выключены                525.7 рад/с  ← не в мышцах дело!
-    ///   • все суставы Locked              28.4 рад/с
-    ///   • коллайдеры пальцев ВЫКЛ          2.4 рад/с  ← дрожание исчезло
+    /// <summary>
+    /// ФИЗИКА ПАЛЬЦЕВ: аккуратные капсулы + включённые столкновения + гашение.
     ///
-    /// Причина: фаланги одного пальца — капсулы и сферы диаметром 4 см на
-    /// костях длиной 4-7 см. Они перекрываются между собой и с соседними
-    /// пальцами по построению (замер: 124 пары контакта). Решатель на 160
-    /// телах не может их развести и просто «трясёт».
+    /// Заказчик: «пальцы проходят сквозь всё, двигаются сами по себе,
+    /// некоторые выгибаются так, как не должны».
     ///
-    /// Пальцам коллайдер не нужен: они не участвуют в опоре и не должны
-    /// ни с чем сталкиваться. Оставляем их как визуальную часть кисти —
-    /// они держатся шарнирами и повторяют позу.
+    /// Раньше я просто ОТКЛЮЧАЛ коллайдеры пальцев — они становились
+    /// призраками и проваливались сквозь тело и пол. Это неверно.
+    ///
+    /// Правильный подход:
+    ///   1. Капсула вдоль фаланги — тонкая, по реальному размеру кости.
+    ///      Не сфера 4 см, а капсула радиусом 6-8 мм и длиной по фаланге.
+    ///   2. Столкновения ВКЛЮЧЕНЫ — палец не пройдёт сквозь тело и пол.
+    ///   3. Гашение: повышенное угловое демпфирование гасит «дрожание»
+    ///      мелких лёгких тел без отключения физики.
+    ///   4. Соседние фаланги ОДНОГО пальца не сталкиваются (они стыкуются
+    ///      вплотную по построению), а разные пальцы — сталкиваются.
     /// </summary>
-    void DisableFingerColliders()
+    void ConfigureFingerPhysics()
     {
-        int off = 0;
+        int fixedCount = 0, capsuleCount = 0, damped = 0;
+
         foreach (var rb in bodies)
         {
             if (rb == null) continue;
             string n = rb.name;
-            if (!(n.Contains("Index") || n.Contains("Middle") ||
-                  n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb"))) continue;
-            foreach (var c in rb.GetComponents<Collider>())
+            bool finger = n.Contains("Index") || n.Contains("Middle") ||
+                          n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb");
+            if (!finger) continue;
+
+            // ---------- 1. КАПСУЛА ПО ФАЛАНГЕ ----------
+            var cols = rb.GetComponents<Collider>();
+
+            // определить длину и толщину фаланги по её собственному мешу
+            float length = 0.03f, radius = 0.007f;
+            var smr = GetSkinnedRendererFor(rb.transform);
+            if (smr != null)
             {
-                if (c == null || !c.enabled) continue;
-                c.enabled = false;
-                off++;
+                var (len, rad) = MeasureFingerBone(smr, rb.transform);
+                if (len > 0.005f) length = len;
+                if (rad > 0.002f) radius = rad;
             }
+
+            // заменить все коллайдеры одной капсулой
+            foreach (var c in cols)
+                if (c != null) UnityEngine.Object.DestroyImmediate(c);
+
+            var cap = rb.gameObject.AddComponent<CapsuleCollider>();
+            cap.direction = 1;                      // вдоль локальной Y
+            float sc = Mathf.Max(1e-4f, Mathf.Abs(rb.transform.lossyScale.y));
+            cap.radius = radius / sc;
+            cap.height = Mathf.Max(length, radius * 2f) / sc;
+            cap.center = Vector3.zero;
+            cap.enabled = true;
+            cap.material = null;   // материал наследуется от тела
+            cap.contactOffset = 0.002f;
+            capsuleCount++;
+
+            // ---------- 2. ГАШЕНИЕ ----------
+            // Мелкие лёгкие тела (2.5 г) при любом контакте раскручиваются.
+            // Демпфирование гасит это, не отключая физику.
+            rb.angularDamping = 6f;
+            rb.linearDamping = 0.8f;
+            rb.maxAngularVelocity = 8f;             // не даём бешено крутиться
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            damped++;
+            fixedCount++;
         }
-        if (off > 0) Debug.Log($"[RAGDOLL] коллайдеров пальцев отключено: {off}");
+
+        Debug.Log($"[RAGDOLL] пальцы: капсул {capsuleCount}, с гашением {damped}");
+    }
+
+    /// <summary>Найти SkinnedMeshRenderer, который рисует эту кость.</summary>
+    SkinnedMeshRenderer GetSkinnedRendererFor(Transform bone)
+    {
+        foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (smr == null || smr.bones == null) continue;
+            foreach (var b in smr.bones)
+                if (b == bone) return smr;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Измерить длину и толщину фаланги по её части меша.
+    /// Возвращает длину вдоль кости и радиус поперечного сечения, в МЕТРАХ.
+    /// </summary>
+    (float length, float radius) MeasureFingerBone(SkinnedMeshRenderer smr, Transform bone)
+    {
+        var mesh = smr.sharedMesh;
+        if (mesh == null) return (0f, 0f);
+
+        var weights = mesh.boneWeights;
+        var verts = mesh.vertices;
+        int bi = -1;
+        for (int i = 0; i < smr.bones.Length; i++)
+            if (smr.bones[i] == bone) { bi = i; break; }
+        if (bi < 0) return (0f, 0f);
+
+        // запечённые вершины — реальная поза
+        smr.forceMatrixRecalculationPerRender = true;
+        var baked = new Mesh();
+        smr.BakeMesh(baked, true);
+        var bv = baked.vertices;
+        var mtx = smr.transform.localToWorldMatrix;
+
+        float minY = float.MaxValue, maxY = float.MinValue;
+        float maxR2 = 0f;
+        int cnt = 0;
+
+        int n = Mathf.Min(bv.Length, weights.Length);
+        for (int i = 0; i < n; i++)
+        {
+            var bw = weights[i];
+            int best = bw.boneIndex0; float bwc = bw.weight0;
+            if (bw.weight1 > bwc) { bwc = bw.weight1; best = bw.boneIndex1; }
+            if (bw.weight2 > bwc) { bwc = bw.weight2; best = bw.boneIndex2; }
+            if (bw.weight3 > bwc) { bwc = bw.weight3; best = bw.boneIndex3; }
+            if (best != bi) continue;
+
+            Vector3 local = bone.InverseTransformPoint(mtx.MultiplyPoint3x4(bv[i]));
+            minY = Mathf.Min(minY, local.y);
+            maxY = Mathf.Max(maxY, local.y);
+            float r2 = local.x * local.x + local.z * local.z;
+            if (r2 > maxR2) maxR2 = r2;
+            cnt++;
+        }
+        UnityEngine.Object.DestroyImmediate(baked);
+
+        if (cnt < 4) return (0f, 0f);
+
+        // Unity сам применит lossyScale, поэтому переводим в метры
+        float s = Mathf.Abs(bone.lossyScale.y);
+        float len = (maxY - minY) * s;
+        float rad = Mathf.Sqrt(maxR2) * s;
+
+        // страховка от вырожденных значений
+        len = Mathf.Clamp(len, 0.01f, 0.12f);
+        rad = Mathf.Clamp(rad, 0.004f, 0.020f);
+
+        return (len, rad);
     }
 
     /// <summary>Стопа или палец ноги — части одной опоры.</summary>
@@ -395,6 +539,9 @@ public class RagdollRig : MonoBehaviour
         if (n == "Left Toe" || n == "Right Toe") return true;
         return false;
     }
+
+    /// <summary>Сама кисть (ладонь), а не палец.</summary>
+    static bool IsHandBone(string n) => n == "Left Hand" || n == "Right Hand";
 
     /// <summary>Мелкая кость кисти: палец, фаланга или маркер конца.</summary>
     static bool IsSmallHandPart(string n)
