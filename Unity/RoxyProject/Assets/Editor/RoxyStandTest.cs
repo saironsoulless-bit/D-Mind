@@ -168,7 +168,8 @@ public static class RoxyStandTest
         if (camGo == null) { camGo = new GameObject("Main Camera"); camGo.tag = "MainCamera"; }
         var cam = camGo.GetComponent<Camera>();
         if (cam == null) cam = camGo.AddComponent<Camera>();
-        cam.transform.position = new Vector3(0f, 1.05f, -2.3f);
+        // камера ПЕРЕД куклой: она смотрит в -Z, значит стоим на +Z
+        cam.transform.position = new Vector3(0f, 1.05f, 2.3f);
         cam.transform.LookAt(new Vector3(0f, 0.95f, 0f));
         cam.fieldOfView = 48f;
         cam.clearFlags = CameraClearFlags.SolidColor;
