@@ -221,12 +221,23 @@ public static class RoxyStage15
     /// кости, они физически находятся ВНУТРИ родительского объёма, поэтому любой
     /// их коллайдер вечно пересекается с телом и только дрожит.
     /// </summary>
+    /// <summary>
+    /// Декор и кости-маркеры, которым коллайдер не нужен.
+    ///
+    /// Маркеры пальцев ног (Left Toe_end, L_Toe_jnt_end_*) висят НИЖЕ плиты
+    /// подошвы, и их сфера проваливается сквозь пол на 10-12 см — именно это
+    /// видно в плеере как «стопа под полом». Нагрузку они не несут,
+    /// поэтому коллайдер им не нужен.
+    /// </summary>
     static bool IsDecoration(string n)
     {
         if (n.Contains("ShoulderPad")) return true;
         if (n.Contains("Jiggle")) return true;
         // серьги — висящее украшение, объёма для столкновений не имеют
         if (n.Contains("Ear Ring") || n.Contains("Earing")) return true;
+        // маркеры пальцев ног — ниже подошвы, нагрузки не несут
+        if (n.Contains("Toe_end")) return true;
+        if (n.Contains("_Toe_jnt_end")) return true;
         return false;
     }
 
@@ -697,7 +708,12 @@ public static class RoxyStage15
         foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
         var plate = foot.gameObject.AddComponent<BoxCollider>();
-        plate.size = new Vector3(wWidth / s, plateThick / s, plateLen / s);
+        // ВАЖНО: размеры УЖЕ в мировых метрах, и BoxCollider.size в Unity
+        // задаётся в ЛОКАЛЬНЫХ единицах объекта — Unity сам умножает их на
+        // lossyScale. Поэтому делить на s НЕ надо: двойное деление сжимало
+        // плиту в 29 раз (0.007 м вместо 0.2 м), она проваливалась под пол
+        // вместе со стопой — это и видел заказчик в плеере.
+        plate.size = new Vector3(wWidth, plateThick, plateLen);
         Vector3 centerWorld = new Vector3(
             (wmin.x + wmax.x) * 0.5f,
             soleY + plateThick * 0.5f,
