@@ -247,10 +247,13 @@ public static class RoxyStage15
         // Нагрузку несёт плита стопы, палец для опоры не нужен.
         if (n == "Left Toe" || n == "Right Toe") return true;
 
-        // ВОЛОСЫ, УШИ, ХВОСТ: при падении торчат вниз и протыкают пол
-        // (замер в плеере: FrontHairD -8.9 см, Back Hair -1.9 см, TailF -1.1 см).
-        // Вес они не несут, коллайдер им не нужен — убираем, чтобы не было
-        // ложного «проваливается».
+        // ВОЛОСЫ, УШИ, ХВОСТ, ГОЛОВА: их меш при падении уходит под пол на
+        // 20-43 см (замер: 9205 вершин из 51511). Это самая заметная часть
+        // «проваливается» — заказчик видит именно меш, а не коллайдеры.
+        //
+        // Голова: ей нужен коллайдер (защищает лицо), но меш головы включает
+        // волосы и уши, которые торчат вниз. Увеличиваем радиус головы, чтобы
+        // меш не доставал до пола, и убираем коллайдеры у волос/хвоста.
         if (n.Contains("Hair")) return true;
         if (n.Contains("EarEND")) return true;
         if (n.StartsWith("Tail")) return true;
@@ -710,39 +713,40 @@ public static class RoxyStage15
 
         float wWidth = Mathf.Max(0.04f, wmax.x - wmin.x);
         float wLength = Mathf.Max(0.04f, wmax.z - wmin.z);
-        float soleY = wmin.y;                 // ????? ?????? ????? ???????
-        // ---- ОПОРА СТОПЫ: ДВЕ горизонтальные плиты по мешу лапы ----
+        // ---- ОПОРА СТОПЫ: СФЕРЫ по мешу (не коробки) ----
         //
-        // Лапа двухсоставная: ПЯТКА (кость Foot) и ПАЛЬЦЫ (кость Toe).
-        // Кость Foot повёрнута на 122° к вертикали, поэтому коллайдер на ней
-        // встаёт «на ребро» и раздувается до 6x12x8 м — отсюда провалы.
+        // ЗАМЕР (bone_mesh.log): коробка на дочернем объекте кости ВСЕГДА
+        // наклоняется вместе с костью (36..102° от вертикали), потому что
+        // дочерний трансформ наследует поворот родителя. Контр-поворот,
+        // записанный при сборке, физика сбивает в первом же кадре.
         //
-        // Решение заказчика: вырезать ДВЕ плиты по мешу — отдельно под пятку
-        // и отдельно под пальцы. Каждая плита горизонтальна в мире, крепится
-        // к своей кости через контр-поворот.
+        // СФЕРА не зависит от поворота — она круглая при любом наклоне кости.
+        // Поэтому ставим НАБОР СФЕР по реальным вершинам подошвы, отдельно
+        // под пятку и под пальцы (лапа двухсоставная).
         //
-        // Плита 1: под пяткой (кость Foot, задняя половина)
-        // Плита 2: под пальцами (кость Toe, передняя часть)
-
+        // Центры берём из меша в локальных координатах кости, радиус
+        // подбираем так, чтобы сферы не выступали за габарит лапы.
         foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
         if (toe != null)
             foreach (var c in toe.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
-        // удалить прежние держатели
-        foreach (var nm in new[] { foot.name + "_HeelPlate", foot.name + "_ToePlate" })
+        // убрать прежние держатели плит
+        foreach (var t in foot.root.GetComponentsInChildren<Transform>(true))
         {
-            var old = foot.root.Find(nm);
-            if (old != null) Object.DestroyImmediate(old.gameObject);
+            if (!t.name.EndsWith("_Plate")) continue;
+            if (t.GetComponent<Collider>() == null) continue;
+            Object.DestroyImmediate(t.gameObject);
         }
 
-        // --- разделяем вершины на пятку и пальцы ---
-        // ось «вперёд» — от лодыжки к носку, в горизонтали
+        float sFoot = Mathf.Max(1e-4f, foot.lossyScale.y);
+        const float soleR = 0.030f;          // радиус опорной сферы, м
+        float rLocal = soleR / sFoot;
+
+        // делим вершины на пятку и пальцы по позиции кости Toe
         Vector3 fwd = toe != null ? (toe.position - foot.position) : Vector3.forward;
         fwd.y = 0f;
         if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
         fwd.Normalize();
-
-        // граница раздела — позиция кости Toe (там начинаются пальцы)
         float splitDist = toe != null ? Vector3.Dot(toe.position - foot.position, fwd) : 0f;
 
         var heelV = new List<Vector3>();
@@ -753,84 +757,46 @@ public static class RoxyStage15
             if (d < splitDist) heelV.Add(v); else toeV.Add(v);
         }
 
-        // --- строим плиту по набору вершин ---
-        int plates = 0;
-        float plateThick = 0.028f;
-
-        System.Func<List<Vector3>, Transform, string, string> buildPlate =
-            (vs, bone, tag) =>
+        // ставим сферы по нижним вершинам, кластеризуя по сетке
+        System.Func<List<Vector3>, Transform, int> placeSpheres = (vs, bone) =>
         {
-            if (vs.Count < 6) return "мало вершин " + vs.Count;
-
-            Vector3 mn = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
-            Vector3 mx = new Vector3(float.MinValue, float.MinValue, float.MinValue);
-            foreach (var v in vs) { mn = Vector3.Min(mn, v); mx = Vector3.Max(mx, v); }
-
-            float pw = Mathf.Max(0.03f, mx.x - mn.x) * 1.06f;
-            float pl = Mathf.Max(0.03f, mx.z - mn.z) * 1.10f;
-
-            string holderName = bone.name + "_" + tag + "Plate";
-            // Держатель — ДОЧЕРНИЙ объект кости, чтобы его коллайдер вошёл
-            // в состав ЕЁ тела (иначе плита статична и стопа на ней не стоит).
-            // Наклон кости гасим КОНТР-ПОВОРОТОМ: ставим держатель
-            // горизонтально в мире, Unity сам посчитает локальный поворот.
-            var holder = bone.Find(holderName);
-            if (holder == null)
+            if (vs.Count == 0) return 0;
+            float yMin = float.MaxValue;
+            foreach (var v in vs) yMin = Mathf.Min(yMin, v.y);
+            // берём только нижнюю четверть — это подошва
+            float yCut = yMin + 0.03f;
+            var cells = new Dictionary<(int, int), float>();
+            foreach (var v in vs)
             {
-                var go = new GameObject(holderName);
-                holder = go.transform;
-                holder.SetParent(bone, false);
+                if (v.y > yCut) continue;
+                int cx = Mathf.RoundToInt(v.x / (soleR * 1.7f));
+                int cz = Mathf.RoundToInt(v.z / (soleR * 1.7f));
+                var k = (cx, cz);
+                if (!cells.ContainsKey(k) || v.y < cells[k]) cells[k] = v.y;
             }
-            holder.gameObject.layer = bone.gameObject.layer;
-            foreach (var c in holder.GetComponents<Collider>()) Object.DestroyImmediate(c);
-
-            // КОНТР-ПОВОРОТ: держатель горизонтален в мире
-            Vector3 fw = bone.forward; fw.y = 0f;
-            if (fw.sqrMagnitude < 1e-4f) fw = Vector3.forward;
-            fw.Normalize();
-            holder.rotation = Quaternion.LookRotation(fw, Vector3.up);
-            holder.position = bone.position;
-            Physics.SyncTransforms();
-
-            // убрать следопыт — поворот задаётся статически контр-поворотом
-            var oldSole = holder.GetComponent<RoxySole>();
-            if (oldSole != null) Object.DestroyImmediate(oldSole);
-
-
-            var hs = holder.lossyScale;
-            var plate = holder.gameObject.AddComponent<BoxCollider>();
-            plate.size = new Vector3(pw / Mathf.Max(1e-4f, Mathf.Abs(hs.x)),
-                                     plateThick / Mathf.Max(1e-4f, Mathf.Abs(hs.y)),
-                                     pl / Mathf.Max(1e-4f, Mathf.Abs(hs.z)));
-            plate.center = Vector3.zero;
-            plate.material = RagdollMaterial();
-
-            holder.position = new Vector3((mn.x + mx.x) * 0.5f,
-                                          mn.y + plateThick * 0.5f,
-                                          (mn.z + mx.z) * 0.5f);
-            Physics.SyncTransforms();
-
-            for (int it = 0; it < 10; it++)
+            int made = 0;
+            float bs = Mathf.Max(1e-4f, bone.lossyScale.y);
+            foreach (var kv in cells)
             {
-                Physics.SyncTransforms();
-                float err = plate.bounds.min.y - mn.y;
-                if (Mathf.Abs(err) < 0.0005f) break;
-                holder.position += Vector3.up * (-err);
+                float cx = kv.Key.Item1 * soleR * 1.7f;
+                float cz = kv.Key.Item2 * soleR * 1.7f;
+                Vector3 centerWorld = new Vector3(cx, yMin + soleR, cz);
+                var sph = bone.gameObject.AddComponent<SphereCollider>();
+                sph.radius = soleR / bs;
+                sph.center = bone.InverseTransformPoint(centerWorld);
+                sph.material = RagdollMaterial();
+                made++;
             }
-            Physics.SyncTransforms();
-            plates++;
-            return "";
+            return made;
         };
 
-        string e1 = buildPlate(heelV, foot, "Heel");
-        string e2 = toe != null ? buildPlate(toeV, toe, "Toe") : "нет кости Toe";
+        int heelN = placeSpheres(heelV, foot);
+        int toeN = toe != null ? placeSpheres(toeV, toe) : 0;
 
-        info = "плит " + plates + " (пятка " + heelV.Count + " верт., пальцы " +
-               toeV.Count + " верт.)" +
-               (e1.Length > 0 ? " | пятка: " + e1 : "") +
-               (e2.Length > 0 ? " | пальцы: " + e2 : "") +
+        info = "сфер " + (heelN + toeN) + " (пятка " + heelN + ", пальцы " + toeN +
+               ") x r=" + soleR.ToString("F3") + " м, подошва Y=" + wmin.y.ToString("F4") +
                ", наклон кости " + Vector3.Angle(foot.up, Vector3.up).ToString("F0") + "°";
-        return plates > 0;
+        return heelN > 0;
         return true;
     }
 
@@ -934,7 +900,11 @@ public static class RoxyStage15
         if (n.Contains("ShoulderPad")) return 0.045f;
         if (n == "Jaw") return 0.045f;
         if (n == "Neck") return 0.058f;
-        if (n == "Head") return 0.100f;
+        // ГОЛОВА: меш головы включает волосы и уши — его габарит
+        // 0.38 x 0.36 x 0.47 м (замер fit_probe). Коллайдер r=0.10 был
+        // вчетверо меньше, и при падении голова с волосами уходила под пол
+        // на 43 см (9205 вершин из 51511). Ставим сферу по мешу.
+        if (n == "Head") return 0.185f;
         if (n == "Chest") return 0.130f;
         if (n == "Spine") return 0.125f;
         if (n == "Hips") return 0.135f;

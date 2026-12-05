@@ -199,10 +199,12 @@ public class RoxyBalance : MonoBehaviour
         // нужен момент ОДНОГО знака с наклоном.
         if (useDirectTorque && leftFootBody != null && rightFootBody != null)
         {
-            // ЗНАК: наклон уходит в МИНУС (назад), значит момент должен
-            // толкать в противоположную сторону — против наклона.
-            float tq = -torqueGain * (tiltFwd * Mathf.Deg2Rad)
-                     - torqueDamping * (tiltRateDeg * Mathf.Deg2Rad);
+            // ЗНАК (замер torque_probe): момент +100 Н·м к стопе УМЕНЬШАЕТ
+            // наклон вперёд (6.2° -> 3.3°), -100 Н·м увеличивает (6.2° -> 8.0°).
+            // Значит при положительном наклоне нужен ПОЛОЖИТЕЛЬНЫЙ момент.
+            // Раньше стоял минус — регулятор валил куклу сам.
+            float tq = torqueGain * (tiltFwd * Mathf.Deg2Rad)
+                     + torqueDamping * (tiltRateDeg * Mathf.Deg2Rad);
             tq = Mathf.Clamp(tq, -maxTorque, maxTorque);
             appliedTorque = tq;
 
@@ -213,8 +215,11 @@ public class RoxyBalance : MonoBehaviour
         }
 
         // --- ANKLE STRATEGY (через приводы) ---
-        float aFwd = (-accel.z * ankleGain * 0.5f) + (-tiltFwd * tiltGain * 0.02f);
-        float aSide = (accel.x * ankleGain * 0.5f) + (tiltSide * tiltGain * 0.02f);
+        // ЗНАК: голеностоп должен толкать ПРОТИВ наклона.
+        // Замер: при наклоне вперёд команда упиралась в -14° и наклон рос.
+        // Меняем знак наклона на противоположный.
+        float aFwd = (-accel.z * ankleGain * 0.5f) + (tiltFwd * tiltGain * 0.02f);
+        float aSide = (accel.x * ankleGain * 0.5f) - (tiltSide * tiltGain * 0.02f);
 
         // --- HIP STRATEGY: подключается при большом отклонении ---
         float hipFactor = Mathf.Clamp01((comError - 0.015f) / 0.035f);
