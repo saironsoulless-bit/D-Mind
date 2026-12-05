@@ -1,38 +1,36 @@
 using UnityEngine;
 
 /// <summary>
-/// ПОДОШВА СТОПЫ — горизонтальная плита, которая следует за костью стопы.
+/// ПЛИТА ПОДОШВЫ — горизонтальная опора под частью лапы.
 ///
-/// Зачем отдельный объект: кость стопы повёрнута на 122° к вертикали
-/// (локальная Y смотрит вниз-вперёд к носку). Любой коллайдер на самой кости
-/// наследует этот поворот и встаёт «на ребро» — плита раздувалась до
-/// 6×12×8 метров и стопа проваливалась.
+/// Зачем отдельный объект верхнего уровня: кость стопы повёрнута на 122°
+/// к вертикали (локальная Y смотрит вниз-вперёд к носку). Любой коллайдер
+/// на самой кости наследует этот поворот, встаёт «на ребро» и раздувается
+/// до 6×12×8 метров — отсюда провалы лапы под пол.
 ///
-/// Здесь коллайдер живёт на отдельном объекте с ГОРИЗОНТАЛЬНОЙ ориентацией
-/// (только yaw от стопы) и позицией на уровне подошвы. Каждый кадр он
-/// копирует позицию и yaw кости, но не наклон.
+/// Здесь плита живёт на отдельном объекте, который каждый кадр копирует
+/// позицию кости и её yaw, но НЕ наклон. Плита всегда горизонтальна.
 /// </summary>
 [DisallowMultipleComponent]
 public class RoxySole : MonoBehaviour
 {
-    public Transform foot;          // кость стопы
-    public float soleOffsetY;       // высота подошвы относительно кости
-    public float lengthBack;        // насколько плита выступает назад под пятку
+    public Transform bone;        // кость, за которой следует плита
+    public float offsetY;         // высота плиты в мире (уровень подошвы)
+    public Vector3 localOffset;   // смещение относительно кости по XZ
 
     void LateUpdate() { Sync(); }
 
     public void Sync()
     {
-        if (foot == null) return;
+        if (bone == null) return;
 
-        // yaw от стопы, но без наклона
-        Vector3 fwd = foot.forward;
+        Vector3 fwd = bone.forward;
         fwd.y = 0f;
         if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
         fwd.Normalize();
 
-        Vector3 pos = foot.position;
-        pos.y = soleOffsetY;
+        Vector3 pos = bone.position + localOffset;
+        pos.y = offsetY;
 
         transform.SetPositionAndRotation(pos, Quaternion.LookRotation(fwd, Vector3.up));
     }

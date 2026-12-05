@@ -68,5 +68,17 @@ public class FloorProbe : MonoBehaviour
 
         Debug.Log($"[FLOOR] t={Time.time:F1} footL.minY={lf} footR.minY={rf} " +
                   $"bodiesBelow={belowCount} worst={_worst:F4} ({_worstName})");
+
+        // список костей под полом — чтобы видеть, ЧТО именно проваливается
+        var belowList = new System.Collections.Generic.List<string>();
+        foreach (var rb in _bodies)
+        {
+            if (rb == null) continue;
+            var c = rb.GetComponent<Collider>();
+            if (c == null || !c.enabled) continue;
+            if (c.bounds.min.y < -0.01f) belowList.Add($"{rb.name}:{c.bounds.min.y:F3}");
+        }
+        if (belowList.Count > 0)
+            Debug.Log("[FLOOR]   под полом: " + string.Join(", ", belowList));
     }
 }

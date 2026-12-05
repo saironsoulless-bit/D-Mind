@@ -243,10 +243,18 @@ public static class RoxyStage15
         // маркеры пальцев ног — ниже подошвы, нагрузки не несут
         if (n.Contains("Toe_end")) return true;
         if (n.Contains("_Toe_jnt_end")) return true;
-        // САМ ПАЛЕЦ ноги: его капсула висит ниже плиты подошвы и протыкает пол
-        // (замер в плеере: Right Toe на -6.8 см). Нагрузку несёт плита стопы,
-        // палец для опоры не нужен.
+        // САМ ПАЛЕЦ ноги: его капсула висит ниже плиты подошвы и протыкает пол.
+        // Нагрузку несёт плита стопы, палец для опоры не нужен.
         if (n == "Left Toe" || n == "Right Toe") return true;
+
+        // ВОЛОСЫ, УШИ, ХВОСТ: при падении торчат вниз и протыкают пол
+        // (замер в плеере: FrontHairD -8.9 см, Back Hair -1.9 см, TailF -1.1 см).
+        // Вес они не несут, коллайдер им не нужен — убираем, чтобы не было
+        // ложного «проваливается».
+        if (n.Contains("Hair")) return true;
+        if (n.Contains("EarEND")) return true;
+        if (n.StartsWith("Tail")) return true;
+        if (n.StartsWith("TipA") || n.StartsWith("TipB")) return true;
         return false;
     }
 
@@ -484,15 +492,13 @@ public static class RoxyStage15
             // убрать старые коллайдеры
             foreach (var c in go.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
-            // Наплечники и накладки — декор поверх тела, не отдельные объёмы.
-            // Если дать им коллайдер, они вечно бьются с плечом и головой.
+            // Декор (наплечники, волосы, хвост, уши, серьги, пальцы ног):
+            // коллайдер НЕ создаём вообще. Раньше давали микросферу 4 мм —
+            // она при падении оказывалась под полом и давала ложное
+            // «проваливается» (замер: FrontHairD -8.9 см, TailEND -20 см).
+            // Вес эти кости не несут, столкновения им не нужны.
             if (IsDecoration(kv.Key))
-            {
-                var tiny = go.AddComponent<SphereCollider>();
-                tiny.radius = 0.004f / scale;
-                tiny.material = RagdollMaterial();
                 continue;
-            }
 
             float rL = rW / scale;
             // минимум задаём В МИРОВЫХ единицах, иначе масштаб 29.27 раздувает его.
@@ -764,7 +770,11 @@ public static class RoxyStage15
             float pl = Mathf.Max(0.03f, mx.z - mn.z) * 1.10f;
 
             string holderName = bone.name + "_" + tag + "Plate";
-            var holder = bone.root.Find(holderName);
+            // Держатель — ДОЧЕРНИЙ объект кости, чтобы его коллайдер вошёл
+            // в состав ЕЁ тела (иначе плита статична и стопа на ней не стоит).
+            // Наклон кости гасим КОНТР-ПОВОРОТОМ: ставим держатель
+            // горизонтально в мире, Unity сам посчитает локальный поворот.
+            var holder = bone.Find(holderName);
             if (holder == null)
             {
                 var go = new GameObject(holderName);
@@ -774,13 +784,18 @@ public static class RoxyStage15
             holder.gameObject.layer = bone.gameObject.layer;
             foreach (var c in holder.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
-            // контр-поворот: держатель горизонтален в мире, yaw от кости
+            // КОНТР-ПОВОРОТ: держатель горизонтален в мире
             Vector3 fw = bone.forward; fw.y = 0f;
             if (fw.sqrMagnitude < 1e-4f) fw = Vector3.forward;
             fw.Normalize();
             holder.rotation = Quaternion.LookRotation(fw, Vector3.up);
             holder.position = bone.position;
             Physics.SyncTransforms();
+
+            // убрать следопыт — поворот задаётся статически контр-поворотом
+            var oldSole = holder.GetComponent<RoxySole>();
+            if (oldSole != null) Object.DestroyImmediate(oldSole);
+
 
             var hs = holder.lossyScale;
             var plate = holder.gameObject.AddComponent<BoxCollider>();
