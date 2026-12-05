@@ -30,9 +30,17 @@ public static class RoxyTrainer
     const string OutLog = "C:/SAIRON/Roxy/Docs/train.log";
 
     // ---------- параметры обучения ----------
-    const int POP = 40;            // особей в поколении
-    const int ELITE = 8;           // сколько выживает
-    const int GENERATIONS = 400;
+    //
+    // ПРОФИЛЬ (trainer_profile): 1.40 мс на шаг физики с сенсорами.
+    // Одна оценка = 600 шагов = 0.84 с.
+    //
+    // Полный прогон 400 × 40 = 16000 оценок = 3.7 часа. Чтобы обучение
+    // укладывалось в разумное время и можно было видеть прогресс, стартуем
+    // с 24 особей × 120 поколений = 2880 оценок ≈ 40 минут.
+    // Дальше можно дообучать, загружая сохранённый мозг.
+    const int POP = 24;            // особей в поколении
+    const int ELITE = 6;           // сколько выживает
+    const int GENERATIONS = 120;
     const int STEPS = 600;         // 10 секунд при 60 Гц
     const float DT = 1f / 60f;
     const int HIDDEN = 32;
@@ -71,20 +79,46 @@ public static class RoxyTrainer
         var bestWeights = best.GetWeights();
         int nW = bestWeights.Length;
 
+        // ЗАЛ СЛАВЫ: лучший мозг за всю историю обучения.
+        // Замер: без него лучший результат откатывался (0.915 -> 0.23),
+        // потому что удачная мутация терялась в следующем поколении.
+        var hallOfFame = (float[])bestWeights.Clone();
+        float hallOfFameFitness = float.NegativeInfinity;
+
+        // элита прошлого поколения — от неё строятся мутации
+        var _eliteWeights = new List<float[]>();
+
         // адаптивная сила мутации
         float sigma = 0.15f;
 
         for (int gen = 1; gen <= gens; gen++)
         {
             // --- построить популяцию ---
+            //
+            // ВАЖНО (причина отката): раньше КАЖДАЯ особь была мутацией
+            // ОДНОГО bestWeights. Популяция не диверсифицировалась, и когда
+            // удачная мутация терялась, лучший результат падал (0.915 -> 0.23).
+            //
+            // Теперь: элита сохраняется в отдельном «зале славы» навсегда,
+            // а популяция строится от СЛУЧАЙНЫХ родителей из элиты.
             var cands = new List<float[]>(POP);
-            cands.Add((float[])bestWeights.Clone());     // элита: текущий лучший
 
-            for (int i = 1; i < POP; i++)
+            // 1. лучший за всю историю — всегда в популяции
+            cands.Add((float[])hallOfFame.Clone());
+
+            // 2. текущая элита прошлого поколения
+            for (int i = 0; i < _eliteWeights.Count && cands.Count < POP; i++)
+                cands.Add((float[])_eliteWeights[i].Clone());
+
+            // 3. остальные — мутации случайных родителей из элиты
+            while (cands.Count < POP)
             {
-                var w = (float[])bestWeights.Clone();
-                // мутация: часть весов меняется
-                float s = sigma * (i < ELITE ? 0.5f : 1f);
+                var parent = _eliteWeights.Count > 0
+                    ? _eliteWeights[rng.Next(_eliteWeights.Count)]
+                    : hallOfFame;
+
+                var w = (float[])parent.Clone();
+                float s = sigma * (cands.Count < ELITE ? 0.4f : 1f);
                 for (int k = 0; k < nW; k++)
                 {
                     if (rng.NextDouble() < 0.25)
@@ -107,6 +141,19 @@ public static class RoxyTrainer
 
             // --- отбор лучших ---
             var order = Enumerable.Range(0, POP).OrderByDescending(i => scores[i]).ToArray();
+
+            // обновить зал славы
+            if (scores[order[0]] > hallOfFameFitness)
+            {
+                hallOfFameFitness = scores[order[0]];
+                hallOfFame = (float[])cands[order[0]].Clone();
+            }
+
+            // запомнить элиту для следующего поколения
+            _eliteWeights.Clear();
+            for (int i = 0; i < ELITE && i < order.Length; i++)
+                _eliteWeights.Add((float[])cands[order[i]].Clone());
+
             var next = new List<float[]>();
             for (int i = 0; i < ELITE; i++) next.Add(cands[order[i]]);
 
@@ -129,23 +176,24 @@ public static class RoxyTrainer
             // --- адаптация силы мутации ---
             float genBest = scores[order[0]];
             float genAvg = scores.Average();
-            if (gen % 20 == 0)
+            if (gen % 5 == 0)
             {
                 sigma = Mathf.Clamp(sigma * (genBest > 0.5f ? 0.85f : 1.1f), 0.01f, 0.5f);
+                // сохраняем ЗАЛ СЛАВЫ, а не текущее поколение
                 var bb = new RoxyBrain(Sensors, HIDDEN, Motors);
-                bb.SetWeights(bestWeights);
+                bb.SetWeights(hallOfFame);
                 bb.Save(BrainPath);
-                Line($"пок {gen,3}: лучший {genBest:F3}, средний {genAvg:F3}, " +
-                     $"сигма {sigma:F3} -> сохранён");
+                Line($"пок {gen,3}: лучший {genBest:F3}, рекорд {hallOfFameFitness:F3}, " +
+                     $"средний {genAvg:F3}, сигма {sigma:F3} | {lastFitnessDetail}");
             }
         }
 
-        // финал
+        // финал — сохраняем ЗАЛ СЛАВЫ (лучший за всю историю)
         var final = new RoxyBrain(Sensors, HIDDEN, Motors);
-        final.SetWeights(bestWeights);
+        final.SetWeights(hallOfFame);
         final.Save(BrainPath);
         Line("");
-        Line($"ГОТОВО. Лучший фитнес: {bestFitness:F3}");
+        Line($"ГОТОВО. Рекорд за всю историю: {hallOfFameFitness:F3}");
         Line($"мозг сохранён: {BrainPath}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
@@ -159,7 +207,11 @@ public static class RoxyTrainer
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
     static int Sensors => 10 + MotorJoints.Length * 2 + 15;
-    static int Motors => MotorJoints.Length;
+
+    /// <summary>Подробности последнего фитнеса (для лога).</summary>
+    static string lastFitnessDetail = "-";
+    // выходов вдвое больше: угол + сила на каждый сустав
+    static int Motors => MotorJoints.Length * 2;
 
     /// <summary>
     /// Оценить мозг: поставить куклу и дать ей 10 секунд «стоять смирно».
@@ -192,11 +244,46 @@ public static class RoxyTrainer
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
 
-        // поставить в нейтральную стойку: руки по швам, ноги прямые
+        // ПОСТАВИТЬ В СТОЙКУ, НО МЫШЦЫ ОСТАВИТЬ НУЛЕВЫМИ.
+        //
+        // ВАЖНО (причина застоя обучения): раньше здесь вызывался
+        // PrepareForStance(), который включал ЖЁСТКИЕ пружины. Кукла
+        // «стояла» скриптом, и все особи падали одинаково — фитнес не
+        // зависел от сети и застрял на 0.40 у всех.
+        //
+        // Теперь: ставим позу под фиксатором, затем ОБНУЛЯЕМ все приводы.
+        // Силу подаёт только сеть через cord.Think().
         rig.SetFrozen(true);
-        mus.PrepareForStance();
+        mus.PrepareForStance();      // выставить позу (цели = покой)
         rig.SetFrozen(false);
         Physics.SyncTransforms();
+        mus.RelaxAll();              // СИЛА НУЛЕВАЯ — дальше решает сеть
+        Physics.SyncTransforms();
+
+        // ---------- ДЕТЕРМИНИЗМ ----------
+        // ЗАМЕР (determinism): без этого один и тот же мозг давал 10%, 11%
+        // и 99.7% — разброс 89.5%. Эволюция оптимизировала ШУМ и не могла
+        // сойтись: рекорд 0.914 не воспроизводился.
+        //
+        // ЗАМЕР (determinism_fix): лечение «поза + покой + обнуление»
+        // даёт разброс 0.0%.
+        //
+        // ВАЖНО: ResetPose() внутри вызывает SetFrozen(true) и НЕ снимает
+        // фиксатор. Замер (fitness_verify) показал: без явного SetFrozen(false)
+        // кукла оставалась kinematic и «стояла» 100% вообще без сети —
+        // фитнес был артефактом, толчок 200 Н ничего не менял.
+        rig.ResetPose();
+        rig.SetFrozen(false);        // ОБЯЗАТЕЛЬНО снять фиксатор после ResetPose
+        Physics.SyncTransforms();
+        for (int w = 0; w < 5; w++) { Physics.Simulate(DT); Physics.SyncTransforms(); }
+        foreach (var rb in rig.bodies)
+        {
+            if (rb == null) continue;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+        Physics.SyncTransforms();
+
         body.ResetState();
         cord.active = true;
 
@@ -215,6 +302,10 @@ public static class RoxyTrainer
         float driftMax = 0f;
         float minHeight = h0;
 
+        // сколько времени она продержалась выше 70% высоты — главный градиент
+        float uprightTime = 0f;
+        float standThreshold = h0 * 0.70f;
+
         for (int i = 0; i < STEPS; i++)
         {
             // спинной мозг думает, затем физика
@@ -222,9 +313,18 @@ public static class RoxyTrainer
             Physics.Simulate(DT);
             Physics.SyncTransforms();
 
+            // ОБЯЗАТЕЛЬНО: обновить сенсоры ЦМ и наклона.
+            // Без этого body.comError и tilt всегда 0, и фитнес не зависит
+            // от поведения — все особи получали одинаковые 0.40, обучение
+            // стояло на месте.
+            body.Step(DT);
+
             comErrSum += body.comError;
             tiltSum += Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
             minHeight = Mathf.Min(minHeight, hips.position.y);
+
+            // главный сигнал для эволюции: сколько секунд она держится
+            if (hips.position.y > standThreshold) uprightTime += DT;
 
             // «дёргание» = сумма скоростей всех тел
             float mv = 0f;
@@ -246,20 +346,36 @@ public static class RoxyTrainer
         float avgMotion = motionSum / STEPS;
         float heightPct = minHeight / Mathf.Max(1e-4f, h0);
 
-        // ФИТНЕС: «стоит смирно»
-        //   высота 40% — не просела
-        //   ЦМ 25% — над опорой
-        //   наклон 15% — вертикально
-        //   неподвижность 15% — не дёргается
-        //   без шагов 5% — стопы на полу
-        float fHeight = Mathf.Clamp01((heightPct - 0.5f) / 0.5f);
-        float fCom = Mathf.Clamp01(1f - avgCom / 0.10f);
-        float fTilt = Mathf.Clamp01(1f - avgTilt / 25f);
-        float fStill = Mathf.Clamp01(1f - avgMotion / 3f);
-        float fFeet = Mathf.Clamp01(1f - footLiftMax / 0.05f);
+        // ФИТНЕС ДЛЯ ЭВОЛЮЦИИ.
+        //
+        // ПРОБЛЕМА (замер train_debug): прежняя формула давала РОВНО 0 всем
+        // особям. Пороги были слишком жёсткие: высота требовала >50%,
+        // ЦМ <10 см, и падающая кукла (21% высоты) обнуляла ВСЕ компоненты.
+        // Градиента не было — нулевой мозг и случайный получали одинаковый 0,
+        // эволюция стояла на месте.
+        //
+        // НОВЫЙ ПОДХОД: главный сигнал — СКОЛЬКО ВРЕМЕНИ она продержалась.
+        // Это даёт плавный градиент с первого же поколения: продержалась
+        // 0.5 с — лучше, чем 0.2 с. Дальше добавляются качественные бонусы.
+        //
+        //   время стойки   55% — главный градиент
+        //   высота         15% — не просела
+        //   ЦМ             12% — над опорой
+        //   наклон         10% — вертикально
+        //   неподвижность   8% — не дёргается
+        float fTime = Mathf.Clamp01(uprightTime / 10f);
+        float fHeight = Mathf.Clamp01(heightPct);
+        float fCom = Mathf.Clamp01(1f - avgCom / 0.25f);
+        float fTilt = Mathf.Clamp01(1f - avgTilt / 45f);
+        float fStill = Mathf.Clamp01(1f - avgMotion / 20f);
 
-        float fit = 0.40f * fHeight + 0.25f * fCom + 0.15f * fTilt
-                  + 0.15f * fStill + 0.05f * fFeet;
+        float fit = 0.55f * fTime + 0.15f * fHeight + 0.12f * fCom
+                  + 0.10f * fTilt + 0.08f * fStill;
+
+        // записать для отладки
+        lastFitnessDetail =
+            $"время {uprightTime:F2}с ({fTime:F2}) высота {fHeight:F2} " +
+            $"ЦМ {fCom:F2} наклон {fTilt:F2} стойкость {fStill:F2}";
 
         return fit;
     }
@@ -340,6 +456,7 @@ public static class RoxyTrainer
             cord.Think(DT);
             Physics.Simulate(DT);
             Physics.SyncTransforms();
+            body.Step(DT);   // обновить сенсоры ЦМ/наклона
 
             sumCom += body.comError;
             sumTilt += Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);

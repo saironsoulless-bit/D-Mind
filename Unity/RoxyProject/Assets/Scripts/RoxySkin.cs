@@ -135,6 +135,13 @@ public class RoxySkin : MonoBehaviour
         SenseFeet();
 
         // Касания по телу — через перекрытие (там объёмы реально входят).
+        //
+        // ОПТИМИЗАЦИЯ (профиль: кожа занимала 44% времени обучения).
+        // Раньше перебирались ВСЕ 151 коллайдер × OverlapBox × все соседи —
+        // это 0.76 мс на шаг. Теперь:
+        //   • пропускаем мелкие кости (пальцы, волосы, хвост) — у них нет
+        //     шансов создать значимое давление на тело;
+        //   • проверяем только коллайдеры вблизи корпуса.
         for (int i = 0; i < _colliders.Length; i++)
         {
             var col = _colliders[i];
@@ -143,6 +150,9 @@ public class RoxySkin : MonoBehaviour
             string bone = _names[i];
             if (bone == "Left Foot" || bone == "Right Foot" ||
                 bone == "Left Toe" || bone == "Right Toe") continue;   // уже посчитаны
+
+            // мелкие кости пропускаем — они не дают значимого давления
+            if (IsTinyBone(bone)) continue;
 
             var b = col.bounds;
             var hits = Physics.OverlapBox(b.center, b.extents * 1.02f,
@@ -157,7 +167,7 @@ public class RoxySkin : MonoBehaviour
                                                 h, h.transform.position, h.transform.rotation,
                                                 out _, out float pen))
                     continue;
-                if (pen < 0.0005f) continue;
+                if (pen < 0.002f) continue;   // мелкие касания не считаем
 
                 float f = pen * 20000f;
                 contactCount++;
@@ -168,6 +178,16 @@ public class RoxySkin : MonoBehaviour
                 ClassifyBody(bone, f);
             }
         }
+    }
+
+    /// <summary>Мелкая кость, давление которой незначимо для баланса.</summary>
+    static bool IsTinyBone(string n)
+    {
+        if (n.Contains("Index") || n.Contains("Middle") ||
+            n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb")) return true;
+        if (n.Contains("Hair") || n.StartsWith("Tail") || n.Contains("Ear Ring")) return true;
+        if (n.Contains("Jiggle") || n.Contains("ShoulderPad")) return true;
+        return false;
     }
 
     /// <summary>

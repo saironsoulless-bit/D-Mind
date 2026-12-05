@@ -843,6 +843,12 @@ public class RagdollRig : MonoBehaviour
     public void ResetPose()
     {
         if (_startPose == null) return;
+
+        // ЗАПОМНИТЬ состояние фиксатора и ВОССТАНОВИТЬ его в конце.
+        // Замер (fitness_verify): ResetPose оставлял фиксатор ВКЛЮЧЁННЫМ,
+        // и кукла «стояла» 100% без всякой нейросети — фитнес был
+        // артефактом, толчок 200 Н ничего не менял.
+        bool wasFrozen = frozen;
         SetFrozen(true);
 
         // Восстанавливаем ЛОКАЛЬНЫЕ позы в порядке от корня к листьям.
@@ -868,6 +874,9 @@ public class RagdollRig : MonoBehaviour
         // от прошлого положения и выдаёт неверные команды
         if (_balance == null) _balance = GetComponent<RoxyBalance>();
         if (_balance != null) _balance.ResetState();
+
+        // вернуть фиксатор в исходное состояние (см. комментарий в начале)
+        if (!wasFrozen) SetFrozen(false);
     }
 
     // ------------------------------------------------------------------

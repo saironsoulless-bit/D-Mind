@@ -60,7 +60,12 @@ public class RoxySpinalCord : MonoBehaviour
     /// Сенсоров: 10 общих + 2 на каждый сустав (угол + скорость) + тактильные.
     /// </summary>
     public int SensorCount => 10 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
-    public int MotorCount => motorJoints.Length;
+    /// <summary>
+    /// Моторных команд: на каждый сустав ДВА выхода — целевой угол и сила.
+    /// Сознание не думает, сколько тянуть: сеть решает и куда гнуть,
+    /// и насколько напрячь мышцу.
+    /// </summary>
+    public int MotorCount => motorJoints.Length * 2;
 
     public void EnsureInit()
     {
@@ -230,6 +235,10 @@ public class RoxySpinalCord : MonoBehaviour
     /// <summary>
     /// Прогнать сенсоры через сеть и применить моторные команды к мышцам.
     /// Вызывается из шага физики.
+    ///
+    /// ВАЖНО: сеть задаёт не только ЦЕЛЕВОЙ УГОЛ, но и СИЛУ мышцы.
+    /// Это и есть «спинной мозг»: сознание не думает, сколько тянуть —
+    /// сеть решает и куда гнуть, и насколько напрячь.
     /// </summary>
     public void Think(float dt)
     {
@@ -239,6 +248,9 @@ public class RoxySpinalCord : MonoBehaviour
         var sensors = ReadSensors();
         var motor = brain.Forward(sensors);
         lastMotor = motor;
+
+        // последние motorJoints.Length значений — сила каждой мышцы (0..1)
+        int forceOffset = motorJoints.Length;
 
         for (int i = 0; i < motorJoints.Length; i++)
         {
@@ -251,8 +263,50 @@ public class RoxySpinalCord : MonoBehaviour
                 : -motor[i] * lo;
             ang = Mathf.Clamp(ang, lo, hi);
 
-            muscles.SetTarget(motorJoints[i], ang);
+            // СИЛА МЫШЦЫ: сеть решает, насколько напрячь (0..100%)
+            float activation = 0.5f;   // если выходов не хватает — половина
+            int fi = forceOffset + i;
+            if (fi < motor.Length)
+                activation = Mathf.Clamp01((motor[fi] + 1f) * 0.5f);
+
+            ApplyMuscle(motorJoints[i], ang, activation);
         }
+    }
+
+    /// <summary>
+    /// Применить команду к мышце: цель + сила.
+    /// activation = 0 — мышца расслаблена, 1 — полная сила.
+    /// </summary>
+    void ApplyMuscle(string bone, float angleDeg, float activation)
+    {
+        if (muscles == null) return;
+
+        // найти мышцу и её группу
+        RoxyMuscles.Muscle mm = default;
+        bool found = false;
+        foreach (var m in muscles.All)
+            if (m.bone == bone) { mm = m; found = true; break; }
+        if (!found) return;
+
+        var j = mm.joint;
+        if (j == null) return;
+
+        j.rotationDriveMode = RotationDriveMode.Slerp;
+
+        // жёсткость и предел масштабируются активацией
+        float spring = RoxyMuscles.SpringFor(mm.group) * activation;
+        float damper = RoxyMuscles.DamperFor(mm.group) * Mathf.Max(0.15f, activation);
+        float maxF = RoxyMuscles.ForceFor(mm.group) * activation;
+
+        var d = j.slerpDrive;
+        d.positionSpring = spring;
+        d.positionDamper = damper;
+        d.maximumForce = maxF;
+        j.slerpDrive = d;
+
+        j.targetRotation = Mathf.Abs(angleDeg) < 0.01f
+            ? Quaternion.identity
+            : Quaternion.AngleAxis(angleDeg, mm.axisLocal);
     }
 
     // ==================================================================
