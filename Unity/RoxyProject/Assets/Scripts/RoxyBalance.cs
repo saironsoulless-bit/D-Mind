@@ -82,15 +82,16 @@ public class RoxyBalance : MonoBehaviour
     /// <summary>
     /// Градусы наклона бедра вбок на градус бокового наклона тела.
     ///
-    /// ЗНАК ОТРИЦАТЕЛЬНЫЙ — проверено замером (hip_side_sign):
-    ///   +1.6 / +0.35 → стойка 24%, дрейф 130 см (валит сам)
-    ///   -3.0 / -0.50 → стойка 99%, дрейф -3 см   ← рабочее
-    ///   без бокового контура (0/0) → стойка 12%
+    /// ЗНАК ОТРИЦАТЕЛЬНЫЙ — проверено чистыми процессами (RoxySingleProbe,
+    /// 3 прогона подряд дали ОДИН результат 99.8%):
+    ///   -1.6 / -0.35 → стойка 99.8%, ЦМ 11 см
+    ///   +1.6 / +0.35 → стойка 19%
+    ///   без контура   → стойка 15%
     /// Знак инвертирован, потому что локальная ось бедра смотрит вниз.
     /// </summary>
-    public float hipSideGain = -3.0f;
+    public float hipSideGain = -1.6f;
     /// <summary>Демпфирование бокового наклона бедра (знак как у gain).</summary>
-    public float hipSideDamping = -0.5f;
+    public float hipSideDamping = -0.35f;
     /// <summary>Добавка по смещению таза, градусы на метр.</summary>
     public float driftHipGain = 0f;
     /// <summary>Предел бокового наклона бедра, градусы.</summary>
@@ -318,16 +319,15 @@ public class RoxyBalance : MonoBehaviour
         }
         if (pelvis != null)
         {
+            // КОНТУР ПО СМЕЩЕНИЮ ОТКЛЮЧЁН.
+            // Замер (hip_side_sign): боковое равновесие полностью решает наклон
+            // бедра (SetTarget2D). Этот дополнительный контур работал через
+            // голеностоп, который качает стопу вперёд-назад, а не вбок, —
+            // то есть только мешал и раскачивал куклу.
             driftX = pelvis.position.x - _startX;
-
-            if (_hasPrevComX)
-                driftVelX = (pelvis.position.x - _prevComX.x) / Mathf.Max(1e-5f, dt);
+            driftVelX = 0f;
             _prevComX = pelvis.position;
             _hasPrevComX = true;
-
-            // возврат: сместилась вправо (+X) — команда толкает влево
-            float corr = -(driftGain * driftX + driftDamping * driftVelX);
-            aSide += Mathf.Clamp(corr, -maxSideDeg, maxSideDeg);
         }
 
         aSide = Mathf.Clamp(aSide, -maxSideDeg, maxSideDeg);

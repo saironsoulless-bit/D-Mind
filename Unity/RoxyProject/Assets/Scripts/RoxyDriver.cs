@@ -48,6 +48,15 @@ public class RoxyDriver : MonoBehaviour
 
     void Update()
     {
+        // ЖЁСТКАЯ ЗАЩИТА ОТ ДВОЙНОЙ СИМУЛЯЦИИ.
+        // В batchmode тесты сами шагают Physics.Simulate() в нужном порядке.
+        // Если драйвер при этом тоже шагает из Update, физика проходит
+        // ДВАЖДЫ за кадр, и замеры становятся случайными (15% .. 101% при
+        // одних и тех же параметрах). Проверяем каждый кадр, а не только
+        // в Awake: компонент может быть включён уже после инициализации.
+        if (Application.isBatchMode) { enabled = false; return; }
+        if (Physics.simulationMode != SimulationMode.Script) return;
+
         _acc += Time.deltaTime;
 
         // ограничитель: не больше 4 шагов за кадр, чтобы не «взрываться»

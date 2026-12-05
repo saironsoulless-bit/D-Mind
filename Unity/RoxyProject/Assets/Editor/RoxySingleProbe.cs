@@ -26,6 +26,8 @@ public static class RoxySingleProbe
         float tiltGain = ArgF("-tiltGain", 600f);
         float ankleDeg = ArgF("-ankleDeg", 14f);
         float maxTq = ArgF("-maxTorque", 500f);
+        float hipSide = ArgF("-hipSide", -1.6f);
+        float hipSideDamp = ArgF("-hipSideDamp", -0.35f);
         string tag = ArgS("-tag", "run");
 
         Physics.simulationMode = SimulationMode.Script;
@@ -49,6 +51,8 @@ public static class RoxySingleProbe
         bal.tiltGain = tiltGain;
         bal.maxAnkleDeg = ankleDeg;
         bal.maxTorque = maxTq;
+        bal.hipSideGain = hipSide;
+        bal.hipSideDamping = hipSideDamp;
         bal.ResetState();
         mus.PrepareForStance();
         rig.SetFrozen(false);

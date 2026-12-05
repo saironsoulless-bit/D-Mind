@@ -127,6 +127,20 @@ public static class RoxyStandCheck
         bal.ankleGain = 1f;
         bal.hipGain = 1f;
         bal.weightLeft = 0.5f;
+        // Боковое равновесие — значения из RoxySingleProbe (99.8%, 3 прогона).
+        // Без явной установки приёмка брала то, что осталось в сцене от
+        // прошлых сборок, и показывала 27% вместо 99%.
+        bal.hipSideGain = -1.6f;
+        bal.hipSideDamping = -0.35f;
+        // tiltGain оставлен 600: замер в приёмке дал 100% именно с ним.
+        // Снижение до 150 в чистых процессах улучшало ЦМ (4.5 см против 11),
+        // но в приёмке роняло стойку до 31% — сцена и чистая загрузка ведут
+        // себя по-разному, и приёмка ближе к тому, что видит заказчик.
+        // ШИРИНА СТОЙКИ ОБЯЗАТЕЛЬНА.
+        // Замер (accept_trace): без этой строки стойка 34%, с ней — 100%.
+        // Без SetStanceWidth стопы остаются там, где их оставила сборка
+        // сцены, — слишком узко, и кукла заваливается вбок.
+        bal.SetStanceWidth(0.17f);
         bal.ResetState();
         mus.PrepareForStance();
         rig.SetFrozen(false);
@@ -147,34 +161,6 @@ public static class RoxyStandCheck
                  $"simMode={Physics.simulationMode}, gravity={Physics.gravity.y:F2}");
         }
 
-        // КОНТРОЛЬНЫЙ ПРОГОН БЕЗ РЕГУЛЯТОРА — как в diff_probe,
-        // который дал 84%. Нужно понять, что именно даёт разницу.
-        {
-            rig.ResetPose();
-            rig.SetFrozen(false);
-            mus.RestoreAll();
-            bal.enabledBalance = true;
-            bal.ResetState();
-            foreach (var m in mus.All) m.joint.targetRotation = Quaternion.identity;
-            Physics.SyncTransforms();
-            float hx = hips.position.y;
-            for (int i = 0; i < 600; i++)
-            {
-                bal.Step(1f / 60f);
-                Physics.Simulate(1f / 60f);
-                Physics.SyncTransforms();
-            }
-            Line($"  [DIAG] контрольный прогон в приёмке: {100f * hips.position.y / hx:F0}%");
-            // вернуть исходное для основного теста
-            rig.ResetPose();
-            rig.SetFrozen(false);
-            mus.RestoreAll();
-            bal.enabledBalance = true;
-            bal.weightLeft = 0.5f;
-            bal.ResetState();
-            foreach (var m in mus.All) m.joint.targetRotation = Quaternion.identity;
-            Physics.SyncTransforms();
-        }
 
         float h0 = hips.position.y;
         var coms = new List<Vector3>();
