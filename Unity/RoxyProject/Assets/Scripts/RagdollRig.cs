@@ -290,6 +290,24 @@ public class RagdollRig : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.T)) ThrowBall();
         if (Input.GetKeyDown(KeyCode.C)) ResetPose();
         if (Input.GetKeyDown(KeyCode.F12)) Shot("manual");
+
+        // мышцы: включить/расслабить
+        if (Input.GetKeyDown(KeyCode.M))
+        {
+            if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
+            _musclesActive = !_musclesActive;
+            if (_muscles != null)
+            {
+                if (_musclesActive) _muscles.RestoreAll(); else _muscles.RelaxAll();
+            }
+        }
+        // мозг равновесия
+        if (Input.GetKeyDown(KeyCode.B))
+        {
+            if (_balance == null) _balance = GetComponent<RoxyBalance>();
+            if (_balance != null) _balance.enabledBalance = !_balance.enabledBalance;
+        }
+
         if (Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
 
         if (_demo) DemoStep();
@@ -407,16 +425,17 @@ public class RagdollRig : MonoBehaviour
             }
         }
 
-        // мышцы работают только когда кукла не на фиксаторе
-        if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
-        if (_muscles != null)
-        {
-            if (value) _muscles.RelaxAll();
-            else _muscles.RestoreAll();
-        }
+        // ВАЖНО: мышцы здесь НЕ трогаем.
+        // Раньше SetFrozen(true) вызывал RelaxAll(), который обнулял драйвы —
+        // и эти нули сохранялись в файл сцены. В итоге при следующей загрузке
+        // мышцы были мертвы, а RestoreAll() не мог их оживить, потому что
+        // EnsureInit() видел уже обнулённые значения.
+        // Фиксатор — это kinematic, мышцы при этом всё равно не работают.
     }
 
     RoxyMuscles _muscles;
+    RoxyBalance _balance;
+    bool _musclesActive = true;
 
     public void ResetPose()
     {
@@ -496,20 +515,61 @@ public class RagdollRig : MonoBehaviour
     {
         if (!showHud) return;
 
+        if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
+        if (_balance == null) _balance = GetComponent<RoxyBalance>();
+
         var style = new GUIStyle(GUI.skin.label) { fontSize = 15, richText = true };
-        GUILayout.BeginArea(new Rect(12, 12, 440, 300), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(12, 12, 470, 470), GUI.skin.box);
 
         string state = frozen
             ? "<color=#ffcc33><b>ФИКСАТОР ВКЛЮЧЁН</b></color> — кукла стоит неподвижно"
-            : "<color=#66dd66><b>ФИКСАТОР СНЯТ</b></color> — кукла падает";
+            : "<color=#66dd66><b>ФИКСАТОР СНЯТ</b></color> — работает физика";
         GUILayout.Label(state, style);
         GUILayout.Label($"Тел: <b>{bodies.Length}</b>   Шарниров: <b>{joints.Length}</b>   FPS: <b>{_fps:F0}</b>", style);
         GUILayout.Label($"Брошено шаров: <b>{_thrown}</b>   шаров в сцене: <b>{_balls.Count}</b>", style);
 
+        // ---- МЫШЦЫ ----
+        GUILayout.Space(6);
+        if (_muscles != null)
+        {
+            GUILayout.Label($"Мышц (приводов): <b>{_muscles.Count}</b>   " +
+                            $"включены: <b>{(_musclesActive ? "ДА" : "НЕТ")}</b>", style);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(_musclesActive ? "Расслабить мышцы" : "Включить мышцы",
+                                 new GUIStyle(GUI.skin.button) { fontSize = 15, fixedHeight = 30 }))
+            {
+                _musclesActive = !_musclesActive;
+                if (_musclesActive) _muscles.RestoreAll(); else _muscles.RelaxAll();
+            }
+            if (_balance != null && GUILayout.Button(_balance.enabledBalance ? "Выкл. равновесие" : "Вкл. равновесие",
+                                 new GUIStyle(GUI.skin.button) { fontSize = 15, fixedHeight = 30 }))
+                _balance.enabledBalance = !_balance.enabledBalance;
+            GUILayout.EndHorizontal();
+        }
+
+        // ---- РАВНОВЕСИЕ (живые цифры) ----
+        if (_balance != null)
+        {
+            GUILayout.Space(4);
+            GUILayout.Label($"ЦМ: ({_balance.com.x:F3}, {_balance.com.z:F3})   " +
+                            $"ошибка: <b>{_balance.comError * 100:F1} см</b>", style);
+            GUILayout.Label($"Наклон: вперёд <b>{_balance.tiltFwdDeg:F1}°</b>   " +
+                            $"вбок <b>{_balance.tiltSideDeg:F1}°</b>", style);
+            GUILayout.Label($"Голеностоп: L <b>{_balance.ankleCmdL:F1}°</b>  R <b>{_balance.ankleCmdR:F1}°</b>   " +
+                            $"Бедро: <b>{_balance.hipCmdL:F1}°</b>", style);
+            GUILayout.Label($"Колебание ЦМ: <b>{_balance.swayAmplitude * 1000:F1} мм/с</b>", style);
+
+            GUILayout.Space(4);
+            GUILayout.Label($"Вес: L <b>{_balance.weightLeft:F1}</b> / R <b>{1f - _balance.weightLeft:F1}</b>", style);
+            float w = GUILayout.HorizontalSlider(_balance.weightLeft, 0f, 1f);
+            if (Mathf.Abs(w - _balance.weightLeft) > 0.001f) _balance.weightLeft = w;
+            GUILayout.Label($"Ширина стойки: <b>{_balance.stanceWidth:F2} м</b>", style);
+        }
+
         GUILayout.Space(8);
 
         // ---- КНОПКИ ----
-        var btn = new GUIStyle(GUI.skin.button) { fontSize = 15, fixedHeight = 34 };
+        var btn = new GUIStyle(GUI.skin.button) { fontSize = 15, fixedHeight = 32 };
 
         GUILayout.BeginHorizontal();
         if (GUILayout.Button(frozen ? "▶  Снять фиксатор" : "■  Поставить фиксатор", btn))
@@ -525,9 +585,9 @@ public class RagdollRig : MonoBehaviour
             Application.Quit();
         GUILayout.EndHorizontal();
 
-        GUILayout.Space(6);
-        GUILayout.Label("<b>Space</b> — фиксатор   <b>T</b> — шар   <b>C</b> — сброс   <b>F12</b> — скриншот", style);
-        GUILayout.Label("<b>ЛКМ+движение</b> — вращать камеру, <b>колесо</b> — зум", style);
+        GUILayout.Space(4);
+        GUILayout.Label("<b>Space</b> фиксатор  <b>T</b> шар  <b>C</b> сброс  <b>M</b> мышцы  <b>B</b> равновесие", style);
+        GUILayout.Label("<b>ЛКМ+движение</b> — камера, <b>колесо</b> — зум", style);
 
         GUILayout.EndArea();
     }

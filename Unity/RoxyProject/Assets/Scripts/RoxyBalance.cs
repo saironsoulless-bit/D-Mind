@@ -96,13 +96,13 @@ public class RoxyBalance : MonoBehaviour
 
     public void Step(float dt)
     {
-        if (!enabledBalance) return;
         EnsureInit();
         if (muscles == null || bodies == null || bodies.Length == 0) return;
 
+        // ЦМ считаем ВСЕГДА — это замер состояния, он нужен и при выключенном
+        // управлении (иначе диагностика показывает нули).
         ComputeCom(dt);
 
-        // --- ошибка: где ЦМ относительно цели над опорой ---
         supportCenter = (leftFoot != null && rightFoot != null)
             ? (leftFoot.position + rightFoot.position) * 0.5f
             : transform.position;
@@ -112,25 +112,22 @@ public class RoxyBalance : MonoBehaviour
         err.y = 0f;                                   // вертикаль держит опора
         comError = err.magnitude;
 
-        // --- ПД по смещению ЦМ ---
-        Vector3 accel = err * kp - comVelocity * kd;
-
-        // --- НАКЛОН ТЕЛА: главный сигнал для стойки ---
-        // Человек ловит не только смещение ЦМ, но и НАКЛОН корпуса:
-        // наклоняешься вперёд → камбаловидная толкает назад.
-        // Считаем наклон таза относительно вертикали.
+        // наклон таза — тоже замер, считается всегда
         float tiltFwd = 0f, tiltSide = 0f;
         if (pelvis != null)
         {
-            Vector3 up = pelvis.up;                 // ось таза вверх
-            Vector3 upFlat = Vector3.ProjectOnPlane(up, Vector3.up);
-            // проекция наклона: положительный = таз заваливается вперёд/вбок
+            Vector3 up = pelvis.up;
             tiltFwd = Vector3.Dot(up, Vector3.forward) * Mathf.Rad2Deg;
             tiltSide = Vector3.Dot(up, Vector3.right) * Mathf.Rad2Deg;
-            _ = upFlat;
         }
         tiltFwdDeg = tiltFwd;
         tiltSideDeg = tiltSide;
+
+        // дальше — только управление
+        if (!enabledBalance) return;
+
+        // --- ПД по смещению ЦМ ---
+        Vector3 accel = err * kp - comVelocity * kd;
 
         // --- ANKLE STRATEGY ---
         float aFwd = (-accel.z * ankleGain * 0.5f) + (-tiltFwd * tiltGain * 0.02f);

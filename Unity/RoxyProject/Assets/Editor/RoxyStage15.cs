@@ -432,8 +432,13 @@ public static class RoxyStage15
             // Стопа, кисть и пальцы — самые нижние и самые мелкие части тела.
             // Без непрерывного контроля они «вдавливаются» в пол на 1–2 см,
             // а для обучения стоянию нужна честная опора на подошву.
-            if (kv.Key == "Left Foot" || kv.Key == "Right Foot" ||
-                kv.Key.Contains("Hand") || IsFinger(kv.Key))
+            if (kv.Key == "Left Foot" || kv.Key == "Right Foot")
+            {
+                // ContinuousDynamic обязательно: тонкая плита подошвы иначе
+                // проскакивает сквозь пол за один шаг и стопа уходит на -0.3 м
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            }
+            else if (kv.Key.Contains("Hand") || IsFinger(kv.Key))
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 
             list.Add(rb);
@@ -659,103 +664,57 @@ public static class RoxyStage15
         var names = new HashSet<string> { foot.name };
         if (toe != null) names.Add(toe.name);
         var verts = CollectVertsBySkinWeights(root, names);
-        if (verts.Count < 8) { info = $"вершин мало ({verts.Count})"; return false; }
+        if (verts.Count < 8) { info = $"������ ���� ({verts.Count})"; return false; }
 
-        // ось «вперёд» — от лодыжки к носку, в горизонтали
-        Vector3 fwd = toe != null ? (toe.position - foot.position) : Vector3.forward;
-        fwd.y = 0f;
-        if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
-        fwd.Normalize();
-
-        // ширина стопы → радиус сферы
-        Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
-        var lateral = verts.Select(v => Vector3.Dot(v - foot.position, right)).ToList();
-        float width = lateral.Max() - lateral.Min();
-        // радиус = половина ширины, сферы должны перекрываться вдоль стопы.
-        // Меньше радиус → сферы плотнее прилегают к подошве и при наклоне
-        // стопы её край не проваливается между ними.
-        float radius = Mathf.Clamp(width * 0.40f, 0.030f, 0.050f);
-
-        // делим подошву на полосы вдоль стопы, в каждой берём самую низкую точку.
-        // Сферы приближают подошву: при наклоне стопы её край проваливается
-        // между ними. Поэтому основной объём — выпуклый MeshCollider по самой
-        // геометрии стопы (включая пятку), а сферы идут запасной опорой.
-        var projected = verts.Select(v => Vector3.Dot(v - foot.position, fwd)).ToList();
-        float pmin = projected.Min(), pmax = projected.Max();
-        float span = Mathf.Max(1e-4f, pmax - pmin);
-
-        const int bands = 7;
-        var picked = new List<Vector3>();
-        for (int b = 0; b < bands; b++)
-        {
-            float lo = pmin + span * b / bands;
-            float hi = pmin + span * (b + 1) / bands;
-            float lowestY = float.MaxValue;
-            Vector3 lowest = Vector3.zero;
-            bool any = false;
-            for (int i = 0; i < verts.Count; i++)
-            {
-                if (projected[i] < lo || projected[i] > hi) continue;
-                any = true;
-                if (verts[i].y < lowestY) { lowestY = verts[i].y; lowest = verts[i]; }
-            }
-            if (any) picked.Add(lowest);
-        }
-        if (picked.Count == 0) { info = "не удалось разбить подошву"; return false; }
-
-        foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
-
-        // ---- сферы: НЕ добавляем, они торчат над стопой и не дают опоры ----
-        // (проверено замером: низ сфер оказывался на 15-19 см ВЫШЕ подошвы,
-        //  потому что picked[i].y — точка подошвы, а подъём на 1.6 радиуса
-        //  уводил их вверх). Опора — только плита.
-        bool meshOk = false;
-
-        // ---- сферы по подошве как запасная опора ----
-        float rLocal = radius / scale;
-        // Сферы убраны: их низ оказывался выше подошвы, и они только мешали.
-        // Вся опора стопы — плита ниже.
-        _ = rLocal;
-
-        // ПОДОШВА: тонкая плита под всей стопой — единственная опора стопы.
-        //
-        // Центр и размеры считаем В ЛОКАЛЬНЫХ ОСЯХ КОСТИ, а затем подгоняем
-        // по факту: сдвигаем центр, пока НИЗ плиты в мире не совпадёт с самой
-        // низкой точкой подошвы. Раньше центр брался в мировых координатах и
-        // переводился как локальная точка — плита уезжала на 5-6 см выше
-        // подошвы, кукла стояла в воздухе и падала.
-        float soleMinWorld = picked.Min(p => p.y);
-        const float plateThick = 0.010f;            // 10 мм
-
-        float worldWidth = width * 1.05f;
-        float worldLength = span + radius * 2f;
-
+        // ��� ������� ���� � ������� ������, ����� ��������� � ���������
+        // ������� ����� ����� ����������. ������ ����� �������� ������� �
+        // ��������� �������� � ����� �������� 0.50 x 0.14 x 0.28 � �
+        // ������������ �����.
         float s = foot.lossyScale.y;
         if (s < 1e-4f) s = 1f;
 
+        // ������� ����� � ����
+        Vector3 wmin = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+        Vector3 wmax = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+        foreach (var v in verts)
+        {
+            wmin = Vector3.Min(wmin, v);
+            wmax = Vector3.Max(wmax, v);
+        }
+
+        float wWidth = Mathf.Max(0.04f, wmax.x - wmin.x);
+        float wLength = Mathf.Max(0.04f, wmax.z - wmin.z);
+        float soleY = wmin.y;                 // ����� ������ ����� �������
+
+        // ---- �����: ���� ������� ����� �� ������� ----
+        // ������� 2 ��: ������ � ������������ ���, ����� � ������������.
+        const float plateThick = 0.02f;
+
+        foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
+
         var plate = foot.gameObject.AddComponent<BoxCollider>();
-        plate.size = new Vector3(worldWidth / s, plateThick / s, worldLength / s);
+        plate.size = new Vector3(wWidth / s, plateThick / s, wLength / s);
 
-        // стартовый центр — геометрический центр подошвы
-        Vector3 soleCenterWorld = new Vector3(
-            picked.Average(p => p.x),
-            soleMinWorld,
-            picked.Average(p => p.z));
-        plate.center = foot.InverseTransformPoint(soleCenterWorld);
+        // ����� ����� � ����: �������� �������, ��� � ����� �� �������
+        Vector3 centerWorld = new Vector3(
+            (wmin.x + wmax.x) * 0.5f,
+            soleY + plateThick * 0.5f,
+            (wmin.z + wmax.z) * 0.5f);
+        plate.center = foot.InverseTransformPoint(centerWorld);
+        plate.material = RagdollMaterial();
 
-        // подгонка: низ плиты должен лечь ровно на подошву
-        for (int iter = 0; iter < 10; iter++)
+        // �������� �� �����: ��� ����� ������ ���� �� �������
+        for (int iter = 0; iter < 8; iter++)
         {
             Physics.SyncTransforms();
-            float err = plate.bounds.min.y - soleMinWorld;
+            float err = plate.bounds.min.y - soleY;
             if (Mathf.Abs(err) < 0.0005f) break;
             plate.center += foot.InverseTransformVector(Vector3.up * (-err));
         }
-        plate.material = RagdollMaterial();
+        Physics.SyncTransforms();
 
-        info = $"плита {worldWidth:F3}×{plateThick:F3}×{worldLength:F3} м, " +
-               $"подошва Y={soleMinWorld:F4}, низ плиты Y={plate.bounds.min.y:F4} " +
-               $"(вершин {verts.Count})";
+        info = $"����� {wWidth:F3}?{plateThick:F3}?{wLength:F3} �, " +
+               $"������� Y={soleY:F4}, ��� ����� Y={plate.bounds.min.y:F4}";
         return true;
     }
 
@@ -1062,7 +1021,10 @@ public static class RoxyStage15
         }
 
         var box = floor.AddComponent<BoxCollider>();
-        const float thickness = 1.0f;
+        // Толщина 3 м: тонкий пол (1 м) тонкая плита подошвы всё равно
+        // проскакивает за один шаг при непрерывном контроле. Толстый пол
+        // даёт запас, и стопа не уходит на -0.3 м.
+        const float thickness = 3.0f;
         // размеры задаются в ЛОКАЛЬНЫХ единицах, а у Plane масштаб 8 —
         // без деления пол выходит 640 м вместо 80
         Vector3 s = floor.transform.lossyScale;

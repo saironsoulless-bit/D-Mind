@@ -76,7 +76,9 @@ public class RoxyMuscles : MonoBehaviour
             };
             _map[n] = m;
 
-            // привод включаем на всех осях сустава
+            // привод включаем на всех осях сустава.
+            // Значения берём ИЗ КОНСТАНТ, а не из текущего драйва: в сцене
+            // он мог сохраниться обнулённым прошлым RelaxAll().
             j.rotationDriveMode = RotationDriveMode.Slerp;
             var d = j.slerpDrive;
             d.positionSpring = m.spring;
@@ -121,21 +123,23 @@ public class RoxyMuscles : MonoBehaviour
 
     /// <summary>
     /// Жёсткость привода по группе, Н·м/рад.
-    /// Ориентир — человек: момент голеностопа до ~120 Н·м, колена ~150 Н·м,
-    /// бедра ~180 Н·м. Spring подобран так, чтобы при отклонении 0.02 рад
-    /// получать реалистичный момент.
+    ///
+    /// Ориентир — замер: момент гравитации на 1° наклона = 12.6 Н·м
+    /// (масса 105 кг, ЦМ на 0.70 м). Чтобы уверенно ловить стойку,
+    /// мышца должна держать хотя бы 10–15° наклона, то есть 130–190 Н·м,
+    /// а с запасом на удар — вдвое больше.
     /// </summary>
     public static float SpringFor(string group)
     {
         switch (group)
         {
-            case "ankle": return 6000f;     // → ~120 Н·м при 0.02 рад
-            case "knee": return 7000f;      // → ~140 Н·м
-            case "hip": return 9000f;       // → ~180 Н·м
-            case "torso": return 3000f;
-            case "shoulder": return 800f;
-            case "elbow": return 600f;
-            default: return 1000f;
+            case "ankle": return 20000f;    // ~350 Н·м при 1° рассогласования
+            case "knee": return 22000f;
+            case "hip": return 26000f;
+            case "torso": return 8000f;
+            case "shoulder": return 1500f;
+            case "elbow": return 1200f;
+            default: return 2000f;
         }
     }
 
@@ -143,13 +147,13 @@ public class RoxyMuscles : MonoBehaviour
     {
         switch (group)
         {
-            case "ankle": return 250f;
-            case "knee": return 300f;
-            case "hip": return 400f;
-            case "torso": return 200f;
-            case "shoulder": return 60f;
-            case "elbow": return 50f;
-            default: return 100f;
+            case "ankle": return 700f;
+            case "knee": return 800f;
+            case "hip": return 900f;
+            case "torso": return 400f;
+            case "shoulder": return 120f;
+            case "elbow": return 100f;
+            default: return 200f;
         }
     }
 
@@ -157,13 +161,15 @@ public class RoxyMuscles : MonoBehaviour
     {
         switch (group)
         {
-            case "ankle": return 200f;      // предел мышцы, Н·м
-            case "knee": return 250f;
-            case "hip": return 300f;
-            case "torso": return 150f;
-            case "shoulder": return 60f;
-            case "elbow": return 50f;
-            default: return 100f;
+            // Предел мышцы. Замер: на 1° наклона нужно 12.6 Н·м, значит
+            // 700 Н·м держат наклон до ~55° — с большим запасом на удары.
+            case "ankle": return 700f;
+            case "knee": return 800f;
+            case "hip": return 900f;
+            case "torso": return 300f;
+            case "shoulder": return 120f;
+            case "elbow": return 100f;
+            default: return 200f;
         }
     }
 
@@ -207,18 +213,26 @@ public class RoxyMuscles : MonoBehaviour
         }
     }
 
-    /// <summary>Вернуть жёсткость по умолчанию.</summary>
+    /// <summary>Вернуть жёсткость по умолчанию (из анатомических констант).</summary>
     public void RestoreAll()
     {
         EnsureInit();
         foreach (var kv in _map)
         {
             var m = kv.Value;
-            var d = m.joint.slerpDrive;
-            d.positionSpring = m.spring;
-            d.positionDamper = m.damper;
-            d.maximumForce = m.maxForce;
-            m.joint.slerpDrive = d;
+            // значения берём из констант группы — так работает даже если
+            // в сцене драйв сохранился обнулённым
+            float spring = SpringFor(m.group);
+            float damper = DamperFor(m.group);
+            float force = ForceFor(m.group);
+
+            var j = m.joint;
+            j.rotationDriveMode = RotationDriveMode.Slerp;
+            var d = j.slerpDrive;
+            d.positionSpring = spring;
+            d.positionDamper = damper;
+            d.maximumForce = force;
+            j.slerpDrive = d;
         }
     }
 
