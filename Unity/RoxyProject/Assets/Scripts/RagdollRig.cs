@@ -126,23 +126,15 @@ public class RagdollRig : MonoBehaviour
             if (rb == null) continue;
             rb.solverIterations = 50;
             rb.solverVelocityIterations = 20;
-
-            // ПАЛЬЦЫ: демпфирование от дрожания.
-            // Замер (tremor): кончик пальца крутился со скоростью 69.8 рад/с —
-            // это и есть «судороги». У мелких лёгких тел мало инерции, и любой
-            // контакт раскручивает их. Повышенное угловое демпфирование гасит
-            // это, не мешая крупным костям.
-            string n = rb.name;
-            bool small = n.Contains("Index") || n.Contains("Middle") ||
-                         n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb") ||
-                         n.Contains("Toe") || n.Contains("Hair") || n.Contains("TipA") ||
-                         n.Contains("TipB") || n.Contains("Tail");
-            if (small)
-            {
-                rb.angularDamping = 4f;
-                rb.linearDamping = 0.5f;
-            }
         }
+
+        // ДЕМПФИРОВАНИЕ МЕЛКИХ КОСТЕЙ — ОТМЕНЕНО.
+        // Замер (regress): с ним стойка падала до 24%, без него — 101%.
+        // Повышенное угловое демпфирование у пальцев/хвоста/волос ломало
+        // общую динамику цепочки. Дрожание пальцев лечится отключением их
+        // коллайдеров (см. DisableFingerColliders), а не демпфированием.
+
+        DisableFingerColliders();
 
         // Стопы должны честно стоять на подошве: без запаса контакта мелкие
         // коллайдеры «проваливаются» в пол на сантиметр и обучение стоянию
@@ -287,7 +279,7 @@ public class RagdollRig : MonoBehaviour
         return _ignoredSet.Contains(Key(a, b));
     }
 
-    static bool MustIgnoreByChain(Transform a, Transform b)
+    bool MustIgnoreByChain(Transform a, Transform b)
     {
         // прямой родитель/ребёнок
         if (a.parent == b || b.parent == a) return true;
@@ -305,8 +297,8 @@ public class RagdollRig : MonoBehaviour
         // неизбежно пересекаются в стартовой позе. Разводить нечем: между ними
         // нет шарниров. Поэтому разрешаем им не сталкиваться — так же, как это
         // делает человек, когда рука просто лежит вдоль тела.
-        if (IsArmPart(a.name) && IsLegPart(b.name)) return true;
-        if (IsArmPart(b.name) && IsLegPart(a.name)) return true;
+        if (_armLegIgnore && IsArmPart(a.name) && IsLegPart(b.name)) return true;
+        if (_armLegIgnore && IsArmPart(b.name) && IsLegPart(a.name)) return true;
 
         // ПАЛЬЦЫ МЕЖДУ СОБОЙ.
         // Замер (tremor): Left Middle 3_end <-> Right Index 2 проникали на
@@ -317,16 +309,76 @@ public class RagdollRig : MonoBehaviour
         // Фаланги одного пальца стыкуются вплотную, а пальцы разных рук в
         // стойке «по швам» вообще рядом. Сталкивать их бессмысленно —
         // разрешаем не сталкиваться всем мелким костям кистей.
-        if (IsSmallHandPart(a.name) && IsSmallHandPart(b.name)) return true;
+        if (_fingerIgnore && IsSmallHandPart(a.name) && IsSmallHandPart(b.name)) return true;
 
         // СТОПА ПРОТИВ СВОЕГО ПАЛЬЦА НОГИ и стопы друг против друга.
         // Замер (tremor): Left Foot <-> Right Foot 3.3 см,
         // Left Foot <-> Left Toe 2.9 см. Это части ОДНОЙ опоры: у стопы
         // стоят сферы подошвы по мешу, у пальца — тоже, и они перекрываются
         // по построению. Сталкивать их — значит «драться» за один объём.
-        if (IsFootPart(a.name) && IsFootPart(b.name)) return true;
+        if (_footPartIgnore && IsFootPart(a.name) && IsFootPart(b.name)) return true;
 
         return false;
+    }
+
+    /// <summary>
+    /// Перестроить список игнорируемых пар с возможностью отключить
+    /// отдельные правила. Нужно для диагностики: понять, какое правило
+    /// ломает стойку.
+    /// </summary>
+    public void RebuildIgnorePairs(bool allowArmLeg, bool allowFootParts, bool allowFingerFinger)
+    {
+        _armLegIgnore = allowArmLeg;
+        _footPartIgnore = allowFootParts;
+        _fingerIgnore = allowFingerFinger;
+
+        // снять прежние запреты
+        foreach (var (a, b) in _ignorePairs)
+            if (a != null && b != null) Physics.IgnoreCollision(a, b, false);
+
+        _ignorePairs.Clear();
+        BuildIgnorePairs();
+    }
+
+    bool _armLegIgnore = true;
+    bool _footPartIgnore = true;
+    bool _fingerIgnore = true;
+
+    /// <summary>
+    /// ВЫКЛЮЧИТЬ КОЛЛАЙДЕРЫ ПАЛЬЦЕВ.
+    ///
+    /// Замер (finger_probe): это ЕДИНСТВЕННОЕ, что убирает дрожание.
+    ///   • как есть                       262.9 рад/с
+    ///   • мышцы выключены                525.7 рад/с  ← не в мышцах дело!
+    ///   • все суставы Locked              28.4 рад/с
+    ///   • коллайдеры пальцев ВЫКЛ          2.4 рад/с  ← дрожание исчезло
+    ///
+    /// Причина: фаланги одного пальца — капсулы и сферы диаметром 4 см на
+    /// костях длиной 4-7 см. Они перекрываются между собой и с соседними
+    /// пальцами по построению (замер: 124 пары контакта). Решатель на 160
+    /// телах не может их развести и просто «трясёт».
+    ///
+    /// Пальцам коллайдер не нужен: они не участвуют в опоре и не должны
+    /// ни с чем сталкиваться. Оставляем их как визуальную часть кисти —
+    /// они держатся шарнирами и повторяют позу.
+    /// </summary>
+    void DisableFingerColliders()
+    {
+        int off = 0;
+        foreach (var rb in bodies)
+        {
+            if (rb == null) continue;
+            string n = rb.name;
+            if (!(n.Contains("Index") || n.Contains("Middle") ||
+                  n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb"))) continue;
+            foreach (var c in rb.GetComponents<Collider>())
+            {
+                if (c == null || !c.enabled) continue;
+                c.enabled = false;
+                off++;
+            }
+        }
+        if (off > 0) Debug.Log($"[RAGDOLL] коллайдеров пальцев отключено: {off}");
     }
 
     /// <summary>Стопа или палец ноги — части одной опоры.</summary>

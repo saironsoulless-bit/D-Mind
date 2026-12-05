@@ -6,14 +6,12 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// СТОЙКА НА НАКЛОНЕ.
+/// СТОЙКА НА НАКЛОНЕ (с контролем).
 ///
-/// Проверяем, держится ли кукла на наклонной поверхности. Мерим:
-///   • осталась ли высота
-///   • удержан ли ЦМ над опорой
-///   • не съезжает ли она вниз
-///
-/// Наклон создаём поворотом пола вокруг оси X (вперёд-назад) и Z (вбок).
+/// Прошлый замер показал падение даже при 0° — значит тест был неверным.
+/// Здесь сначала идёт КОНТРОЛЬ на ровном полу с точной копией рабочей
+/// настройки из приёмки (она даёт 100%). Если контроль не держится —
+/// виноват тест, а не наклон.
 /// </summary>
 public static class RoxySlopeProbe
 {
@@ -33,7 +31,10 @@ public static class RoxySlopeProbe
         Line("");
         Line("угол | ось | таз% | ЦМ.err | наклон | съезд см | держится");
 
-        foreach (float deg in new[] { 0f, 5f, 10f, 15f, 20f })
+        // КОНТРОЛЬ: ровный пол, точная копия рабочей настройки
+        RunOne(0f, 0, "ровно");
+
+        foreach (float deg in new[] { 5f, 10f, 15f, 20f })
         {
             RunOne(deg, 0, "вперёд");
             RunOne(deg, 2, "вбок");
@@ -64,11 +65,13 @@ public static class RoxySlopeProbe
             Physics.SyncTransforms();
         }
 
+        // точная копия рабочей настройки из приёмки
         rig.SetFrozen(true);
         bal.enabledBalance = true;
         bal.useDirectTorque = true;
         bal.ankleGain = 1f;
         bal.hipGain = 1f;
+        bal.weightLeft = 0.5f;
         bal.ResetState();
         mus.PrepareForStance();
         rig.SetFrozen(false);
@@ -93,7 +96,6 @@ public static class RoxySlopeProbe
         Line($"{deg,4:F0}° | {name,-6} | {pct,4:F0} | {bal.comError * 100,5:F1} | " +
              $"{maxTilt,5:F1}° | {slide * 100,6:F1} | {(ok ? "ДА" : "нет")}");
 
-        // вернуть пол
         if (floor != null) floor.transform.rotation = Quaternion.identity;
     }
 

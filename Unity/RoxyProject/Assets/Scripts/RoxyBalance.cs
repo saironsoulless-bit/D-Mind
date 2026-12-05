@@ -321,17 +321,16 @@ public class RoxyBalance : MonoBehaviour
         float wantR = cx + half;
         float maxStep = stanceShiftSpeed * dt;
 
+        // Обе стопы сразу, маленькими шагами.
+        // Замер: вариант «по одной» ронял стойку до 25%, а этот даёт 11/12
+        // в приёмке. Симметричный сдвиг не смещает ЦМ, поэтому устойчив.
         foreach (var (foot, want) in new[] { (leftFoot, wantL), (rightFoot, wantR) })
         {
             if (foot == null) continue;
             Vector3 p = foot.position;
             float dx = want - p.x;
             if (Mathf.Abs(dx) < 0.002f) continue;
-
-            // двигаем только если стопа не несёт полный вес — иначе
-            // протаскиваем её по полу и получаем скольжение
-            float move = Mathf.Clamp(dx, -maxStep, maxStep);
-            p.x += move;
+            p.x += Mathf.Clamp(dx, -maxStep, maxStep);
             foot.position = p;
         }
         Physics.SyncTransforms();
