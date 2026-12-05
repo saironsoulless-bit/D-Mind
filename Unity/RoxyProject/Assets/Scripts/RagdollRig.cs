@@ -502,16 +502,18 @@ public class RagdollRig : MonoBehaviour
                 if (_demoT >= 1.5f) { Shot("01_frozen"); _demoStep = 1; _phaseT = 0f; }
                 break;
 
-            case 1:   // снять фиксатор и включить мышцы — кукла должна СТОЯТЬ
-                // ВАЖНО: раньше здесь только снимался фиксатор, а мышцы
-                // оставались расслабленными — кукла падала, и в плеере было
-                // видно падение вместо стойки (замер: hipsY 0.162 вместо 0.87).
+            case 1:   // снять фиксатор — мышцы ОСТАЮТСЯ РАССЛАБЛЕННЫМИ
+                // ВАЖНО (ТЗ): сила мышц — задача НЕЙРОСЕТИ, а не скрипта.
+                // Кукла должна падать так же, как чистый рэгдолл, пока сеть
+                // не начнёт подавать силу. Никаких PrepareForStance здесь:
+                // он включал жёсткие пружины, и кукла «стояла» скриптом —
+                // заказчик видел это как паралич.
                 if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
-                if (_muscles != null) _muscles.PrepareForStance();
+                if (_muscles != null) _muscles.RelaxAll();
                 if (_balance == null) _balance = GetComponent<RoxyBalance>();
                 if (_balance != null)
                 {
-            _balance.enabledBalance = false;   // управление только через нейросеть
+                    _balance.enabledBalance = false;   // управление только через нейросеть
                     _balance.useDirectTorque = true;
                     _balance.ankleGain = 1f;
                     _balance.hipGain = 1f;
@@ -605,7 +607,9 @@ public class RagdollRig : MonoBehaviour
         {
             RestoreLocalPose();
             if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
-            if (_muscles != null) _muscles.PrepareForStance();
+            // МЫШЦЫ РАССЛАБЛЕНЫ. Силу подаёт только нейросеть (RoxySpinalCord).
+            // Скриптовое включение пружин = паралич, заказчик это запретил.
+            if (_muscles != null) _muscles.RelaxAll();
             if (_balance == null) _balance = GetComponent<RoxyBalance>();
             if (_balance != null) { _balance.ResetState(); _balance.enabledBalance = false; }
 
@@ -654,8 +658,8 @@ public class RagdollRig : MonoBehaviour
         foreach (var rb in bodies)
             if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
 
-        // 3. включить мышцы заново
-        if (_muscles != null) _muscles.PrepareForStance();
+        // 3. мышцы НЕ включаем — силу подаёт только нейросеть
+        if (_muscles != null) _muscles.RelaxAll();
 
         Physics.simulationMode = prevMode;
         if (_balance != null) _balance.ResetState();
@@ -684,7 +688,10 @@ public class RagdollRig : MonoBehaviour
 
     RoxyMuscles _muscles;
     RoxyBalance _balance;
-    bool _musclesActive = true;
+    // ПО УМОЛЧАНИЮ МЫШЦЫ РАССЛАБЛЕНЫ.
+    // Силу подаёт только нейросеть (RoxySpinalCord), а не скрипт.
+    // Кнопка в HUD остаётся для ручной проверки.
+    bool _musclesActive = false;
 
     public void ResetPose()
     {

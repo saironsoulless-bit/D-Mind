@@ -56,6 +56,9 @@ class V:
     def __getitem__(self, i):
         return (self.x, self.y, self.z)[i]
 
+    def __setitem__(self, i, val):
+        setattr(self, ("x", "y", "z")[i], float(val))
+
     def __repr__(self):
         return f"V({self.x:.3f},{self.y:.3f},{self.z:.3f})"
 
@@ -123,6 +126,24 @@ class Action:
         self.fcurves = []
 
 
+class Mat3:
+    """Матрица 3x3: columns = локальные оси в мировых координатах."""
+
+    def __init__(self, cols):
+        self.cols = [[float(c[0]), float(c[1]), float(c[2])] for c in cols]
+
+    def to_3x3(self):
+        return self
+
+    def normalized(self):
+        return self
+
+    def __matmul__(self, v):
+        if isinstance(v, Mat3):
+            raise TypeError("matrix @ matrix not supported in fake")
+        return V((sum(self.cols[k][i] * v[k] for k in range(3)) for i in range(3)))
+
+
 class Bone:
     def __init__(self, name, head, direction, length):
         self.name = name
@@ -131,9 +152,7 @@ class Bone:
         ref = V((0, 0, 1)) if abs(by.z) < 0.9 else V((0, -1, 0))
         bx = by.cross(ref).normalized()
         bz = bx.cross(by)
-        self.basis = [[bx.x, by.x, bz.x],
-                      [bx.y, by.y, bz.y],
-                      [bx.z, by.z, bz.z]]
+        self.matrix_local = Mat3([bx, by, bz])
         self.length = length
 
 
@@ -153,7 +172,7 @@ class PoseBone:
     def tail(self):
         r = mat_from_euler(self.rotation_euler.v)
         local = mvec(r, V((0.0, self.bone.length, 0.0)))
-        return self.bone.head + mvec(self.bone.basis, local)
+        return self.bone.head + self.bone.matrix_local @ local
 
     def keyframe_insert(self, path, index=-1, frame=0, group=""):
         if path != "rotation_euler" or index < 0:
@@ -327,8 +346,8 @@ def main():
 
     # --- реальный прогон с ключами ---------------------------------------
     rig2 = make_rig()
-    run(path, rig2)
-    g["main"]()
+    g2 = run(path, rig2)
+    g2["main"]()
     scene = sys.modules["bpy"].context.scene
 
     assert KEYS, "ключи не созданы"
@@ -345,14 +364,15 @@ def main():
             assert scene.frame_start <= f <= scene.frame_end, \
                 f"{bone}[{idx}] кадр {f} вне {scene.frame_start}..{scene.frame_end}"
 
-    # амплитуды не выходят за диапазоны ролей
+    # амплитуды не выходят за диапазоны ролей (с учётом знака оси)
     role_of = {}
     for item in plan:
         for b in item["bones"]:
             for role in ("bend", "spread", "twist"):
                 if role in item["roles"]:
-                    axis, _ = b["map"][role]
-                    role_of[(b["name"], axis)] = (role, item["roles"][role])
+                    axis, sign = b["map"][role]
+                    lo, hi = item["roles"][role]
+                    role_of[(b["name"], axis)] = (role, (sign * lo, sign * hi))
 
     for (bone, idx), pts in per_channel.items():
         role, (lo, hi) = role_of[(bone, idx)]
@@ -360,6 +380,9 @@ def main():
             deg = math.degrees(v)
             assert min(lo, hi) - 0.01 <= deg <= max(lo, hi) + 0.01, \
                 f"{bone}.{role}: {deg:.1f}° вне {lo}..{hi}"
+        # крайние точки действительно достигаются
+        assert max(abs(math.degrees(v)) for _, v in pts) >= 0.95 * max(abs(lo), abs(hi)) - 0.01, \
+            f"{bone}.{role}: амплитуда не выбрана полностью"
 
     # последний кадр всех костей совпадает с frame_end
     last = max(f for _, _, f, _ in KEYS)

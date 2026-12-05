@@ -35,6 +35,7 @@ PHASE       = 4             # сдвиг фазы левой/правой сто
 GAP         = 2             # пауза между суставами, кадров
 START_FRAME = 1
 PROBE_DEG   = 10.0          # угол пробы для калибровки осей
+ACTION_NAME = "ROM_Mobility_Test"
 REPORT_ONLY = False         # True = только напечатать таблицу, не трогать сцену
 EXPORT_FBX  = False         # True = после сборки сохранить FBX рядом с .blend
 ONLY_BONES  = []            # [] = все суставы; ["LeftForeArm"] = проверить один
@@ -49,7 +50,9 @@ UP      = Vector((0.0, 0.0, 1.0))
 # roles     — диапазоны в градусах, «плюс» = сгибание/отведение по смыслу;
 # bend_dir  — куда должен ехать хвост кости при сгибании:
 #             front / back / up / down;
-# spread_out— отведение наружу (плечо, бедро): знак оси берётся по подъёму.
+# spread_dir— куда уходит хвост при отведении:
+#             "up"   — плечо (в T-позе рука уже в стороны, отведение = вверх);
+#             "side" — бедро (наружу от средней линии).
 
 JOINTS = [
     # --- позвоночник и шея ---
@@ -60,9 +63,11 @@ JOINTS = [
     dict(bones=["Head"],   roles={"bend": (-25, 35), "spread": (-25, 25), "twist": (-30, 30)}, bend_dir="front"),
 
     # --- плечи / локти / кисти ---
+    # Mixamo стоит в T-позе, поэтому плечо уже отведено на 90°:
+    # +90 = рука вверх, -45 = рука вниз к корпусу. Для A-позы поставь (-45, 135).
     dict(bones=["LeftArm", "RightArm"],
-         roles={"bend": (0, 170), "spread": (0, 160), "twist": (-70, 70)},
-         bend_dir="front", spread_out=True),
+         roles={"bend": (0, 135), "spread": (-45, 90), "twist": (-70, 70)},
+         bend_dir="front", spread_dir="up"),
     dict(bones=["LeftForeArm", "RightForeArm"],
          roles={"bend": (0, 145)}, bend_dir="front"),
     dict(bones=["LeftHand", "RightHand"],
@@ -72,7 +77,7 @@ JOINTS = [
     # --- бёдра / колени / стопы ---
     dict(bones=["LeftUpLeg", "RightUpLeg"],
          roles={"bend": (0, 120), "spread": (0, 45), "twist": (-40, 40)},
-         bend_dir="front", spread_out=True),
+         bend_dir="front", spread_dir="side"),
     dict(bones=["LeftLeg", "RightLeg"],
          roles={"bend": (0, 135)}, bend_dir="back"),
     dict(bones=["LeftFoot", "RightFoot"],
@@ -122,33 +127,57 @@ def resolve_bone(rig, canonical):
     return None
 
 
-def calibrate(pb, bend_dir, spread_out):
+def bone_basis(pb):
+    """Поворот кости в покое: матрица «локальные оси кости -> оси арматуры»."""
+    return pb.bone.matrix_local.to_3x3().normalized()
+
+
+def probe_displacement(pb, axis_index, angle_deg):
     """
-    Двигает хвост кости по каждой локальной оси и раскладывает оси по ролям:
+    Аналитическая проба: куда уедет хвост кости, если повернуть её на angle_deg
+    вокруг локальной оси axis_index. Считаем по rest-матрице кости, а не по
+    текущей позе, — результат не зависит от депсграфа, IK и порядка обновлений.
+    """
+    m = bone_basis(pb)
+    axis_local = Vector((0.0, 0.0, 0.0))
+    axis_local[axis_index] = 1.0
+    world_axis = (m @ axis_local).normalized()
+
+    world_tail = m @ Vector((0.0, pb.bone.length, 0.0))
+
+    ang = math.radians(angle_deg)
+    cos_a, sin_a = math.cos(ang), math.sin(ang)
+    rotated = (world_tail * cos_a
+               + world_axis.cross(world_tail) * sin_a
+               + world_axis * (world_axis.dot(world_tail) * (1.0 - cos_a)))
+    return rotated - world_tail
+
+
+def calibrate(pb, bend_dir, spread_dir):
+    """
+    Раскладывает локальные оси кости по ролям:
       twist  — ось, вокруг которой хвост почти не едет (скрутка вдоль кости);
-      bend   — из оставшихся та, что сильнее двигает хвост вперёд/назад;
+      bend   — из оставшихся та, что сильнее двигает хвост по подсказке bend_dir;
       spread — оставшаяся.
     Возвращает {роль: (индекс_оси, знак)} или None, если кость не двигается.
     """
-    saved = pb.rotation_euler.copy()
-    base = pb.tail.copy()
-    disp = {}
-    for i in range(3):
-        e = pb.rotation_euler.copy()
-        e[i] += math.radians(PROBE_DEG)
-        pb.rotation_euler = e
-        bpy.context.view_layer.update()
-        disp[i] = pb.tail - base
-    pb.rotation_euler = saved
-    bpy.context.view_layer.update()
+    disp = {i: probe_displacement(pb, i, PROBE_DEG) for i in range(3)}
 
     mags = {i: disp[i].length for i in range(3)}
-    if max(mags.values()) < 1e-6:
+    max_mag = max(mags.values())
+    if max_mag < 1e-9:
         return None
 
-    twist_axis = min(mags, key=mags.get)
+    # ось скрутки — та, вокруг которой хвост кости практически не двигается
+    dead = [i for i in range(3) if mags[i] < 0.25 * max_mag]
+    twist_axis = min(dead, key=mags.get) if dead else min(mags, key=mags.get)
     rest = [i for i in (0, 1, 2) if i != twist_axis]
-    bend_axis = max(rest, key=lambda i: abs(disp[i].dot(FORWARD)))
+
+    # ось сгибания ищем по той же подсказке, по которой потом берём знак:
+    # для стопы это «вверх», для кисти «вниз», для остальных «вперёд».
+    # Ничьи разрешаем по величине смещения, иначе выбор зависит от порядка осей.
+    bend_hint = DIRS.get(bend_dir) or FORWARD
+    bend_axis = max(rest, key=lambda i: (round(abs(disp[i].dot(bend_hint)), 9), mags[i]))
     spread_axis = [i for i in rest if i != bend_axis][0]
 
     def sign_for(axis, hints):
@@ -166,11 +195,13 @@ def calibrate(pb, bend_dir, spread_out):
     bend_sign = sign_for(bend_axis, [DIRS.get(bend_dir)])
 
     spread_sign = 1
-    if spread_out:
-        # отведение — всегда наружу от средней линии; для плеча «наружу» = вверх,
-        # для бедра = в сторону, поэтому подсказок две и они разного приоритета
+    if spread_dir == "up":
+        # плечо: в T-позе рука уже в стороны, поэтому отведение — это подъём
+        spread_sign = sign_for(spread_axis, [UP])
+    elif spread_dir == "side":
+        # бедро: отведение — наружу от средней линии
         side = SIDE if pb.head.dot(SIDE) >= 0 else -SIDE
-        spread_sign = sign_for(spread_axis, [side, UP])
+        spread_sign = sign_for(spread_axis, [side])
 
     return {
         "bend":   (bend_axis, bend_sign),
@@ -239,7 +270,7 @@ def build_plan(rig):
                 missing.append(name)
                 continue
             pb.rotation_mode = "XYZ"
-            mapping = calibrate(pb, item.get("bend_dir"), item.get("spread_out", False))
+            mapping = calibrate(pb, item.get("bend_dir"), item.get("spread_dir"))
             if mapping is None:
                 missing.append(name + " (кость не двигается)")
                 continue
@@ -311,9 +342,21 @@ def main():
     scene = bpy.context.scene
     scene.render.fps = FPS
 
-    # старый экшен отвязываем (не удаляем — вдруг пригодится)
+    # старый экшен отвязываем и убираем, чтобы повторный запуск не плодил копии
     ad = rig.animation_data or rig.animation_data_create()
+    old = ad.action
     ad.action = None
+    if old is not None and old.users <= 1:
+        try:
+            bpy.data.actions.remove(old)
+        except Exception:
+            pass
+    stale = bpy.data.actions.get(ACTION_NAME)
+    if stale is not None and stale.users == 0:
+        try:
+            bpy.data.actions.remove(stale)
+        except Exception:
+            pass
 
     # новые ключи сразу с правильными ручками — не надо потом чинить кривые
     try:
@@ -340,7 +383,7 @@ def main():
 
     act = rig.animation_data.action
     if act:
-        act.name = "ROM_Mobility_Test"
+        act.name = ACTION_NAME
         act.use_fake_user = True
         n = smooth_curves(act)
         print(f"Сглажено f-кривых: {n}")
@@ -372,7 +415,7 @@ def main():
         bpy.context.view_layer.objects.active = prev_active
 
     print(f"Готово: кадры {START_FRAME}..{end}, "
-          f"{(end - START_FRAME + 1) / FPS:.1f} с. Экшен: ROM_Mobility_Test")
+          f"{(end - START_FRAME + 1) / FPS:.1f} с. Экшен: {ACTION_NAME}")
 
 
 main()
