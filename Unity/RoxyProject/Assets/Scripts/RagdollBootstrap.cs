@@ -10,6 +10,12 @@ public class RagdollBootstrap : MonoBehaviour
 {
     void Awake()
     {
+        // В обычной игре физика должна идти сама. В batchmode редактора тесты
+        // переключают режим на Script вручную, поэтому здесь выставляем
+        // FixedUpdate ТОЛЬКО когда работаем не в batchmode.
+        if (!Application.isBatchMode)
+            Physics.simulationMode = SimulationMode.FixedUpdate;
+
         var rig = FindFirstObjectByType<RagdollRig>();
         if (rig == null) return;
 

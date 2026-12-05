@@ -112,10 +112,13 @@ public class RagdollRig : MonoBehaviour
         // будет опираться на неверную точку опоры.
         Physics.defaultContactOffset = 0.008f;
 
-        // ВАЖНО: режим симуляции мог остаться Script от замеров в редакторе —
-        // тогда физика не продвигается сама и кукла «висит». Возвращаем обычный.
-        if (Physics.simulationMode != SimulationMode.FixedUpdate)
-            Physics.simulationMode = SimulationMode.FixedUpdate;
+        // ВАЖНО: режим симуляции НЕ трогаем здесь.
+        // Раньше тут принудительно ставился FixedUpdate — из-за этого замеры
+        // в batchmode (где нужен ручной шаг SimulationMode.Script) не двигали
+        // физику вообще: Physics.Simulate() молча ничего не делал, и приводы
+        // выглядели «неработающими».
+        // В обычной игре FixedUpdate выставляется один раз при загрузке сцены
+        // в RagdollBootstrap, а не в инициализации.
 
         SetFrozen(frozen);
     }
@@ -403,7 +406,17 @@ public class RagdollRig : MonoBehaviour
                 rb.WakeUp();
             }
         }
+
+        // мышцы работают только когда кукла не на фиксаторе
+        if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
+        if (_muscles != null)
+        {
+            if (value) _muscles.RelaxAll();
+            else _muscles.RestoreAll();
+        }
     }
+
+    RoxyMuscles _muscles;
 
     public void ResetPose()
     {

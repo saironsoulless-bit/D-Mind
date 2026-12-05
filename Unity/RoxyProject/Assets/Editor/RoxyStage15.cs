@@ -125,6 +125,27 @@ public static class RoxyStage15
         var rig = root.GetComponent<RagdollRig>();
         if (rig == null) rig = root.AddComponent<RagdollRig>();
         if (root.GetComponent<RagdollBootstrap>() == null) root.AddComponent<RagdollBootstrap>();
+
+        // ---- МЫШЦЫ + РАВНОВЕСИЕ ----
+        var mus = root.GetComponent<RoxyMuscles>();
+        if (mus == null) mus = root.AddComponent<RoxyMuscles>();
+        mus.bodies = allBodies;
+
+        var bal = root.GetComponent<RoxyBalance>();
+        if (bal == null) bal = root.AddComponent<RoxyBalance>();
+        bal.muscles = mus;
+        bal.bodies = allBodies;
+        bal.leftFoot = root.transform.Find("Armature/Hips/Left leg/Left Knee/Left Foot");
+        bal.rightFoot = root.transform.Find("Armature/Hips/Right leg/Right Knee/Right Foot");
+        if (bal.leftFoot == null || bal.rightFoot == null)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Left Foot" && bal.leftFoot == null) bal.leftFoot = t;
+                if (t.name == "Right Foot" && bal.rightFoot == null) bal.rightFoot = t;
+            }
+        }
+        L($"[S15] равновесие: leftFoot={(bal.leftFoot != null)} rightFoot={(bal.rightFoot != null)}");
         rig.bones = allBodies.Select(b => b.transform).ToArray();
         rig.bodies = allBodies;
         rig.joints = root.GetComponentsInChildren<ConfigurableJoint>(true);
@@ -684,23 +705,56 @@ public static class RoxyStage15
 
         foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
-        // ---- сферы по подошве: точная опора без лишних пересечений ----
-        // Выпуклый меш стопы пробовали — он задевал голень и мелкие кости руки
-        // и давал 4 см ложного проникновения. Сферы по подошве дают 0.03%.
+        // ---- сферы: НЕ добавляем, они торчат над стопой и не дают опоры ----
+        // (проверено замером: низ сфер оказывался на 15-19 см ВЫШЕ подошвы,
+        //  потому что picked[i].y — точка подошвы, а подъём на 1.6 радиуса
+        //  уводил их вверх). Опора — только плита.
         bool meshOk = false;
 
         // ---- сферы по подошве как запасная опора ----
         float rLocal = radius / scale;
-        for (int i = 0; i < picked.Count; i++)
-        {
-            Vector3 centerWorld = picked[i] + Vector3.up * radius;
-            var sph = foot.gameObject.AddComponent<SphereCollider>();
-            sph.radius = rLocal;
-            sph.center = foot.InverseTransformPoint(centerWorld);
-            sph.material = RagdollMaterial();
-        }
+        // Сферы убраны: их низ оказывался выше подошвы, и они только мешали.
+        // Вся опора стопы — плита ниже.
+        _ = rLocal;
 
-        info = $"{(meshOk ? "выпуклый меш + " : "")}сфер {picked.Count} × r={radius:F3} м " +
+        // ПОДОШВА: тонкая плита под всей стопой — единственная опора стопы.
+        //
+        // Центр и размеры считаем В ЛОКАЛЬНЫХ ОСЯХ КОСТИ, а затем подгоняем
+        // по факту: сдвигаем центр, пока НИЗ плиты в мире не совпадёт с самой
+        // низкой точкой подошвы. Раньше центр брался в мировых координатах и
+        // переводился как локальная точка — плита уезжала на 5-6 см выше
+        // подошвы, кукла стояла в воздухе и падала.
+        float soleMinWorld = picked.Min(p => p.y);
+        const float plateThick = 0.010f;            // 10 мм
+
+        float worldWidth = width * 1.05f;
+        float worldLength = span + radius * 2f;
+
+        float s = foot.lossyScale.y;
+        if (s < 1e-4f) s = 1f;
+
+        var plate = foot.gameObject.AddComponent<BoxCollider>();
+        plate.size = new Vector3(worldWidth / s, plateThick / s, worldLength / s);
+
+        // стартовый центр — геометрический центр подошвы
+        Vector3 soleCenterWorld = new Vector3(
+            picked.Average(p => p.x),
+            soleMinWorld,
+            picked.Average(p => p.z));
+        plate.center = foot.InverseTransformPoint(soleCenterWorld);
+
+        // подгонка: низ плиты должен лечь ровно на подошву
+        for (int iter = 0; iter < 10; iter++)
+        {
+            Physics.SyncTransforms();
+            float err = plate.bounds.min.y - soleMinWorld;
+            if (Mathf.Abs(err) < 0.0005f) break;
+            plate.center += foot.InverseTransformVector(Vector3.up * (-err));
+        }
+        plate.material = RagdollMaterial();
+
+        info = $"плита {worldWidth:F3}×{plateThick:F3}×{worldLength:F3} м, " +
+               $"подошва Y={soleMinWorld:F4}, низ плиты Y={plate.bounds.min.y:F4} " +
                $"(вершин {verts.Count})";
         return true;
     }
