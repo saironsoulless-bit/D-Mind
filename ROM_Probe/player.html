@@ -50,14 +50,24 @@
   }
   .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
   .card h2 { font-size: 10px; letter-spacing: .14em; color: var(--dim); margin: 0 0 8px; font-weight: 600; }
+  /* карточка «сейчас измеряется» всегда на виду */
+  .card.sticky { position: sticky; top: -14px; z-index: 5; background: var(--panel2); box-shadow: 0 6px 16px rgba(0,0,0,.55); }
 
   .now-bone { font-size: 17px; color: var(--txt); margin-bottom: 2px; }
   .now-role { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; }
   .now-deg { font-size: 30px; color: var(--accent); line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .now-deg small { font-size: 13px; color: var(--dim); }
+  .now-raw { font-size: 10px; color: var(--dim); margin-top: 2px; }
   .badge { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 9px; letter-spacing: .08em; }
   .badge.hold { background: rgba(53,208,127,.16); color: var(--hold); border: 1px solid rgba(53,208,127,.35); }
   .badge.move { background: rgba(255,157,46,.14); color: var(--accent); border: 1px solid rgba(255,157,46,.35); }
+
+  /* шкала диапазона */
+  .gauge { margin-top: 10px; }
+  .gauge-bar { position: relative; height: 8px; background: #0e1218; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .gauge-fill { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, #2a3546, #3d4c63); }
+  .gauge-mark { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .gauge-ends { display: flex; justify-content: space-between; font-size: 10px; color: var(--dim); margin-top: 3px; }
 
   table { width: 100%; border-collapse: collapse; font-size: 11px; }
   td { padding: 2px 0; vertical-align: top; }
@@ -106,12 +116,20 @@
   <div id="stage"><canvas id="cv"></canvas></div>
 
   <aside>
-    <div class="card">
+    <div class="card sticky">
       <h2>СЕЙЧАС ИЗМЕРЯЕТСЯ</h2>
       <div class="now-bone" id="nowBone">—</div>
       <div class="now-role" id="nowRole">—</div>
       <div class="now-deg" id="nowDeg">—</div>
+      <div class="now-raw" id="nowRaw">—</div>
       <div style="margin-top:8px"><span class="badge" id="nowKind">—</span></div>
+      <div class="gauge">
+        <div class="gauge-bar">
+          <div class="gauge-fill" id="gFill"></div>
+          <div class="gauge-mark" id="gMark"></div>
+        </div>
+        <div class="gauge-ends"><span id="gLo">—</span><span id="gHi">—</span></div>
+      </div>
     </div>
 
     <div class="card">
@@ -305,18 +323,26 @@
     const boneEl = document.getElementById('nowBone');
     const roleEl = document.getElementById('nowRole');
     const degEl = document.getElementById('nowDeg');
+    const rawEl = document.getElementById('nowRaw');
     const kindEl = document.getElementById('nowKind');
 
     if (!e) {
       boneEl.textContent = '—'; roleEl.textContent = 'нейтраль';
-      degEl.textContent = '0°'; kindEl.textContent = '—';
+      degEl.textContent = '0°'; rawEl.textContent = '';
+      kindEl.textContent = '—';
       kindEl.className = 'badge';
+      setGauge(null, null, 0);
     } else {
       boneEl.textContent = e.canon;
       roleEl.textContent = ({ bend: 'сгибание', spread: 'отведение', twist: 'скрутка' })[e.role] || e.role;
-      degEl.innerHTML = (e.deg > 0 ? '+' : '') + e.deg.toFixed(0) + '<small>°</small>';
+      degEl.innerHTML = (e.anat > 0 ? '+' : '') + e.anat.toFixed(0) + '<small>°</small>';
+      rawEl.textContent = 'локальная ось: ' + (e.raw > 0 ? '+' : '') + e.raw.toFixed(1) + '°';
       kindEl.textContent = e.hold ? 'ОКНО ЗАМЕРА' : 'движение';
       kindEl.className = 'badge ' + (e.hold ? 'hold' : 'move');
+
+      const dof = D.dofs[e.canon] && D.dofs[e.canon][e.role];
+      if (dof) setGauge(dof.min, dof.max, e.anat);
+      else setGauge(null, null, 0);
     }
 
     document.getElementById('pCanon').textContent = e ? e.canon : '—';
@@ -325,6 +351,28 @@
     document.getElementById('pTime').textContent = ((frame) / FPS).toFixed(2) + ' с';
     document.getElementById('frameNum').textContent = (frame + D.frame_start) + ' / ' + D.frame_end;
     document.getElementById('scrub').value = frame;
+  }
+
+  // шкала: где текущий угол внутри анатомического диапазона
+  function setGauge(lo, hi, val) {
+    const fill = document.getElementById('gFill');
+    const mark = document.getElementById('gMark');
+    if (lo === null || hi === null) {
+      fill.style.width = '0%'; mark.style.left = '0%';
+      document.getElementById('gLo').textContent = '—';
+      document.getElementById('gHi').textContent = '—';
+      return;
+    }
+    const span = Math.max(hi - lo, 0.001);
+    const zero = (0 - lo) / span;
+    const left = Math.min(zero, 1);
+    const right = Math.max(zero, 0);
+    fill.style.left = (left * 100) + '%';
+    fill.style.width = (Math.max(right - left, 0) * 100) + '%';
+    const t = Math.max(0, Math.min(1, (val - lo) / span));
+    mark.style.left = (t * 100) + '%';
+    document.getElementById('gLo').textContent = lo.toFixed(0) + '°';
+    document.getElementById('gHi').textContent = hi.toFixed(0) + '°';
   }
 
   // ---------- управление ----------

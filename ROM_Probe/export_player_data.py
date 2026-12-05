@@ -90,7 +90,10 @@ for ev in events:
                 "bone": ev["bone"],
                 "canon": ev["canonical"],
                 "role": ev["role"],
-                "deg": round(ev["sign"] * ev["deg"], 2),
+                # anat — анатомический угол (плюс = сгибание/отведение),
+                # raw  — сырое значение локальной оси, как в манифесте
+                "anat": round(ev["deg"], 2),
+                "raw": round(ev["sign"] * ev["deg"], 2),
                 "plane": ev["plane"],
                 "hold": ev["kind"] == "hold",
             }
@@ -123,6 +126,24 @@ for f in all_frames:
         "e": cur,
     })
 
+# --- диапазоны по каждой степени свободы (для шкалы в плеере) ---
+dofs = {}
+for item in plan:
+    for bone in item["bones"]:
+        key = bone["name"]
+        entry = dofs.setdefault(key, {})
+        for role in ("bend", "spread", "twist"):
+            if role not in item["roles"]:
+                continue
+            axis, sign = bone["map"][role]
+            lo, hi = item["roles"][role]
+            entry[role] = {
+                "min": lo,
+                "max": hi,
+                "plane": g["plane_of"](bone["pb"], axis, role == "twist"),
+                "bone": bone["pb"].name,
+            }
+
 # --- габариты, чтобы плеер сам подобрал масштаб ---
 lo = [1e9, 1e9, 1e9]
 hi = [-1e9, -1e9, -1e9]
@@ -142,6 +163,7 @@ doc = {
     "missing": missing,
     "bones": draw,
     "edges": edges,
+    "dofs": dofs,
     "bounds": {"lo": lo, "hi": hi},
     "frames": frames,
 }
