@@ -252,6 +252,28 @@ public class RoxySpinalCord : MonoBehaviour
         // последние motorJoints.Length значений — сила каждой мышцы (0..1)
         int forceOffset = motorJoints.Length;
 
+        // ОБНУЛИТЬ ВСЕ МЫШЦЫ, КРОМЕ УПРАВЛЯЕМЫХ СЕТЬЮ.
+        //
+        // ПРОБЛЕМА (замер обучения): фитнес стоял на 0.13-0.28, время стойки
+        // 1-3 с. Причина — сеть управляла 8 суставами, а остальные 38 мышц
+        // (руки, шея, пальцы, торс) жёстко держали позу покоя с ПОЛНОЙ силой.
+        // Они гасили любые коррекции, которые давала сеть: ноги пытались
+        // балансировать, а торс и руки были как бетон.
+        //
+        // Теперь неуправляемые мышцы держат позу МЯГКО (активация 0.35) —
+        // как человек в стойке «смирно»: руки висят, но не напряжены.
+        // Полную силу получают только те суставы, которыми управляет сеть.
+        const float PassiveActivation = 0.35f;
+        if (muscles != null)
+        {
+            foreach (var m in muscles.All)
+            {
+                if (m.joint == null) continue;
+                if (IsMotor(m.bone)) continue;      // их задаст сеть ниже
+                ApplyMuscle(m.bone, 0f, PassiveActivation);
+            }
+        }
+
         for (int i = 0; i < motorJoints.Length; i++)
         {
             if (_joints[i] == null) continue;
@@ -271,6 +293,14 @@ public class RoxySpinalCord : MonoBehaviour
 
             ApplyMuscle(motorJoints[i], ang, activation);
         }
+    }
+
+    /// <summary>Управляет ли сеть этим суставом.</summary>
+    bool IsMotor(string bone)
+    {
+        for (int i = 0; i < motorJoints.Length; i++)
+            if (motorJoints[i] == bone) return true;
+        return false;
     }
 
     /// <summary>
