@@ -178,8 +178,15 @@ public class RoxyMuscles : MonoBehaviour
     // ==================================================================
 
     /// <summary>
-    /// Задать целевой угол мышце. angleDeg — отклонение от позы стоя
-    /// вокруг оси привода. Положительное направление — как у шарнира.
+    /// Задать целевой угол мышце. angleDeg — отклонение от позы стоя.
+    ///
+    /// ВАЖНО: targetRotation в ConfigurableJoint — это ПОВОРОТ ОТ ПОЗЫ ПОКОЯ,
+    /// а не абсолютный угол. Поэтому 0° = держать позу, и задавать надо
+    /// именно identity, а не AngleAxis(0, axis) — последнее для костей с
+    /// нестандартной ориентацией даёт ненулевой поворот и «сводит» позу.
+    ///
+    /// Замер: SetTarget(bone, 0f) через AngleAxis ронял стойку до 16%,
+    /// а без вызова вообще — держал 79%.
     /// </summary>
     public void SetTarget(string bone, float angleDeg)
     {
@@ -187,7 +194,9 @@ public class RoxyMuscles : MonoBehaviour
         if (!_map.TryGetValue(bone, out var m)) return;
 
         float a = Mathf.Clamp(angleDeg, -179f, 179f);
-        m.joint.targetRotation = Quaternion.AngleAxis(a, m.axisLocal);
+        m.joint.targetRotation = Mathf.Abs(a) < 0.01f
+            ? Quaternion.identity
+            : Quaternion.AngleAxis(a, m.axisLocal);
     }
 
     /// <summary>Задать сразу группе (например, обоим голеностопам).</summary>

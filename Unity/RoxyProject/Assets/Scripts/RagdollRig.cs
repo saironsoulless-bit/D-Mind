@@ -445,6 +445,11 @@ public class RagdollRig : MonoBehaviour
         foreach (var rb in bodies)
             if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
         Physics.SyncTransforms();
+
+        // сбросить память регулятора — после скачка позы его comVelocity
+        // недействительна
+        if (_balance == null) _balance = GetComponent<RoxyBalance>();
+        if (_balance != null) _balance.ResetState();
     }
 
     RoxyMuscles _muscles;
@@ -474,6 +479,11 @@ public class RagdollRig : MonoBehaviour
         foreach (var b in _balls) if (b != null) Destroy(b);
         _balls.Clear();
         _thrown = 0;
+
+        // сбросить память регулятора равновесия — иначе он считает скорость
+        // от прошлого положения и выдаёт неверные команды
+        if (_balance == null) _balance = GetComponent<RoxyBalance>();
+        if (_balance != null) _balance.ResetState();
     }
 
     // ------------------------------------------------------------------

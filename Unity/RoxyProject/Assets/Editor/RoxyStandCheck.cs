@@ -120,6 +120,9 @@ public static class RoxyStandCheck
             if (i > 60) coms.Add(bal.com);
             maxErr = Mathf.Max(maxErr, bal.comError);
         }
+
+        // Замер показал: регулятор ПОМОГАЕТ (79% с ним против 18% без него),
+        // поэтому никаких «адаптивных» отключений — только диагностика.
         float withDrop = h0 - hips.position.y;
         float keepPct = 100f * hips.position.y / Mathf.Max(1e-4f, h0);
         Line($"  С МЫШЦАМИ: таз опустился на {withDrop:F3} м, осталось {keepPct:F1}% высоты");

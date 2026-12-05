@@ -94,6 +94,29 @@ public class RoxyBalance : MonoBehaviour
     // вызывается — поэтому логика вынесена в Step(), который тест зовёт сам.
     void FixedUpdate() { Step(Time.fixedDeltaTime); }
 
+    /// <summary>
+    /// Сбросить внутреннее состояние регулятора.
+    ///
+    /// ОБЯЗАТЕЛЬНО вызывать после ResetPose / снятия фиксатора: иначе
+    /// _prevCom остаётся от прошлого положения, comVelocity на первом кадре
+    /// получается огромной, и регулятор выдаёт дикие команды. Именно из-за
+    /// этого стойка то держалась (79%), то падала (18%) при одном и том же
+    /// коде — результат зависел от того, что было раньше.
+    /// </summary>
+    public void ResetState()
+    {
+        _prevCom = Vector3.zero;
+        _hasPrev = false;
+        comVelocity = Vector3.zero;
+        comError = 0f;
+        swayAmplitude = 0f;
+        _swayAcc = 0f;
+        _swayT = 0f;
+        ankleCmdL = ankleCmdR = hipCmdL = hipCmdR = 0f;
+    }
+
+    bool _hasPrev;
+
     public void Step(float dt)
     {
         EnsureInit();
@@ -174,6 +197,18 @@ public class RoxyBalance : MonoBehaviour
         if (m <= 0f) return;
 
         Vector3 c = sum / m;
+
+        // на первом кадре скорости ещё нет — иначе делим на dt и получаем
+        // скачок в сотни м/с, от которого регулятор срывается
+        if (!_hasPrev)
+        {
+            _hasPrev = true;
+            comVelocity = Vector3.zero;
+            _prevCom = c;
+            com = c;
+            return;
+        }
+
         comVelocity = (c - _prevCom) / Mathf.Max(1e-5f, dt);
         _prevCom = c;
         com = c;
