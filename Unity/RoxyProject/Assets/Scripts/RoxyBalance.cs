@@ -97,6 +97,18 @@ public class RoxyBalance : MonoBehaviour
     /// <summary>Предел бокового наклона бедра, градусы.</summary>
     public float maxHipSideDeg = 20f;
 
+    [Header("Колени")]
+    /// <summary>
+    /// Сгиб колена на сантиметр ошибки ЦМ, градусы.
+    /// Замер (joint_motion): без этого колено не двигалось (0.7°),
+    /// и кукла раскачивалась тазом на 48 см вбок.
+    /// </summary>
+    public float kneeGain = 0.8f;
+    /// <summary>Демпфирование по вертикальной скорости ЦМ, градусы на м/с.</summary>
+    public float kneeDamping = 0.15f;
+    /// <summary>Предел сгиба колена в стойке, градусы.</summary>
+    public float maxKneeDeg = 18f;
+
     [Header("Прямой момент (ankle strategy)")]
     /// <summary>
     /// Включить прямое приложение момента к стопам.
@@ -141,6 +153,60 @@ public class RoxyBalance : MonoBehaviour
     public float tiltFwdDeg, tiltSideDeg;
     public float tiltRateDeg;
     float _prevTiltFwd;
+
+    [Header("Опорная поверхность")]
+    /// <summary>Наклон опоры вперёд, градусы (склон/ступенька).</summary>
+    public float groundTiltFwd;
+    /// <summary>Наклон опоры вбок, градусы.</summary>
+    public float groundTiltSide;
+
+    /// <summary>
+    /// Определить наклон опоры под стопами и запомнить его.
+    /// Вызывается один раз при постановке в стойку.
+    /// </summary>
+    public void MeasureGroundTilt()
+    {
+        groundTiltFwd = 0f;
+        groundTiltSide = 0f;
+        if (leftFoot == null || rightFoot == null) return;
+
+        // нормаль опоры = среднее нормалей пола под обеими стопами
+        Vector3 n = Vector3.zero;
+        int cnt = 0;
+        foreach (var f in new[] { leftFoot, rightFoot })
+        {
+            if (f == null) continue;
+            // ВАЖНО: рейкаст из позиции стопы попадает в СВОЮ ЖЕ стопу и
+            // колено (замер: 3 попадания, первым шло колено с нормалью
+            // (0.49, 0.77, -0.39) — отсюда ложный наклон -26° на ровном полу).
+            // Поэтому берём только САМОЕ ДАЛЬНЕЕ попадание: пол всегда ниже
+            // всех костей тела.
+            var hits = Physics.RaycastAll(f.position + Vector3.up * 0.5f, Vector3.down,
+                                          3f, ~0, QueryTriggerInteraction.Ignore);
+            if (hits == null || hits.Length == 0) continue;
+
+            RaycastHit best = default;
+            float far = -1f;
+            foreach (var h in hits)
+            {
+                if (h.distance <= far) continue;
+                far = h.distance;
+                best = h;
+            }
+            if (far < 0f) continue;
+            if (best.normal.y < 0.1f) continue;
+            n += best.normal;
+            cnt++;
+        }
+        if (cnt == 0) return;
+        n /= cnt;
+        if (n.y < 0.1f) return;
+        n.Normalize();
+
+        // наклон нормали от вертикали, разложенный на оси
+        groundTiltFwd = Vector3.Dot(n, Vector3.forward) * Mathf.Rad2Deg;
+        groundTiltSide = Vector3.Dot(n, Vector3.right) * Mathf.Rad2Deg;
+    }
     public Transform pelvis;
 
     Vector3 _prevCom;
@@ -239,6 +305,15 @@ public class RoxyBalance : MonoBehaviour
             Vector3 up = pelvis.up;
             tiltFwd = Vector3.Dot(up, Vector3.forward) * Mathf.Rad2Deg;
             tiltSide = Vector3.Dot(up, Vector3.right) * Mathf.Rad2Deg;
+
+            // ОПОРНЫЙ НАКЛОН (склон).
+            // Замер (slope_single): ровный пол 100.2%, 5° 94.2%, 10° падение.
+            // Наклон считался от МИРОВОЙ вертикали, поэтому на склоне
+            // регулятор видел «наклон» там, где тело просто стоит
+            // перпендикулярно полу, и боролся с ним.
+            // Теперь меряем ОТ ОПОРЫ: тело должно быть перпендикулярно полу.
+            tiltFwd -= groundTiltFwd;
+            tiltSide -= groundTiltSide;
         }
         tiltFwdDeg = tiltFwd;
         tiltSideDeg = tiltSide;
@@ -361,10 +436,25 @@ public class RoxyBalance : MonoBehaviour
                       + driftX * driftHipGain;
         hipSide = Mathf.Clamp(hipSide, -maxHipSideDeg, maxHipSideDeg);
 
+        // --- КОЛЕНИ (гашение «топтания» и высокого таза) ---
+        // Замер (joint_motion): колено L не двигалось ВООБЩЕ (0.7°), колено R
+        // 5.3°, а таз уходил вбок на 48.5 см — кукла «работала тазом».
+        // Человек в стойке всё время подрабатывает коленями: они гасят
+        // колебания ЦМ и не дают тазу раскачиваться.
+        //
+        // Команда колену: приподнять/опустить таз по вертикали. Чем больше
+        // отклонение ЦМ, тем сильнее сгибаются колени, «подсаживая» тело
+        // под центр тяжести.
+        float kneeBend = kneeGain * (comError * 100f) + kneeDamping * (comVelocity.y * 100f);
+        kneeBend = Mathf.Clamp(kneeBend, 0f, maxKneeDeg);
+
         muscles.SetTarget("Left Foot", ankleCmdL);
         muscles.SetTarget("Right Foot", ankleCmdR);
         muscles.SetTarget2D("Left leg", hipCmdL, hipSide);
         muscles.SetTarget2D("Right leg", hipCmdR, hipSide);
+        // колени сгибаются в минус (диапазон 0..140)
+        muscles.SetTarget("Left Knee", -kneeBend);
+        muscles.SetTarget("Right Knee", -kneeBend);
 
         // --- замер «живости» стойки: амплитуда колебаний ЦМ ---
         Vector3 d = com - _prevCom;

@@ -140,8 +140,12 @@ public class RoxyMuscles : MonoBehaviour
             case "knee": return 40000f;
             case "hip": return 45000f;
             case "torso": return 12000f;
-            case "shoulder": return 1500f;
-            case "elbow": return 1200f;
+            // ПЛЕЧИ РАССЛАБЛЕНЫ (просьба заказчика: руки не вжимать в бёдра).
+            // Было 1500 — плечо держалось как жёсткий шарнир, и рука давила
+            // на бедро. Теперь 250: рука висит смирно под своим весом,
+            // как у человека в дефолтной позе, а не в жёсткой фиксации.
+            case "shoulder": return 250f;
+            case "elbow": return 400f;
             default: return 2000f;
         }
     }
@@ -154,8 +158,8 @@ public class RoxyMuscles : MonoBehaviour
             case "knee": return 800f;
             case "hip": return 900f;
             case "torso": return 400f;
-            case "shoulder": return 120f;
-            case "elbow": return 100f;
+            case "shoulder": return 45f;
+            case "elbow": return 40f;
             default: return 200f;
         }
     }
@@ -170,8 +174,8 @@ public class RoxyMuscles : MonoBehaviour
             case "knee": return 1200f;
             case "hip": return 1200f;
             case "torso": return 500f;
-            case "shoulder": return 120f;
-            case "elbow": return 100f;
+            case "shoulder": return 40f;
+            case "elbow": return 35f;
             default: return 200f;
         }
     }
