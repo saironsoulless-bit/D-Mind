@@ -69,6 +69,17 @@ public class RoxySpinalCord : MonoBehaviour
 
     public void EnsureInit()
     {
+        // ИНИЦИАЛИЗИРОВАТЬ КОЖУ ДО РАСЧЁТА РАЗМЕРНОСТИ.
+        // Иначе skin.SensorCount = 0, и мозг создаётся на 26 входов вместо 43.
+        // В плеере это давало «сенсоров 26» и загрузку СЛУЧАЙНОГО мозга:
+        // обученный не подходил по размеру, и кукла падала (замер: hipsY 0.13).
+        if (skin == null) skin = GetComponent<RoxySkin>();
+        if (skin == null) skin = gameObject.AddComponent<RoxySkin>();   // в сцене его может не быть
+        if (skin != null)
+        {
+            if (skin.rig == null) skin.rig = GetComponent<RagdollRig>();
+            skin.EnsureInit();
+        }
         if (_inited) return;
         _inited = true;
 

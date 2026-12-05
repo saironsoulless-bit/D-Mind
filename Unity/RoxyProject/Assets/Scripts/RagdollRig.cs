@@ -666,6 +666,23 @@ public class RagdollRig : MonoBehaviour
                     _balance.hipGain = 1f;
                     _balance.ResetState();
                 }
+
+                // ВКЛЮЧИТЬ НЕЙРОСЕТЬ — она и держит стойку.
+                // Без этого демо показывало падение: мышцы расслаблены,
+                // спинной мозг выключен, и кукла честно падала.
+                var cord = GetComponent<RoxySpinalCord>();
+                if (cord != null)
+                {
+                    cord.rig = this;
+                    cord.muscles = _muscles;
+                    cord.body = _balance;
+                    cord.skin = GetComponent<RoxySkin>();
+                    cord.EnsureInit();
+                    cord.active = true;
+                    Debug.Log($"[DEMO] нейросеть включена: сенсоров {cord.SensorCount}, " +
+                              $"выходов {cord.MotorCount}");
+                }
+
                 SetFrozen(false);
                 _phaseT = 0f;
                 _demoStep = 2;

@@ -163,6 +163,15 @@ public static class RoxyStage15
         // только 24%. Поэтому физику ведёт RoxyDriver в правильном порядке.
         var driver = root.GetComponent<RoxyDriver>();
         if (driver == null) driver = root.AddComponent<RoxyDriver>();
+
+        // НАЗНАЧИТЬ СПИННОЙ МОЗГ ДРАЙВЕРУ.
+        // Без этого cord == null, Think() не вызывается, и в плеере кукла
+        // падала, хотя в тестах стояла 99% (замер stand_test).
+        var cordComp = root.GetComponent<RoxySpinalCord>();
+        if (cordComp == null) cordComp = root.AddComponent<RoxySpinalCord>();
+        driver.cord = cordComp;
+        driver.balance = root.GetComponent<RoxyBalance>();
+        Debug.Log($"[S15] драйвер: cord={driver.cord != null} balance={driver.balance != null}");
         driver.balance = bal;
         driver.step = 1f / 60f;
         L("[S15] драйвер физики: Simulate -> Step (правильный порядок)");
