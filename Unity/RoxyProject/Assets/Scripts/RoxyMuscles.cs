@@ -210,6 +210,38 @@ public class RoxyMuscles : MonoBehaviour
             if (kv.Value.group == group) SetTarget(kv.Key, angleDeg);
     }
 
+    /// <summary>
+    /// Задать цель по ДВУМ осям: сагитталь (вперёд/назад) и бок (влево/вправо).
+    ///
+    /// Зачем: замер (hip_axis) показал, что бедро механически может наклоняться
+    /// вбок на ±45°, но привод управлял только одной осью через AngleAxis —
+    /// боковая составляющая не задавалась вообще. Из-за этого кукла
+    /// заваливалась вбок (tiltSide 0 → 56°), и никакая команда не помогала.
+    ///
+    /// targetRotation — это поворот от позы покоя, поэтому две оси просто
+    /// перемножаются: сначала наклон вперёд, затем вбок.
+    /// </summary>
+    public void SetTarget2D(string bone, float fwdDeg, float sideDeg)
+    {
+        EnsureInit();
+        if (!_map.TryGetValue(bone, out var m)) return;
+
+        float f = Mathf.Clamp(fwdDeg, -179f, 179f);
+        float s = Mathf.Clamp(sideDeg, -89f, 89f);
+
+        // обе компоненты малы — держим позу
+        if (Mathf.Abs(f) < 0.01f && Mathf.Abs(s) < 0.01f)
+        {
+            m.joint.targetRotation = Quaternion.identity;
+            return;
+        }
+
+        // ось сагиттали — ось привода, бок — вокруг локального forward
+        Quaternion qF = Quaternion.AngleAxis(f, m.axisLocal);
+        Quaternion qS = Quaternion.AngleAxis(s, Vector3.forward);
+        m.joint.targetRotation = qS * qF;
+    }
+
     /// <summary>Снять усилие — мышца расслабляется (для проверки падения).</summary>
     public void RelaxAll()
     {

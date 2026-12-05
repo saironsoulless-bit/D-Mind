@@ -43,6 +43,59 @@ public class RoxyBalance : MonoBehaviour
     public float ankleGain = 1.0f;
     public float hipGain = 1.0f;
 
+    [Header("Боковое равновесие")]
+    /// <summary>
+    /// Коэффициент боковой команды голеностопа (градусы на градус наклона).
+    /// Отдельный от tiltGain: общий коэффициент 600 давал 12°/1°, что
+    /// упирало стопы в пределы в противофазе и уводило куклу вбок.
+    /// </summary>
+    public float sideGain = 20f;
+
+    /// <summary>Предел боковой команды, градусы.</summary>
+    public float maxSideDeg = 4f;
+
+    [Header("Боковая позиция (против дрейфа)")]
+    /// <summary>
+    /// Коэффициент возврата по СМЕЩЕНИЮ таза вбок, градусы на метр.
+    ///
+    /// Замер (scene_state): регулятор держал наклон, но не замечал, что кукла
+    /// медленно УЕЗЖАЕТ вбок — ЦМ уходил 0.5 → 74.9 см за 6 с. Обратной связи
+    /// по положению не было вообще, только по наклону и скорости ЦМ.
+    ///
+    /// Человек так не падает: он замечает смещение и переносит вес обратно.
+    /// Это и есть недостающий контур.
+    /// </summary>
+    public float driftGain = 260f;
+
+    /// <summary>Демпфирование по скорости смещения, градусы на м/с.</summary>
+    public float driftDamping = 90f;
+
+    /// <summary>Смещение таза вбок от стартового положения, м.</summary>
+    public float driftX;
+    float _startX;
+    bool _hasStartX;
+    Vector3 _prevComX;
+    bool _hasPrevComX;
+    public float driftVelX;
+
+    [Header("Боковой наклон бедра")]
+    /// <summary>
+    /// Градусы наклона бедра вбок на градус бокового наклона тела.
+    ///
+    /// ЗНАК ОТРИЦАТЕЛЬНЫЙ — проверено замером (hip_side_sign):
+    ///   +1.6 / +0.35 → стойка 24%, дрейф 130 см (валит сам)
+    ///   -3.0 / -0.50 → стойка 99%, дрейф -3 см   ← рабочее
+    ///   без бокового контура (0/0) → стойка 12%
+    /// Знак инвертирован, потому что локальная ось бедра смотрит вниз.
+    /// </summary>
+    public float hipSideGain = -3.0f;
+    /// <summary>Демпфирование бокового наклона бедра (знак как у gain).</summary>
+    public float hipSideDamping = -0.5f;
+    /// <summary>Добавка по смещению таза, градусы на метр.</summary>
+    public float driftHipGain = 0f;
+    /// <summary>Предел бокового наклона бедра, градусы.</summary>
+    public float maxHipSideDeg = 20f;
+
     [Header("Прямой момент (ankle strategy)")]
     /// <summary>
     /// Включить прямое приложение момента к стопам.
@@ -62,6 +115,9 @@ public class RoxyBalance : MonoBehaviour
     public Rigidbody rightFootBody;
 
     public float appliedTorque;
+    public float appliedTorqueSide;
+    public float tiltRateSideDeg;
+    float _prevTiltSide;
 
     [Header("Цель")]
     public bool enabledBalance = true;
@@ -146,6 +202,13 @@ public class RoxyBalance : MonoBehaviour
         _swayAcc = 0f;
         _swayT = 0f;
         ankleCmdL = ankleCmdR = hipCmdL = hipCmdR = 0f;
+
+        // сбросить точку отсчёта бокового смещения — иначе после переноса
+        // куклы регулятор будет считать, что она «уехала», и толкать её
+        _hasStartX = false;
+        driftX = 0f;
+        driftVelX = 0f;
+        _hasPrevComX = false;
     }
 
     bool _hasPrev;
@@ -183,6 +246,10 @@ public class RoxyBalance : MonoBehaviour
         tiltRateDeg = (tiltFwd - _prevTiltFwd) / Mathf.Max(1e-5f, dt);
         _prevTiltFwd = tiltFwd;
 
+        // скорость бокового наклона — для демпфирования бокового момента
+        tiltRateSideDeg = (tiltSide - _prevTiltSide) / Mathf.Max(1e-5f, dt);
+        _prevTiltSide = tiltSide;
+
         // дальше — только управление
         if (!enabledBalance) return;
 
@@ -212,6 +279,14 @@ public class RoxyBalance : MonoBehaviour
             rightFootBody.WakeUp();
             leftFootBody.AddTorque(Vector3.right * tq, ForceMode.Force);
             rightFootBody.AddTorque(Vector3.right * tq, ForceMode.Force);
+
+            // БОКОВОЙ МОМЕНТ К СТОПАМ УБРАН.
+            // Замер (scene_state): он создавал постоянный боковой толчок —
+            // кукла уезжала на 130 см за 4 с при почти нулевом наклоне.
+            // Момент вокруг Z, приложенный к стопе, через трение о пол
+            // работает как движитель, а не как стабилизатор.
+            // Боком управляет наклон бедра (SetTarget2D), см. ниже.
+            appliedTorqueSide = 0f;
         }
 
         // --- ANKLE STRATEGY (через приводы) ---
@@ -220,8 +295,42 @@ public class RoxyBalance : MonoBehaviour
         // Боковая часть ВОЗВРАЩЕНА: без неё стойка падала до 17.6%
         // (замер), то есть кукла заваливалась вбок. Знак проверен замером
         // sway_tune: при aSide = -tiltSide*... стойка держится 99.7%.
+        // БОКОВАЯ КОМАНДА ОГРАНИЧЕНА ОТДЕЛЬНО.
+        //
+        // Замер (scene_state): с общим tiltGain=600 боковая часть давала
+        // tiltSide * 600 * 0.02 = 12° команды на 1° наклона — в 12 раз
+        // больше нужного. Стопы мгновенно упирались в пределы: левая в +14°,
+        // правая в −14°, то есть в ПРОТИВОФАЗЕ. Это создавало постоянный
+        // боковой момент, и кукла медленно ехала вбок, а потом падала.
+        //
+        // Теперь у боковой части свой, в 10 раз меньший коэффициент и свой
+        // предел: она подправляет, а не командует.
         float aFwd = (-accel.z * ankleGain * 0.5f) + (tiltFwd * tiltGain * 0.02f);
-        float aSide = (accel.x * ankleGain * 0.5f) - (tiltSide * tiltGain * 0.02f);
+        float aSide = ((accel.x * ankleGain * 0.5f) - (tiltSide * sideGain)) * 0.1f;
+
+        // --- КОНТУР ПО СМЕЩЕНИЮ (против бокового дрейфа) ---
+        // Замер: без него кукла уезжала вбок на 75 см за 6 с, хотя наклон
+        // держался. Регулятор не знал, что она СМЕСТИЛАСЬ.
+        if (!_hasStartX && pelvis != null)
+        {
+            _startX = pelvis.position.x;
+            _hasStartX = true;
+        }
+        if (pelvis != null)
+        {
+            driftX = pelvis.position.x - _startX;
+
+            if (_hasPrevComX)
+                driftVelX = (pelvis.position.x - _prevComX.x) / Mathf.Max(1e-5f, dt);
+            _prevComX = pelvis.position;
+            _hasPrevComX = true;
+
+            // возврат: сместилась вправо (+X) — команда толкает влево
+            float corr = -(driftGain * driftX + driftDamping * driftVelX);
+            aSide += Mathf.Clamp(corr, -maxSideDeg, maxSideDeg);
+        }
+
+        aSide = Mathf.Clamp(aSide, -maxSideDeg, maxSideDeg);
 
         // --- HIP STRATEGY: подключается при большом отклонении ---
         float hipFactor = Mathf.Clamp01((comError - 0.015f) / 0.035f);
@@ -232,18 +341,30 @@ public class RoxyBalance : MonoBehaviour
         float wDiff = (weightLeft - 0.5f) * 2f;       // −1..+1
         float wBias = wDiff * 3f;                     // градусы
 
-        // --- ширина стойки: плавная перестановка стоп ---
-        UpdateStanceWidth(dt);
+        // ВРЕМЕННО ОТКЛЮЧЕНО для проверки дрейфа
+        // UpdateStanceWidth(dt);
 
         ankleCmdL = Mathf.Clamp(aFwd + aSide + wBias, -maxAnkleDeg, maxAnkleDeg);
         ankleCmdR = Mathf.Clamp(aFwd - aSide - wBias, -maxAnkleDeg, maxAnkleDeg);
         hipCmdL = Mathf.Clamp(hFwd, -maxHipDeg, maxHipDeg);
         hipCmdR = hipCmdL;
 
+        // --- БОКОВОЙ НАКЛОН БЕДРА (главный контур бокового равновесия) ---
+        // Замер (hip_axis): бедро механически наклоняется вбок на ±45°, но
+        // привод управлял только сагитталью. Кукла заваливалась вбок
+        // (tiltSide 0 → 56°) и никакая команда не помогала.
+        //
+        // Здесь бедро наклоняется вбок: при наклоне вправо (+tiltSide) ноги
+        // должны наклониться вправо же, чтобы поставить опору под ЦМ.
+        float hipSide = tiltSideDeg * hipSideGain
+                      + tiltRateSideDeg * hipSideDamping
+                      + driftX * driftHipGain;
+        hipSide = Mathf.Clamp(hipSide, -maxHipSideDeg, maxHipSideDeg);
+
         muscles.SetTarget("Left Foot", ankleCmdL);
         muscles.SetTarget("Right Foot", ankleCmdR);
-        muscles.SetTarget("Left leg", hipCmdL);
-        muscles.SetTarget("Right leg", hipCmdR);
+        muscles.SetTarget2D("Left leg", hipCmdL, hipSide);
+        muscles.SetTarget2D("Right leg", hipCmdR, hipSide);
 
         // --- замер «живости» стойки: амплитуда колебаний ЦМ ---
         Vector3 d = com - _prevCom;

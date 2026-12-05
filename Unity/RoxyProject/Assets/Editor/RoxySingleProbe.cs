@@ -32,6 +32,7 @@ public static class RoxySingleProbe
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
         var rig = root.GetComponent<RagdollRig>();
         var mus = root.GetComponent<RoxyMuscles>();
@@ -44,6 +45,7 @@ public static class RoxySingleProbe
         bal.useDirectTorque = true;
         bal.ankleGain = 1f;
         bal.hipGain = 1f;
+        bal.weightLeft = 0.5f;
         bal.tiltGain = tiltGain;
         bal.maxAnkleDeg = ankleDeg;
         bal.maxTorque = maxTq;
