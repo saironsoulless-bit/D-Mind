@@ -118,14 +118,17 @@ public static class RoxyStandCheck
         rig.EnsureInit(); mus.EnsureInit(); bal.EnsureInit();
         hips = Find(root, "Hips");
 
-        // Порядок: ResetPose -> PrepareForStance -> SetFrozen(false).
-        // SetFrozen(false) сам делает прогрев решателя и сброс цели мышц,
-        // поэтому отдельные вызовы не нужны.
-        rig.ResetPose();
-        mus.PrepareForStance();
+        // Порядок взят из controller_probe, который дал 100/100/101%:
+        //   SetFrozen(true) -> настройки -> PrepareForStance -> SetFrozen(false)
+        // Прежний вариант (ResetPose + SetFrozen(false)) давал 24%.
+        rig.SetFrozen(true);
         bal.enabledBalance = true;
+        bal.useDirectTorque = true;
+        bal.ankleGain = 1f;
+        bal.hipGain = 1f;
         bal.weightLeft = 0.5f;
         bal.ResetState();
+        mus.PrepareForStance();
         rig.SetFrozen(false);
 
         // диагностика состояния перед прогоном

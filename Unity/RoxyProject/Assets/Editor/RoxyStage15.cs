@@ -874,12 +874,17 @@ public static class RoxyStage15
     static PhysicsMaterial RagdollMaterial()
     {
         if (_mat != null) return _mat;
+        // Трение поднято с 0.6 до 1.0: замер (foot_motion) показал, что при
+        // 0.6 стопа скользила по полу и уезжала на 2 м — кукла падала не от
+        // потери равновесия, а от проскальзывания опоры. Combine=Maximum
+        // вместе с трением пола 1.2/1.4 даёт сцепление, на котором стойка
+        // вообще возможна.
         _mat = new PhysicsMaterial("RagdollMat")
         {
-            dynamicFriction = 0.6f,
-            staticFriction = 0.6f,
-            bounciness = 0.02f,
-            frictionCombine = PhysicsMaterialCombine.Average,
+            dynamicFriction = 1.0f,
+            staticFriction = 1.1f,
+            bounciness = 0.0f,
+            frictionCombine = PhysicsMaterialCombine.Maximum,
             bounceCombine = PhysicsMaterialCombine.Minimum,
         };
         return _mat;
@@ -1126,10 +1131,26 @@ public static class RoxyStage15
         // верхняя плоскость остаётся на прежнем уровне
         box.center = new Vector3(0f, -box.size.y * 0.5f, 0f);
         floor.transform.position = new Vector3(floor.transform.position.x, topY, floor.transform.position.z);
+
+        // ТРЕНИЕ ПОЛА.
+        // Замер (foot_motion): без высокого трения стопа скользила и уезжала
+        // на 2 метра назад — кукла «падала» не от потери равновесия, а от
+        // проскальзывания опоры. Стойка невозможна, пока пол скользкий.
+        var floorMat = new PhysicsMaterial("FloorGrip")
+        {
+            dynamicFriction = 1.2f,
+            staticFriction = 1.4f,
+            bounciness = 0f,
+            frictionCombine = PhysicsMaterialCombine.Maximum,
+            bounceCombine = PhysicsMaterialCombine.Minimum
+        };
+        box.material = floorMat;
+
         Physics.SyncTransforms();
 
         L($"[S15] пол: MeshCollider → BoxCollider {sizeX:F0}×{thickness:F1}×{sizeZ:F0} м " +
-          $"(bounds {box.bounds.size.x:F0}×{box.bounds.size.y:F1}×{box.bounds.size.z:F0}), верх на Y={box.bounds.max.y:F3}");
+          $"(bounds {box.bounds.size.x:F0}×{box.bounds.size.y:F1}×{box.bounds.size.z:F0}), верх на Y={box.bounds.max.y:F3}, " +
+          $"трение {floorMat.dynamicFriction:F1}/{floorMat.staticFriction:F1}");
     }
 
     static void CleanRagdoll(GameObject root)
