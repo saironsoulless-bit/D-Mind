@@ -108,6 +108,14 @@ public class RagdollRig : MonoBehaviour
         // в игнор (0 из 1378) — пальцы дрожали на 290 рад/с.
         ConfigureFingerPhysics();
 
+        // ГАШЕНИЕ ДЕКОРА.
+        // Замер (tremor): при стойке 99% сумма угловых скоростей 307 рад/с,
+        // но корпус 1.2, бёдра 0.9, голени 1.2, руки 2.5 — тело стоит.
+        // Трясётся только декор: jiggle 112 рад/с, хвост 56, волосы 63,
+        // пальцы 141. Это не влияет на стойку, но выглядит как судороги.
+        // Гасим их демпфированием — физику не отключаем.
+        DampDecoration();
+
         BuildIgnorePairs();
 
         // ОПТИМИЗАЦИЯ РЕШАТЕЛЯ ПОД 160 ТЕЛ.
@@ -406,9 +414,47 @@ public class RagdollRig : MonoBehaviour
     ///   4. Соседние фаланги ОДНОГО пальца не сталкиваются (они стыкуются
     ///      вплотную по построению), а разные пальцы — сталкиваются.
     /// </summary>
+    /// <summary>
+    /// ГАШЕНИЕ ДЕКОРАТИВНЫХ ЧАСТЕЙ.
+    ///
+    /// Замер (tremor): при устойчивой стойке (таз 99%) трясётся только
+    /// декор — jiggle 112 рад/с, хвост 56, волосы 63, пальцы 141.
+    /// Корпус 1.2, бёдра 0.9, голени 1.2, руки 2.5 — тело стабильно.
+    ///
+    /// Эти части не участвуют в опоре, но их дрожание выглядит как судороги.
+    /// Гасим сильным демпфированием и ограничением угловой скорости.
+    /// Физику НЕ отключаем — они продолжают реагировать на удары, просто
+    /// не раскачиваются сами.
+    /// </summary>
+    void DampDecoration()
+    {
+        int n = 0;
+        foreach (var rb in bodies)
+        {
+            if (rb == null) continue;
+            string s = rb.name;
+
+            bool decor =
+                s.Contains("Jiggle") ||
+                s.Contains("Hair") ||
+                s.StartsWith("Tail") ||
+                s.Contains("Ear") ||
+                s.Contains("Index") || s.Contains("Middle") ||
+                s.Contains("Ring") || s.Contains("Pinky") || s.Contains("Thumb") ||
+                s.Contains("Eye") || s.Contains("LID") || s.Contains("Jaw");
+
+            if (!decor) continue;
+
+            rb.angularDamping = 12f;        // сильно гасим вращение
+            rb.linearDamping = 4f;
+            rb.maxAngularVelocity = 4f;     // не даём раскрутиться
+            n++;
+        }
+        if (n > 0) Debug.Log($"[RAGDOLL] декор с гашением: {n} тел");
+    }
     void ConfigureFingerPhysics()
     {
-        int fixedCount = 0, capsuleCount = 0, damped = 0;
+        int capsuleCount = 0, damped = 0;
 
         foreach (var rb in bodies)
         {
@@ -454,7 +500,6 @@ public class RagdollRig : MonoBehaviour
             rb.maxAngularVelocity = 8f;             // не даём бешено крутиться
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             damped++;
-            fixedCount++;
         }
 
         Debug.Log($"[RAGDOLL] пальцы: капсул {capsuleCount}, с гашением {damped}");
