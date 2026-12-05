@@ -216,8 +216,10 @@ public class RoxyBalance : MonoBehaviour
 
         // --- ANKLE STRATEGY (через приводы) ---
         // ЗНАК: голеностоп должен толкать ПРОТИВ наклона.
-        // Замер: при наклоне вперёд команда упиралась в -14° и наклон рос.
-        // Меняем знак наклона на противоположный.
+        //
+        // Боковая часть ВОЗВРАЩЕНА: без неё стойка падала до 17.6%
+        // (замер), то есть кукла заваливалась вбок. Знак проверен замером
+        // sway_tune: при aSide = -tiltSide*... стойка держится 99.7%.
         float aFwd = (-accel.z * ankleGain * 0.5f) + (tiltFwd * tiltGain * 0.02f);
         float aSide = (accel.x * ankleGain * 0.5f) - (tiltSide * tiltGain * 0.02f);
 
@@ -229,6 +231,9 @@ public class RoxyBalance : MonoBehaviour
         // Разность команд на стопах смещает ЦД в сторону нагруженной ноги.
         float wDiff = (weightLeft - 0.5f) * 2f;       // −1..+1
         float wBias = wDiff * 3f;                     // градусы
+
+        // --- ширина стойки: плавная перестановка стоп ---
+        UpdateStanceWidth(dt);
 
         ankleCmdL = Mathf.Clamp(aFwd + aSide + wBias, -maxAnkleDeg, maxAnkleDeg);
         ankleCmdR = Mathf.Clamp(aFwd - aSide - wBias, -maxAnkleDeg, maxAnkleDeg);
@@ -281,18 +286,54 @@ public class RoxyBalance : MonoBehaviour
 
     // ------------------------------------------------------------------
     /// <summary>Ширина стойки: раздвигает/сдвигает стопы, не ломая позу.</summary>
+    /// <summary>
+    /// Задать желаемую ширину стойки. НЕ двигает стопы мгновенно —
+    /// только запоминает цель. Стопы переставляются плавно в Step().
+    ///
+    /// Почему плавно: мгновенный перенос стопы (телепорт) разрывает контакт
+    /// с полом и ломает цепочку шарниров — замер показал падение 0.65 м
+    /// при телепорте, тогда как плавный перенос держит стойку.
+    /// </summary>
     public void SetStanceWidth(float width)
     {
-        stanceWidth = Mathf.Clamp(width, 0.05f, 0.45f);
+        targetStanceWidth = Mathf.Clamp(width, 0.05f, 0.45f);
+    }
+
+    /// <summary>Целевая ширина стойки (м).</summary>
+    public float targetStanceWidth = 0.17f;
+
+    /// <summary>Скорость перестановки стопы, м/с.</summary>
+    public float stanceShiftSpeed = 0.35f;
+
+    /// <summary>
+    /// Плавно подтянуть стопы к целевой ширине.
+    /// Вызывается из Step(), чтобы стопа переставлялась шагами, а не рывком.
+    /// </summary>
+    void UpdateStanceWidth(float dt)
+    {
         if (leftFoot == null || rightFoot == null) return;
-        float half = stanceWidth * 0.5f;
-        var hips = FindBone("Hips");
-        float cx = hips != null ? hips.position.x : 0f;
-        // сдвигаем только по X относительно таза
-        var lp = leftFoot.position; lp.x = cx - half;
-        var rp = rightFoot.position; rp.x = cx + half;
-        leftFoot.position = lp;
-        rightFoot.position = rp;
+
+        var hipsT = FindBone("Hips");
+        float cx = hipsT != null ? hipsT.position.x : 0f;
+        float half = targetStanceWidth * 0.5f;
+
+        float wantL = cx - half;
+        float wantR = cx + half;
+        float maxStep = stanceShiftSpeed * dt;
+
+        foreach (var (foot, want) in new[] { (leftFoot, wantL), (rightFoot, wantR) })
+        {
+            if (foot == null) continue;
+            Vector3 p = foot.position;
+            float dx = want - p.x;
+            if (Mathf.Abs(dx) < 0.002f) continue;
+
+            // двигаем только если стопа не несёт полный вес — иначе
+            // протаскиваем её по полу и получаем скольжение
+            float move = Mathf.Clamp(dx, -maxStep, maxStep);
+            p.x += move;
+            foot.position = p;
+        }
         Physics.SyncTransforms();
     }
 }

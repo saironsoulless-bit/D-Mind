@@ -28,6 +28,13 @@ public class RoxyDriver : MonoBehaviour
     void Awake()
     {
         if (balance == null) balance = GetComponent<RoxyBalance>();
+
+        // В batchmode редактора тесты сами шагают Physics.Simulate() в нужном
+        // порядке. Если драйвер тоже будет шагать из Update, физика пройдёт
+        // ДВАЖДЫ за кадр, и все замеры станут неверными (замер: стойка
+        // 43% вместо 101% при одинаковых параметрах).
+        if (Application.isBatchMode) { enabled = false; return; }
+
         // физику ведём сами — иначе FixedUpdate ломает порядок
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);

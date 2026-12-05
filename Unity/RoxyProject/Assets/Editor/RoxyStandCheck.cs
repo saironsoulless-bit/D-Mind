@@ -249,19 +249,27 @@ public static class RoxyStandCheck
 
         // ---------- 6. ширина стойки ----------
         Head("6. ШИРИНА СТОЙКИ");
-        rig.ResetPose();
-        rig.SetFrozen(false);
-        mus.PrepareForStance();
-        bal.weightLeft = 0.5f;
-        Physics.SyncTransforms();
 
         foreach (float w in new[] { 0.10f, 0.17f, 0.30f })
         {
-            rig.ResetPose();
-            rig.SetFrozen(false);
+            // Порядок как в рабочем замере (стойка 101%):
+            //   SetFrozen(true) -> настройки -> PrepareForStance -> SetFrozen(false)
+            // Прежний вариант (ResetPose + SetFrozen(false) до подготовки мышц)
+            // оставлял куклу с расслабленными мышцами — она падала.
+            rig.SetFrozen(true);
+            bal.enabledBalance = true;
+            bal.useDirectTorque = true;
+            bal.ankleGain = 1f;
+            bal.hipGain = 1f;
+            bal.weightLeft = 0.5f;
+            bal.ResetState();
             mus.PrepareForStance();
             bal.SetStanceWidth(w);
             Physics.SyncTransforms();
+            rig.SetFrozen(false);
+            bal.ResetState();
+            Physics.SyncTransforms();
+
             float h = hips.position.y;
             for (int i = 0; i < 240; i++) { bal.Step(1f / 60f); Physics.Simulate(1f / 60f); Physics.SyncTransforms(); }
             float drop = h - hips.position.y;
