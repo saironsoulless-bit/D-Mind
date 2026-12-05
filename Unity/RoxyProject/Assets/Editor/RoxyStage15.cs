@@ -243,6 +243,10 @@ public static class RoxyStage15
         // маркеры пальцев ног — ниже подошвы, нагрузки не несут
         if (n.Contains("Toe_end")) return true;
         if (n.Contains("_Toe_jnt_end")) return true;
+        // САМ ПАЛЕЦ ноги: его капсула висит ниже плиты подошвы и протыкает пол
+        // (замер в плеере: Right Toe на -6.8 см). Нагрузку несёт плита стопы,
+        // палец для опоры не нужен.
+        if (n == "Left Toe" || n == "Right Toe") return true;
         return false;
     }
 
@@ -701,68 +705,117 @@ public static class RoxyStage15
         float wWidth = Mathf.Max(0.04f, wmax.x - wmin.x);
         float wLength = Mathf.Max(0.04f, wmax.z - wmin.z);
         float soleY = wmin.y;                 // ????? ?????? ????? ???????
-
-        // ---- ОПОРА СТОПЫ: горизонтальная плита через ТОЧКИ ПОДОШВЫ ----
+        // ---- ОПОРА СТОПЫ: ДВЕ горизонтальные плиты по мешу лапы ----
         //
-        // Кость стопы повёрнута на 122° к вертикали, поэтому BoxCollider на
-        // ней встаёт «на ребро» и раздувается (замер: 6x12x8 метров).
+        // Лапа двухсоставная: ПЯТКА (кость Foot) и ПАЛЬЦЫ (кость Toe).
+        // Кость Foot повёрнута на 122° к вертикали, поэтому коллайдер на ней
+        // встаёт «на ребро» и раздувается до 6x12x8 м — отсюда провалы.
         //
-        // Простое решение: вместо коробки ставим НАБОР СФЕР по подошве.
-        // Сфера не зависит от ориентации кости — она круглая. Центры сфер
-        // берём из реальных вершин подошвы (в локальных координатах кости),
-        // поэтому они точно ложатся на подошву при любом повороте.
+        // Решение заказчика: вырезать ДВЕ плиты по мешу — отдельно под пятку
+        // и отдельно под пальцы. Каждая плита горизонтальна в мире, крепится
+        // к своей кости через контр-поворот.
         //
-        // Это проверенный подход: 7 сфер давали 0.03% проникновения и
-        // держали стойку 84%. Проблема была в коробке, а не в сферах.
-        const float soleR = 0.035f;      // радиус опорной сферы, м
+        // Плита 1: под пяткой (кость Foot, задняя половина)
+        // Плита 2: под пальцами (кость Toe, передняя часть)
 
         foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
+        if (toe != null)
+            foreach (var c in toe.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
-        // убрать прежний держатель, если остался от прошлой сборки
-        var oldHolder = foot.root.Find(foot.name + "_Sole");
-        if (oldHolder != null) Object.DestroyImmediate(oldHolder.gameObject);
+        // удалить прежние держатели
+        foreach (var nm in new[] { foot.name + "_HeelPlate", foot.name + "_ToePlate" })
+        {
+            var old = foot.root.Find(nm);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+        }
 
-        float rLocal = soleR / s;
+        // --- разделяем вершины на пятку и пальцы ---
+        // ось «вперёд» — от лодыжки к носку, в горизонтали
+        Vector3 fwd = toe != null ? (toe.position - foot.position) : Vector3.forward;
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+        fwd.Normalize();
 
-        // вершины подошвы: нижние 25% по высоте стопы
-        float yMin = wmin.y;
-        float yCut = yMin + (wmax.y - yMin) * 0.25f;
-        var sole = new List<Vector3>();
+        // граница раздела — позиция кости Toe (там начинаются пальцы)
+        float splitDist = toe != null ? Vector3.Dot(toe.position - foot.position, fwd) : 0f;
+
+        var heelV = new List<Vector3>();
+        var toeV = new List<Vector3>();
         foreach (var v in verts)
-            if (v.y <= yCut) sole.Add(v);
-        if (sole.Count == 0) sole = verts;
-
-        // кластеризуем вершины подошвы по сетке и ставим сферу в каждом узле
-        var cells = new Dictionary<(int, int), Vector3>();
-        foreach (var v in sole)
         {
-            int cx = Mathf.RoundToInt(v.x / (soleR * 1.6f));
-            int cz = Mathf.RoundToInt(v.z / (soleR * 1.6f));
-            var key = (cx, cz);
-            if (!cells.ContainsKey(key)) cells[key] = v;
-            else
+            float d = Vector3.Dot(v - foot.position, fwd);
+            if (d < splitDist) heelV.Add(v); else toeV.Add(v);
+        }
+
+        // --- строим плиту по набору вершин ---
+        int plates = 0;
+        float plateThick = 0.028f;
+
+        System.Func<List<Vector3>, Transform, string, string> buildPlate =
+            (vs, bone, tag) =>
+        {
+            if (vs.Count < 6) return "мало вершин " + vs.Count;
+
+            Vector3 mn = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            Vector3 mx = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+            foreach (var v in vs) { mn = Vector3.Min(mn, v); mx = Vector3.Max(mx, v); }
+
+            float pw = Mathf.Max(0.03f, mx.x - mn.x) * 1.06f;
+            float pl = Mathf.Max(0.03f, mx.z - mn.z) * 1.10f;
+
+            string holderName = bone.name + "_" + tag + "Plate";
+            var holder = bone.root.Find(holderName);
+            if (holder == null)
             {
-                var cur = cells[key];
-                if (v.y < cur.y) cells[key] = v;   // держим самую низкую
+                var go = new GameObject(holderName);
+                holder = go.transform;
+                holder.SetParent(bone, false);
             }
-        }
+            holder.gameObject.layer = bone.gameObject.layer;
+            foreach (var c in holder.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
-        int made = 0;
-        foreach (var kv in cells)
-        {
-            Vector3 lowWorld = kv.Value;
-            // центр сферы: поднимаем на радиус, чтобы низ лёг на подошву
-            Vector3 centerWorld = new Vector3(lowWorld.x, yMin + soleR, lowWorld.z);
-            var sph = foot.gameObject.AddComponent<SphereCollider>();
-            sph.radius = rLocal;
-            sph.center = foot.InverseTransformPoint(centerWorld);
-            sph.material = RagdollMaterial();
-            made++;
-        }
+            // контр-поворот: держатель горизонтален в мире, yaw от кости
+            Vector3 fw = bone.forward; fw.y = 0f;
+            if (fw.sqrMagnitude < 1e-4f) fw = Vector3.forward;
+            fw.Normalize();
+            holder.rotation = Quaternion.LookRotation(fw, Vector3.up);
+            holder.position = bone.position;
+            Physics.SyncTransforms();
 
-        info = "сфер подошвы " + made + " x r=" + soleR.ToString("F3") +
-               " м, подошва Y=" + yMin.ToString("F4") +
+            var hs = holder.lossyScale;
+            var plate = holder.gameObject.AddComponent<BoxCollider>();
+            plate.size = new Vector3(pw / Mathf.Max(1e-4f, Mathf.Abs(hs.x)),
+                                     plateThick / Mathf.Max(1e-4f, Mathf.Abs(hs.y)),
+                                     pl / Mathf.Max(1e-4f, Mathf.Abs(hs.z)));
+            plate.center = Vector3.zero;
+            plate.material = RagdollMaterial();
+
+            holder.position = new Vector3((mn.x + mx.x) * 0.5f,
+                                          mn.y + plateThick * 0.5f,
+                                          (mn.z + mx.z) * 0.5f);
+            Physics.SyncTransforms();
+
+            for (int it = 0; it < 10; it++)
+            {
+                Physics.SyncTransforms();
+                float err = plate.bounds.min.y - mn.y;
+                if (Mathf.Abs(err) < 0.0005f) break;
+                holder.position += Vector3.up * (-err);
+            }
+            Physics.SyncTransforms();
+            plates++;
+            return "";
+        };
+
+        string e1 = buildPlate(heelV, foot, "Heel");
+        string e2 = toe != null ? buildPlate(toeV, toe, "Toe") : "нет кости Toe";
+
+        info = "плит " + plates + " (пятка " + heelV.Count + " верт., пальцы " +
+               toeV.Count + " верт.)" +
+               (e1.Length > 0 ? " | пятка: " + e1 : "") +
+               (e2.Length > 0 ? " | пальцы: " + e2 : "") +
                ", наклон кости " + Vector3.Angle(foot.up, Vector3.up).ToString("F0") + "°";
+        return plates > 0;
         return true;
     }
 
