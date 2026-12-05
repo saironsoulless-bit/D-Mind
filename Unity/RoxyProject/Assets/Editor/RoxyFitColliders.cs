@@ -105,6 +105,14 @@ public static class RoxyFitColliders
             // челюсть и язык внутри головы
             if (bn.Contains("Jaw") || bn.Contains("Tongue")) { skipped++; continue; }
 
+            // СТОПЫ И ПАЛЬЦЫ НОГ — НЕ ТРОГАТЬ.
+            // У них уже стоят сферы подошвы, поставленные по реальным нижним
+            // вершинам меша (BuildFootCollider). Если заменить их на капсулу
+            // по габариту меша, она получается r=0.089 и уходит под пол на
+            // 3-6 см — именно это видно как «пятки вдавливает в пол».
+            if (bn == "Left Foot" || bn == "Right Foot" ||
+                bn == "Left Toe" || bn == "Right Toe") { skipped++; continue; }
+
             // самая длинная ось — направление капсулы
             int dir = 1;
             if (size.x > size.y && size.x > size.z) dir = 0;
