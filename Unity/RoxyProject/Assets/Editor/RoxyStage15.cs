@@ -664,16 +664,16 @@ public static class RoxyStage15
         var names = new HashSet<string> { foot.name };
         if (toe != null) names.Add(toe.name);
         var verts = CollectVertsBySkinWeights(root, names);
-        if (verts.Count < 8) { info = $"вершин мало ({verts.Count})"; return false; }
+        if (verts.Count < 8) { info = $"?????? ???? ({verts.Count})"; return false; }
 
-        // ¬се размеры берЄм в ћ»–ќ¬џ’ метрах, затем переводим в локальные
-        // единицы кости одним множителем. –аньше здесь путались мировые и
-        // локальные величины Ч плита выходила 0.50 x 0.14 x 0.28 м и
-        // подбрасывала куклу.
+        // ??? ??????? ????? ? ??????? ??????, ????? ????????? ? ?????????
+        // ??????? ????? ????? ??????????. ?????? ????? ???????? ??????? ?
+        // ????????? ???????? ? ????? ???????? 0.50 x 0.14 x 0.28 ? ?
+        // ???????????? ?????.
         float s = foot.lossyScale.y;
         if (s < 1e-4f) s = 1f;
 
-        // габарит стопы в мире
+        // ??????? ????? ? ????
         Vector3 wmin = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
         Vector3 wmax = new Vector3(float.MinValue, float.MinValue, float.MinValue);
         foreach (var v in verts)
@@ -684,18 +684,20 @@ public static class RoxyStage15
 
         float wWidth = Mathf.Max(0.04f, wmax.x - wmin.x);
         float wLength = Mathf.Max(0.04f, wmax.z - wmin.z);
-        float soleY = wmin.y;                 // сама€ низка€ точка подошвы
+        float soleY = wmin.y;                 // ????? ?????? ????? ???????
 
-        // ---- ќѕќ–ј: одна плоска€ плита по подошве ----
-        // “олщина 2 см: тоньше Ч проскакивает пол, толще Ч подбрасывает.
-        const float plateThick = 0.02f;
+        // ---- ?????: ???? ??????? ????? ?? ??????? ----
+        // ??????? 2 ??: ?????? ? ???????????? ???, ????? ? ????????????.
+        // plate 3 cm: thinner tunnels through the floor, thicker launches the doll.
+        const float plateThick = 0.03f;
+        // +25% length so the HEEL stays inside the support area,
+        // otherwise the foot rolls and the doll tips backwards.
+        float plateLen = wLength * 1.25f;
 
         foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
         var plate = foot.gameObject.AddComponent<BoxCollider>();
-        plate.size = new Vector3(wWidth / s, plateThick / s, wLength / s);
-
-        // центр плиты в мире: середина подошвы, низ Ч ровно на подошве
+        plate.size = new Vector3(wWidth / s, plateThick / s, plateLen / s);
         Vector3 centerWorld = new Vector3(
             (wmin.x + wmax.x) * 0.5f,
             soleY + plateThick * 0.5f,
@@ -703,7 +705,7 @@ public static class RoxyStage15
         plate.center = foot.InverseTransformPoint(centerWorld);
         plate.material = RagdollMaterial();
 
-        // подгонка по факту: низ плиты должен лечь на подошву
+        // ???????? ?? ?????: ??? ????? ?????? ???? ?? ???????
         for (int iter = 0; iter < 8; iter++)
         {
             Physics.SyncTransforms();
@@ -713,8 +715,8 @@ public static class RoxyStage15
         }
         Physics.SyncTransforms();
 
-        info = $"плита {wWidth:F3}?{plateThick:F3}?{wLength:F3} м, " +
-               $"подошва Y={soleY:F4}, низ плиты Y={plate.bounds.min.y:F4}";
+        info = $"plate {wWidth:F3}x{plateThick:F3}x{plateLen:F3} m, " +
+               $"sole Y={soleY:F4}, plate bottom Y={plate.bounds.min.y:F4}";
         return true;
     }
 

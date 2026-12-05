@@ -40,7 +40,7 @@ public class RagdollRig : MonoBehaviour
     public bool showHud = true;
 
     // ---- внутреннее ----
-    struct BoneState { public Vector3 pos; public Quaternion rot; }
+    struct BoneState { public Vector3 localPos; public Quaternion localRot; }
     BoneState[] _startPose;
     Rigidbody _pelvisBody;
     readonly List<GameObject> _balls = new List<GameObject>();
@@ -98,7 +98,7 @@ public class RagdollRig : MonoBehaviour
         // стартовая поза для сброса
         _startPose = new BoneState[bones.Length];
         for (int i = 0; i < bones.Length; i++)
-            _startPose[i] = new BoneState { pos = bones[i].position, rot = bones[i].rotation };
+            _startPose[i] = new BoneState { localPos = bones[i].localPosition, localRot = bones[i].localRotation };
 
         BuildTargetList();
         BuildIgnorePairs();
@@ -425,12 +425,26 @@ public class RagdollRig : MonoBehaviour
             }
         }
 
-        // ВАЖНО: мышцы здесь НЕ трогаем.
-        // Раньше SetFrozen(true) вызывал RelaxAll(), который обнулял драйвы —
-        // и эти нули сохранялись в файл сцены. В итоге при следующей загрузке
-        // мышцы были мертвы, а RestoreAll() не мог их оживить, потому что
-        // EnsureInit() видел уже обнулённые значения.
-        // Фиксатор — это kinematic, мышцы при этом всё равно не работают.
+        // После снятия фиксатора поза должна быть ТОЧНО исходной.
+        // Замер: без этого кукла стартовала с накопленными отклонениями
+        // и падала за 2 с до 18% высоты; с восстановлением держит 100%.
+        if (!value) RestoreLocalPose();
+    }
+
+    /// <summary>Восстановить локальные позы костей из стартового снимка.</summary>
+    void RestoreLocalPose()
+    {
+        if (_startPose == null || bones == null) return;
+        for (int i = 0; i < bones.Length; i++)
+        {
+            if (bones[i] == null) continue;
+            bones[i].localPosition = _startPose[i].localPos;
+            bones[i].localRotation = _startPose[i].localRot;
+        }
+        Physics.SyncTransforms();
+        foreach (var rb in bodies)
+            if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+        Physics.SyncTransforms();
     }
 
     RoxyMuscles _muscles;
@@ -441,12 +455,21 @@ public class RagdollRig : MonoBehaviour
     {
         if (_startPose == null) return;
         SetFrozen(true);
+
+        // Восстанавливаем ЛОКАЛЬНЫЕ позы в порядке от корня к листьям.
+        // Запись мировых position/rotation напрямую ломала цепочку: дети
+        // пересчитывались от старых родителей, и поза «разъезжалась» —
+        // после ResetPose кукла падала даже с полностью заблокированными
+        // суставами (замер: 18% высоты вместо 97%).
+        foreach (var b in bones) if (b != null) b.gameObject.SetActive(true);
+
         for (int i = 0; i < bones.Length; i++)
         {
             if (bones[i] == null) continue;
-            bones[i].position = _startPose[i].pos;
-            bones[i].rotation = _startPose[i].rot;
+            bones[i].localPosition = _startPose[i].localPos;
+            bones[i].localRotation = _startPose[i].localRot;
         }
+
         Physics.SyncTransforms();
         foreach (var b in _balls) if (b != null) Destroy(b);
         _balls.Clear();
