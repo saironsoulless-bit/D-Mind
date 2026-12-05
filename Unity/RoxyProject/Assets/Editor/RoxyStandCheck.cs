@@ -118,17 +118,15 @@ public static class RoxyStandCheck
         rig.EnsureInit(); mus.EnsureInit(); bal.EnsureInit();
         hips = Find(root, "Hips");
 
-        // Порядок ровно как в diff_probe, который дал 84%:
-        //   ResetPose -> SetFrozen(false) -> RestoreAll -> ResetState
-        //   + ЯВНЫЙ сброс targetRotation для всех мышц (это и была разница)
+        // Порядок: ResetPose -> PrepareForStance -> SetFrozen(false).
+        // SetFrozen(false) сам делает прогрев решателя и сброс цели мышц,
+        // поэтому отдельные вызовы не нужны.
         rig.ResetPose();
-        rig.SetFrozen(false);
-        mus.RestoreAll();
+        mus.PrepareForStance();
         bal.enabledBalance = true;
         bal.weightLeft = 0.5f;
         bal.ResetState();
-        foreach (var m in mus.All) m.joint.targetRotation = Quaternion.identity;
-        Physics.SyncTransforms();
+        rig.SetFrozen(false);
 
         // диагностика состояния перед прогоном
         {

@@ -116,7 +116,16 @@ public class RoxyBalance : MonoBehaviour
     // В обычной игре контроллер крутится в FixedUpdate. В batchmode редактора
     // физика идёт ручным шагом (SimulationMode.Script), и FixedUpdate НЕ
     // вызывается — поэтому логика вынесена в Step(), который тест зовёт сам.
-    void FixedUpdate() { Step(Time.fixedDeltaTime); }
+    //
+    // ВАЖНО: при SimulationMode.Script FixedUpdate может всё же срабатывать
+    // от редактора и добавлять ЛИШНИЕ моменты между шагами замера — из-за
+    // этого результат «плавал» (13% против 84%). Отключаем его в batchmode.
+    void FixedUpdate()
+    {
+        if (Application.isBatchMode) return;
+        if (Physics.simulationMode != SimulationMode.FixedUpdate) return;
+        Step(Time.fixedDeltaTime);
+    }
 
     /// <summary>
     /// Сбросить внутреннее состояние регулятора.

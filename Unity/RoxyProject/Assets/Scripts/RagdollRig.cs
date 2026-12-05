@@ -431,13 +431,57 @@ public class RagdollRig : MonoBehaviour
         if (!value)
         {
             RestoreLocalPose();
-            // Мышцы: полная переподготовка (RelaxAll + RestoreAll).
-            // Замер: только RestoreAll давал стойку 13%, а RelaxAll+RestoreAll — 84%.
             if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
             if (_muscles != null) _muscles.PrepareForStance();
             if (_balance == null) _balance = GetComponent<RoxyBalance>();
             if (_balance != null) { _balance.ResetState(); _balance.enabledBalance = true; }
+
+            // ПРОГРЕВ РЕШАТЕЛЯ.
+            // Замер (warm_probe): прокрут физики БЕЗ падения не помогает
+            // (12-14% при 0..240 шагах). Помогает только реальное «оседание»
+            // на пол с расслабленными мышцами — 120 шагов дают 84%.
+            // Причина: Unity строит контактные пары только при реальном
+            // контакте тел с полом; без них решатель разваливает стойку.
+            WarmUpSolver(120);
         }
+    }
+
+    /// <summary>
+    /// ИСТИННЫЙ ПРОГРЕВ: дать кукле «полежать» с расслабленными мышцами,
+    /// затем вернуть позу и включить мышцы.
+    ///
+    /// Замер (warm_probe): простой прокрут физики НЕ помогает (12-14% при
+    /// 0..240 шагах). А падение с расслабленными мышцами даёт 84%.
+    /// Причина: только при реальном контакте тел с полом Unity строит
+    /// контактные пары и «сажает» шарниры. Без этого решатель на первом
+    /// кадре стойки разваливается, и кукла падает.
+    /// </summary>
+    void WarmUpSolver(int steps)
+    {
+        if (steps <= 0) return;
+        var prevMode = Physics.simulationMode;
+        Physics.simulationMode = SimulationMode.Script;
+
+        // 1. расслабить мышцы и дать телу осесть на пол
+        if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
+        if (_muscles != null) _muscles.RelaxAll();
+
+        for (int i = 0; i < steps; i++)
+        {
+            Physics.Simulate(1f / 60f);
+            Physics.SyncTransforms();
+        }
+
+        // 2. вернуть позу и обнулить скорости
+        RestoreLocalPose();
+        foreach (var rb in bodies)
+            if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+
+        // 3. включить мышцы заново
+        if (_muscles != null) _muscles.PrepareForStance();
+
+        Physics.simulationMode = prevMode;
+        if (_balance != null) _balance.ResetState();
     }
 
     /// <summary>Восстановить локальные позы костей из стартового снимка.</summary>

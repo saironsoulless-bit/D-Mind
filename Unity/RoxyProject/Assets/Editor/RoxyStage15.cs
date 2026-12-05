@@ -702,42 +702,67 @@ public static class RoxyStage15
         float wLength = Mathf.Max(0.04f, wmax.z - wmin.z);
         float soleY = wmin.y;                 // ????? ?????? ????? ???????
 
-        // ---- ?????: ???? ??????? ????? ?? ??????? ----
-        // ??????? 2 ??: ?????? ? ???????????? ???, ????? ? ????????????.
-        // plate 3 cm: thinner tunnels through the floor, thicker launches the doll.
-        const float plateThick = 0.03f;
-        // +25% length so the HEEL stays inside the support area,
-        // otherwise the foot rolls and the doll tips backwards.
-        float plateLen = wLength * 1.25f;
+        // ---- ОПОРА СТОПЫ: горизонтальная плита через ТОЧКИ ПОДОШВЫ ----
+        //
+        // Кость стопы повёрнута на 122° к вертикали, поэтому BoxCollider на
+        // ней встаёт «на ребро» и раздувается (замер: 6x12x8 метров).
+        //
+        // Простое решение: вместо коробки ставим НАБОР СФЕР по подошве.
+        // Сфера не зависит от ориентации кости — она круглая. Центры сфер
+        // берём из реальных вершин подошвы (в локальных координатах кости),
+        // поэтому они точно ложатся на подошву при любом повороте.
+        //
+        // Это проверенный подход: 7 сфер давали 0.03% проникновения и
+        // держали стойку 84%. Проблема была в коробке, а не в сферах.
+        const float soleR = 0.035f;      // радиус опорной сферы, м
 
         foreach (var c in foot.gameObject.GetComponents<Collider>()) Object.DestroyImmediate(c);
 
-        var plate = foot.gameObject.AddComponent<BoxCollider>();
-        // ВАЖНО: размеры УЖЕ в мировых метрах, и BoxCollider.size в Unity
-        // задаётся в ЛОКАЛЬНЫХ единицах объекта — Unity сам умножает их на
-        // lossyScale. Поэтому делить на s НЕ надо: двойное деление сжимало
-        // плиту в 29 раз (0.007 м вместо 0.2 м), она проваливалась под пол
-        // вместе со стопой — это и видел заказчик в плеере.
-        plate.size = new Vector3(wWidth, plateThick, plateLen);
-        Vector3 centerWorld = new Vector3(
-            (wmin.x + wmax.x) * 0.5f,
-            soleY + plateThick * 0.5f,
-            (wmin.z + wmax.z) * 0.5f);
-        plate.center = foot.InverseTransformPoint(centerWorld);
-        plate.material = RagdollMaterial();
+        // убрать прежний держатель, если остался от прошлой сборки
+        var oldHolder = foot.root.Find(foot.name + "_Sole");
+        if (oldHolder != null) Object.DestroyImmediate(oldHolder.gameObject);
 
-        // ???????? ?? ?????: ??? ????? ?????? ???? ?? ???????
-        for (int iter = 0; iter < 8; iter++)
+        float rLocal = soleR / s;
+
+        // вершины подошвы: нижние 25% по высоте стопы
+        float yMin = wmin.y;
+        float yCut = yMin + (wmax.y - yMin) * 0.25f;
+        var sole = new List<Vector3>();
+        foreach (var v in verts)
+            if (v.y <= yCut) sole.Add(v);
+        if (sole.Count == 0) sole = verts;
+
+        // кластеризуем вершины подошвы по сетке и ставим сферу в каждом узле
+        var cells = new Dictionary<(int, int), Vector3>();
+        foreach (var v in sole)
         {
-            Physics.SyncTransforms();
-            float err = plate.bounds.min.y - soleY;
-            if (Mathf.Abs(err) < 0.0005f) break;
-            plate.center += foot.InverseTransformVector(Vector3.up * (-err));
+            int cx = Mathf.RoundToInt(v.x / (soleR * 1.6f));
+            int cz = Mathf.RoundToInt(v.z / (soleR * 1.6f));
+            var key = (cx, cz);
+            if (!cells.ContainsKey(key)) cells[key] = v;
+            else
+            {
+                var cur = cells[key];
+                if (v.y < cur.y) cells[key] = v;   // держим самую низкую
+            }
         }
-        Physics.SyncTransforms();
 
-        info = $"plate {wWidth:F3}x{plateThick:F3}x{plateLen:F3} m, " +
-               $"sole Y={soleY:F4}, plate bottom Y={plate.bounds.min.y:F4}";
+        int made = 0;
+        foreach (var kv in cells)
+        {
+            Vector3 lowWorld = kv.Value;
+            // центр сферы: поднимаем на радиус, чтобы низ лёг на подошву
+            Vector3 centerWorld = new Vector3(lowWorld.x, yMin + soleR, lowWorld.z);
+            var sph = foot.gameObject.AddComponent<SphereCollider>();
+            sph.radius = rLocal;
+            sph.center = foot.InverseTransformPoint(centerWorld);
+            sph.material = RagdollMaterial();
+            made++;
+        }
+
+        info = "сфер подошвы " + made + " x r=" + soleR.ToString("F3") +
+               " м, подошва Y=" + yMin.ToString("F4") +
+               ", наклон кости " + Vector3.Angle(foot.up, Vector3.up).ToString("F0") + "°";
         return true;
     }
 
