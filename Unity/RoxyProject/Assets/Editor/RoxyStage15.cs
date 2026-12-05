@@ -162,6 +162,17 @@ public static class RoxyStage15
         foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             sm.updateWhenOffscreen = true;
 
+        // ---- 7.6 ДРАЙВЕР ФИЗИКИ ----
+        //
+        // В Unity FixedUpdate идёт ДО шага физики, а замер (step_order)
+        // показал: «Simulate -> Step» даёт стойку 100%, а «Step -> Simulate»
+        // только 24%. Поэтому физику ведёт RoxyDriver в правильном порядке.
+        var driver = root.GetComponent<RoxyDriver>();
+        if (driver == null) driver = root.AddComponent<RoxyDriver>();
+        driver.balance = bal;
+        driver.step = 1f / 60f;
+        L("[S15] драйвер физики: Simulate -> Step (правильный порядок)");
+
         // ---- 7.5 ВЫПУКЛЫЕ КОЛЛАЙДЕРЫ ПО ФОРМЕ МЕША ----
         //
         // Корень «части тела проваливаются под пол»: коллайдеры задавались

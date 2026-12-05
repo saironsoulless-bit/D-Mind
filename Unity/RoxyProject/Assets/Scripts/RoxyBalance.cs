@@ -113,19 +113,19 @@ public class RoxyBalance : MonoBehaviour
     }
 
     // ------------------------------------------------------------------
-    // В обычной игре контроллер крутится в FixedUpdate. В batchmode редактора
-    // физика идёт ручным шагом (SimulationMode.Script), и FixedUpdate НЕ
-    // вызывается — поэтому логика вынесена в Step(), который тест зовёт сам.
+    // ВАЖНО: FixedUpdate здесь БОЛЬШЕ НЕ ИСПОЛЬЗУЕТСЯ.
     //
-    // ВАЖНО: при SimulationMode.Script FixedUpdate может всё же срабатывать
-    // от редактора и добавлять ЛИШНИЕ моменты между шагами замера — из-за
-    // этого результат «плавал» (13% против 84%). Отключаем его в batchmode.
-    void FixedUpdate()
-    {
-        if (Application.isBatchMode) return;
-        if (Physics.simulationMode != SimulationMode.FixedUpdate) return;
-        Step(Time.fixedDeltaTime);
-    }
+    // Замер (step_order) показал, что порядок вызовов решает всё:
+    //   Simulate -> Step : стойка 100%, наклон 2.2°
+    //   Step -> Simulate : стойка  24%, наклон 47.9°
+    // Unity вызывает FixedUpdate ДО шага физики, то есть Step из него
+    // работает в неверном порядке — и кукла падала в плеере, хотя тесты
+    // с ручным шагом давали 101%.
+    //
+    // Теперь физику ведёт RoxyDriver: он шагает Physics.Simulate(), а затем
+    // зовёт Step() — правильный порядок. Здесь FixedUpdate отключён, чтобы
+    // не было второго, неверного вызова.
+    void FixedUpdate() { }
 
     /// <summary>
     /// Сбросить внутреннее состояние регулятора.

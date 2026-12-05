@@ -117,6 +117,17 @@ public class RagdollRig : MonoBehaviour
         Physics.defaultSolverIterations = 50;
         Physics.defaultSolverVelocityIterations = 20;
 
+        // ВАЖНО: у тел в СЦЕНЕ сохранено своё solverIterations = 12, и оно
+        // ПЕРЕБИВАЕТ глобальное значение. Замер (mode_probe): при default=50
+        // у всех 160 тел всё равно оставалось 12, и стойка не держалась.
+        // Поэтому задаём итерации каждому телу явно.
+        foreach (var rb in bodies)
+        {
+            if (rb == null) continue;
+            rb.solverIterations = 50;
+            rb.solverVelocityIterations = 20;
+        }
+
         // Стопы должны честно стоять на подошве: без запаса контакта мелкие
         // коллайдеры «проваливаются» в пол на сантиметр и обучение стоянию
         // будет опираться на неверную точку опоры.
@@ -353,7 +364,21 @@ public class RagdollRig : MonoBehaviour
                 if (_demoT >= 1.5f) { Shot("01_frozen"); _demoStep = 1; _phaseT = 0f; }
                 break;
 
-            case 1:   // снять фиксатор
+            case 1:   // снять фиксатор и включить мышцы — кукла должна СТОЯТЬ
+                // ВАЖНО: раньше здесь только снимался фиксатор, а мышцы
+                // оставались расслабленными — кукла падала, и в плеере было
+                // видно падение вместо стойки (замер: hipsY 0.162 вместо 0.87).
+                if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();
+                if (_muscles != null) _muscles.PrepareForStance();
+                if (_balance == null) _balance = GetComponent<RoxyBalance>();
+                if (_balance != null)
+                {
+                    _balance.enabledBalance = true;
+                    _balance.useDirectTorque = true;
+                    _balance.ankleGain = 1f;
+                    _balance.hipGain = 1f;
+                    _balance.ResetState();
+                }
                 SetFrozen(false);
                 _phaseT = 0f;
                 _demoStep = 2;
@@ -446,13 +471,17 @@ public class RagdollRig : MonoBehaviour
             if (_balance == null) _balance = GetComponent<RoxyBalance>();
             if (_balance != null) { _balance.ResetState(); _balance.enabledBalance = true; }
 
-            // ПРОГРЕВ РЕШАТЕЛЯ.
-            // Замер (warm_probe): прокрут физики БЕЗ падения не помогает
-            // (12-14% при 0..240 шагах). Помогает только реальное «оседание»
-            // на пол с расслабленными мышцами — 120 шагов дают 84%.
-            // Причина: Unity строит контактные пары только при реальном
-            // контакте тел с полом; без них решатель разваливает стойку.
-            WarmUpSolver(120);
+            // ПРОГРЕВ УБРАН.
+            //
+            // Раньше здесь был WarmUpSolver(120): он расслаблял мышцы и гонял
+            // физику 2 секунды, чтобы «осесть на пол». Замер warm_probe
+            // показал, что это НЕ ПОМОГАЕТ (12-14% при 0..240 шагах), а
+            // настоящая причина падений была в итерациях решателя.
+            //
+            // Хуже того, прогрев ВРЕДИЛ: RestoreLocalPose возвращает только
+            // локальные позы, а мировое положение таза остаётся просевшим
+            // на 2 секунды падения — из-за этого в плеере кукла стартовала
+            // уже на 0.71 м вместо 0.88 м и падала.
         }
     }
 
