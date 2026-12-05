@@ -9,19 +9,14 @@ using UnityEngine;
 /// <summary>
 /// ПОДГОНКА ВСЕХ КОЛЛАЙДЕРОВ ПО МЕШУ.
 ///
-/// Корень «проваливается»: коллайдеры задавались вручную по типу кости и
-/// для волос, хвоста, головы, пальцев и стоп оказались в 3-10 раз МЕНЬШЕ
-/// своего меша. Физика держит коллайдер, а глазами видно меш — он и уходит
-/// под пол.
+/// Корень «части тела проваливаются под пол»: коллайдеры задавались вручную
+/// по типу кости и для волос, хвоста, пальцев ног и головы оказались в 3-10
+/// раз МЕНЬШЕ своего меша. Физика держит коллайдер, а глазами видно МЕШ —
+/// он и уходит под пол на 20-43 см.
 ///
-/// Здесь для КАЖДОЙ кости считаем габарит её части меша в локальных
-/// координатах кости и ставим капсулу, которая этот габарит покрывает:
-///   • направление — вдоль самой длинной локальной оси
-///   • радиус     — половина наименьшей толщины (меш не вылезет вбок)
-///   • высота     — длина вдоль оси
-///   • центр      — центр части меша
-/// Капсула следует за костью при любом повороте, поэтому провалов нет
-/// ни в стойке, ни лёжа.
+/// Здесь для КАЖДОЙ кости считаем габарит её части меша В МЕТРАХ и ставим
+/// капсулу, покрывающую этот габарит. Капсула следует за костью при любом
+/// повороте, поэтому провалов нет ни в стойке, ни лёжа.
 /// </summary>
 public static class RoxyFitColliders
 {
@@ -29,15 +24,8 @@ public static class RoxyFitColliders
     const string OutLog = "C:/SAIRON/Roxy/Docs/fit_colliders.log";
 
     [MenuItem("Roxy/Подогнать коллайдеры по мешу")]
-    public static void Run() => Apply(true);
-
-    public static void Apply(bool exit)
+    public static void Run()
     {
-        var R = new StringBuilder();
-        void Line(string s) { R.AppendLine(s); Debug.Log(s); }
-
-        Line($"# ПОДГОНКА КОЛЛАЙДЕРОВ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
         var rig = root.GetComponent<RagdollRig>();
@@ -45,14 +33,33 @@ public static class RoxyFitColliders
         rig.SetFrozen(true);
         Physics.SyncTransforms();
 
+        string info = Apply(root, true);
+        Debug.Log("[FIT] " + info);
+        EditorApplication.Exit(0);
+    }
+
+    /// <summary>
+    /// Подогнать коллайдеры всех костей под их часть меша.
+    /// Возвращает короткий отчёт для лога сборки.
+    /// </summary>
+    public static string Apply(GameObject root, bool verbose)
+    {
+        var R = new StringBuilder();
+        void Line(string s) { R.AppendLine(s); if (verbose) Debug.Log(s); }
+
+        Line($"# ПОДГОНКА КОЛЛАЙДЕРОВ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+
         var smr = root.GetComponentInChildren<SkinnedMeshRenderer>(true);
+        if (smr == null) return "нет SkinnedMeshRenderer";
+
         var bones = smr.bones;
         var mesh = smr.sharedMesh;
+        if (mesh == null) return "нет меша";
         var weights = mesh.boneWeights;
         var verts = mesh.vertices;
         var mtx = smr.transform.localToWorldMatrix;
 
-        // габарит меша по каждой кости в ЛОКАЛЬНЫХ координатах этой кости
+        // габарит меша по каждой кости — В МЕТРАХ, в осях этой кости
         var mn = new Dictionary<int, Vector3>();
         var mx = new Dictionary<int, Vector3>();
         int n = Mathf.Min(verts.Length, weights.Length);
@@ -69,7 +76,7 @@ public static class RoxyFitColliders
             Vector3 local = bones[best].InverseTransformPoint(world);
 
             // ВАЖНО: локальные координаты кости имеют масштаб 29.27.
-            // Приводим к МЕТРАМ, иначе радиус 0.012 «локальных» = 35 см в мире.
+            // Переводим в МЕТРЫ, иначе 0.012 «локальных» = 35 см в мире.
             Vector3 bs = bones[best].lossyScale;
             local = new Vector3(local.x * Mathf.Abs(bs.x),
                                 local.y * Mathf.Abs(bs.y),
@@ -80,10 +87,10 @@ public static class RoxyFitColliders
         }
 
         var pm = RagdollMaterial();
-        int changed = 0;
+        int changed = 0, skipped = 0;
 
         Line("");
-        Line($"{"кость",-28} | {"габарит меша (лок.)",24} | {"было r",8} | {"стало r",8} | {"длина",7}");
+        Line($"{"кость",-26} | {"габарит меша (м)",24} | {"было r",8} | {"стало r",8}");
 
         for (int b = 0; b < bones.Length; b++)
         {
@@ -93,13 +100,13 @@ public static class RoxyFitColliders
             Vector3 size = mx[b] - mn[b];
             if (size.magnitude < 1e-5f) continue;
 
-            // не трогаем глаза — у них особая сфера по центру глазного яблока
-            if (bn.Contains("EyeBall")) continue;
-            // не трогаем челюсть и язык — они мелкие и внутри головы
-            if (bn.Contains("Jaw") || bn.Contains("Tongue")) continue;
+            // глаза — особая сфера по центру глазного яблока, не трогаем
+            if (bn.Contains("EyeBall")) { skipped++; continue; }
+            // челюсть и язык внутри головы
+            if (bn.Contains("Jaw") || bn.Contains("Tongue")) { skipped++; continue; }
 
             // самая длинная ось — направление капсулы
-            int dir = 1;                       // Y по умолчанию
+            int dir = 1;
             if (size.x > size.y && size.x > size.z) dir = 0;
             else if (size.z > size.y && size.z > size.x) dir = 2;
 
@@ -112,54 +119,45 @@ public static class RoxyFitColliders
             needR = Mathf.Max(needR, 0.012f);
             needR = Mathf.Min(needR, 0.25f);
 
-            // высота капсулы: полная длина, но не меньше двух радиусов
             float height = Mathf.Max(length, needR * 2f);
-
             Vector3 center = (mn[b] + mx[b]) * 0.5f;
 
-            // запомним старый радиус (в МЕТРАХ)
+            // старый радиус в МЕТРАХ
+            float sc = Mathf.Max(1e-4f, Mathf.Abs(bone.lossyScale.y));
             float oldR = 0f;
-            float osc = Mathf.Max(1e-4f, Mathf.Abs(bone.lossyScale.y));
             foreach (var c in bone.GetComponents<Collider>())
             {
-                if (c is SphereCollider sc2) oldR = Mathf.Max(oldR, sc2.radius * osc);
-                else if (c is CapsuleCollider cc) oldR = Mathf.Max(oldR, cc.radius * osc);
-                else if (c is BoxCollider bc)
-                    oldR = Mathf.Max(oldR, Mathf.Min(bc.size.x, Mathf.Min(bc.size.y, bc.size.z)) * 0.5f * osc);
+                if (c is SphereCollider s1) oldR = Mathf.Max(oldR, s1.radius * sc);
+                else if (c is CapsuleCollider c1) oldR = Mathf.Max(oldR, c1.radius * sc);
+                else if (c is BoxCollider b1)
+                    oldR = Mathf.Max(oldR, Mathf.Min(b1.size.x, Mathf.Min(b1.size.y, b1.size.z)) * 0.5f * sc);
             }
 
-            // если уже покрывает — не трогаем
-            if (oldR >= needR * 0.95f && oldR <= needR * 1.6f) continue;
+            // уже покрывает — не трогаем
+            if (oldR >= needR * 0.95f) { skipped++; continue; }
 
             foreach (var c in bone.GetComponents<Collider>())
                 UnityEngine.Object.DestroyImmediate(c);
 
             var cap = bone.gameObject.AddComponent<CapsuleCollider>();
             cap.direction = dir;
-            // размеры капсулы задаются в ЛОКАЛЬНЫХ единицах кости,
-            // а мы считали в метрах — переводим обратно
-            float sc = Mathf.Max(1e-4f, Mathf.Abs(bone.lossyScale.y));
             cap.radius = needR / sc;
             cap.height = height / sc;
             cap.center = center / sc;
             cap.material = pm;
             changed++;
 
-            Line($"{bn,-28} | ({size.x:F2},{size.y:F2},{size.z:F2})".PadRight(46) +
-                 $" | {oldR,8:F3} | {needR,8:F3} | {length,7:F2}");
+            Line($"{bn,-26} | ({size.x:F2},{size.y:F2},{size.z:F2})".PadRight(48) +
+                 $" | {oldR,8:F3} | {needR,8:F3}");
         }
 
         Line("");
-        Line($"подогнано коллайдеров: {changed}");
-
-        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene, ScenePath);
+        Line($"подогнано: {changed}, оставлено как есть: {skipped}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
 
-        if (exit) EditorApplication.Exit(0);
+        return $"подогнано {changed}, пропущено {skipped}";
     }
 
     static UnityEngine.PhysicsMaterial RagdollMaterial()
