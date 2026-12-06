@@ -152,6 +152,7 @@ public static class RoxyTrainer
             // Иначе сравнение нечестное (особи получали разные толчки).
             if (pushEnabled) SetGenPush(gen);
             if (leanEnabled) SetGenLean(gen);
+            if (shiftEnabled) SetGenShift(gen);
 
             // --- построить популяцию ---
             //
@@ -316,6 +317,22 @@ public static class RoxyTrainer
 
     /// <summary>Учить переносу веса между ногами (этап 3).</summary>
     static bool shiftEnabled = false;
+
+    /// <summary>
+    /// КУРРИКУЛУМ ПЕРЕНОСА ВЕСА: амплитуда команды растёт по поколениям.
+    /// Замер: сразу ±1.0 уводит ЦМ за край стопы, кукла падает за 1-5 с
+    /// и ничему не учится (перенос 0.00). Начинаем с ±0.2 и наращиваем.
+    /// </summary>
+    static float ShiftAmplitude = 0.2f;
+    static float ShiftFreq = 0.15f;   // Гц
+
+    static void SetGenShift(int gen)
+    {
+        // 0.2 -> 1.0 за 60 поколений, дальше держим 1.0
+        ShiftAmplitude = Mathf.Lerp(0.2f, 1.0f, Mathf.Clamp01(gen / 60f));
+        // частота тоже растёт: 0.15 -> 0.35 Гц
+        ShiftFreq = Mathf.Lerp(0.15f, 0.35f, Mathf.Clamp01(gen / 60f));
+    }
 
     /// <summary>Толчок текущего поколения - одинаковый для всех особей.</summary>
     static float GenPushForce = 100f;
@@ -528,6 +545,7 @@ public static class RoxyTrainer
 
         float comErrSum = 0f;
         float shiftErrSum = 0f;   // ошибка слежения за командой переноса (этап 3)
+        float shiftShareMin = 1f, shiftShareMax = 0f;   // амплитуда отклика веса
         float hunchSum = 0f;      // сгорбленность: голова впереди таза
         int hunchCount = 0;
         float xcomErrSum = 0f;    // ошибка экстраполированного ЦМ
@@ -610,7 +628,7 @@ public static class RoxyTrainer
             // КОМАНДА ПЕРЕНОСА ВЕСА (этап 3): синусоида 0.25 Гц.
             // Период 4 с — успевает перенести вес и вернуться.
             float cmd = shiftEnabled
-                ? Mathf.Sin(i * DT * 2f * Mathf.PI * 0.25f)
+                ? Mathf.Sin(i * DT * 2f * Mathf.PI * ShiftFreq) * ShiftAmplitude
                 : 0f;
             if (cord != null) cord.commandLateral = cmd;
 
@@ -822,13 +840,13 @@ public static class RoxyTrainer
             fRecover = 0.5f * comOK + 0.5f * hOK;
         }        // 0.5 = ровно, >0.5 = голеностоп ведёт
 
-        // ПЕРЕНОС ВЕСА (этап 3): насколько точно сеть следует команде.
-        float fShift = 1f;
+        // ПЕРЕНОС ВЕСА (этап 3): АМПЛИТУДА ОТКЛИКА, а не средняя ошибка.
+        // Замер: средняя ошибка |share-target| давала 0.45 даже при полном
+        // отсутствии переноса — кукла стоит ровно 50/50, а цель колеблется
+        // вокруг 0.5, поэтому средняя ошибка мала. Амплитуду это не обманет.
+        float fShift = 0f;
         if (shiftEnabled && shiftCount > 0)
-        {
-            float avgErr = shiftErrSum / shiftCount;          // 0..0.5
-            fShift = Mathf.Clamp01(1f - avgErr / 0.20f);
-        }
+            fShift = Mathf.Clamp01((shiftShareMax - shiftShareMin) / 0.30f);
 
         float fit;
         if (pushThisTrial)
@@ -839,9 +857,12 @@ public static class RoxyTrainer
         }
         else if (shiftEnabled)
         {
-            // когда учим перенос — слежение за командой весит много
-            fit = 0.25f * fUpright + 0.10f * fNoTiltRate + 0.35f * fShift
-                + 0.12f * fTime + 0.08f * fHeight + 0.10f * fStill;
+            // ПЕРЕНОС ВЕСА, но падение должно быть НЕВЫГОДНО.
+            // Замер: при весе слежения 0.35 кукла падала за 1-5 с и
+            // перенос оставался 0.00. Теперь вертикальность и время
+            // весят больше, а амплитуда команды растёт куррикулумом.
+            fit = 0.30f * fUpright + 0.12f * fNoTiltRate + 0.25f * fShift
+                + 0.15f * fTime + 0.10f * fHeight + 0.08f * fStill;
         }
         else
         {
