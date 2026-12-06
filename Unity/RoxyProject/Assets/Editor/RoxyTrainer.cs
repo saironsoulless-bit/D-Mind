@@ -69,11 +69,45 @@ public static class RoxyTrainer
     /// Команда (синусоида) говорит, куда переносить; сеть награждается
     /// за следование ей при сохранении стойки.
     /// </summary>
+    /// <summary>
+    /// ОБУЧЕНИЕ ПРИСЕДУ (этап 12).
+    ///
+    /// Заказчик: «пусть сделает из положения стоя полный присед и вернётся
+    /// обратно, не упав на колени, а именно полный спектр работы мышц —
+    /// держат и при движении вниз, и при движении вверх».
+    ///
+    /// ЗАМЕР (squat): механика есть — колено гнётся до 83°, таз опускается
+    /// 0.877 -> 0.702. Но удержать равновесие при этом она не смогла.
+    /// Поэтому учим: команда приседа задаётся сенсором, а сеть сама решает,
+    /// как гнуть колени и держать таз над стопами.
+    /// </summary>
+    /// <summary>
+    /// УСТОЙЧИВОСТЬ: свободные ноги + шары. Учится ловить себя шагом.
+    ///
+    /// Ключевое отличие от остальных режимов: движение НЕ штрафуется.
+    /// Награда — удержать вертикаль и не упасть, любым способом.
+    /// Если один шаг не помог — можно второй и третий, как человек.
+    /// </summary>
+    public static void TrainBalance()
+    {
+        balanceEnabled = true;
+        pushEnabled = true;      // шары летят
+        RunTraining(0, 200, 1);
+    }
+
+    /// <summary>
+    /// Старый режим наклона (lean). Переименован, чтобы не путаться с
+    /// устойчивостью: здесь куклу наклоняют, а не бьют шарами.
+    /// </summary>
+    public static void TrainSquat()
+    {
+        squatEnabled = true;
+        RunTraining(0, 200, 1);
+    }
+
     public static void TrainShift()
     {
         shiftEnabled = true;
-        // lean НЕ включаем: сначала чистый перенос веса. С наклоном задача
-        // слишком сложная — замер показал ЦМ 55-60 см и перенос 0.00.
         RunTraining(0, 150, 1);
     }
 
@@ -85,7 +119,7 @@ public static class RoxyTrainer
         RunTraining(0, 150, 1);
     }
 
-    public static void TrainBalance()
+    public static void TrainLean()
     {
         leanEnabled = true;
         RunTraining(0, 120, 1);
@@ -161,6 +195,17 @@ public static class RoxyTrainer
             if (pushEnabled) SetGenPush(gen);
             if (leanEnabled) SetGenLean(gen);
             if (shiftEnabled) SetGenShift(gen);
+            if (balanceEnabled)
+            {
+                balanceGen = gen;
+
+                // КУРРИКУЛУМ ПО СИЛЕ ШАРОВ.
+                // ЗАМЕР: штатные шары 0.5-7 кг на 12 м/с дают импульс до
+                // 84 Н·с. Толчок 60 Н (15 Н·с) она держит еле-еле, а 120 Н
+                // (30 Н·с) роняет. То есть шары в 3-5 раз сильнее предела.
+                // Начинаем с лёгких медленных и наращиваем по поколениям.
+                SetBallDifficulty(gen);
+            }
 
             // --- построить популяцию ---
             //
@@ -291,7 +336,7 @@ public static class RoxyTrainer
         get
         {
             if (_sensorsCached > 0) return _sensorsCached;
-            return 15 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
+            return 16 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
         }
     }
 
@@ -325,6 +370,28 @@ public static class RoxyTrainer
 
     /// <summary>Учить переносу веса между ногами (этап 3).</summary>
     static bool shiftEnabled = false;
+
+    /// <summary>Обучение приседу (этап 12).</summary>
+    static bool squatEnabled = false;
+
+    /// <summary>
+    /// ТЕСТ УСТОЙЧИВОСТИ: ноги свободны, штрафа за движение нет.
+    ///
+    /// ЗАКАЗЧИК: «она стоит словно парализованная... словно ей платят за то,
+    /// что она имитирует статую. Средний шар, опрокинувший её прилётом в
+    /// грудь, мог быть погашен маленьким выдвижением стопы вперёд. Когда шар
+    /// влетел в ногу, выдвинув стопу, она её НЕ ВЕРНУЛА».
+    ///
+    /// Причина найдена в коде: fStill = 1/(1+angVelSq*0.001) награждает
+    /// НЕПОДВИЖНОСТЬ, а fEconomy штрафует активность. В итоге выгоднее
+    /// стоять статуей и упасть, чем шевельнуться и удержаться.
+    ///
+    /// Здесь: движение НЕ штрафуется, а главная награда — не упасть любой
+    /// ценой, включая шаг. Тогда выгодно ловить себя ногой.
+    /// </summary>
+    static bool balanceEnabled = false;
+    static int balanceGen = 0;
+    static float SquatFreq = 0.12f;   // Гц: полный цикл вниз-вверх ~8 с
 
     /// <summary>
     /// КУРРИКУЛУМ ПЕРЕНОСА ВЕСА: амплитуда команды растёт по поколениям.
@@ -366,6 +433,28 @@ public static class RoxyTrainer
         var mags = new[] { 0.03f, 0.06f };
         GenLeanDir = dirs[gen % 4];
         GenLeanMagnitude = mags[(gen / 4) % 2];
+    }
+
+    /// <summary>
+    /// СИЛА ШАРОВ ПО ПОКОЛЕНИЮ.
+    ///
+    /// ЗАМЕР: штатные шары 0.5-7 кг на 12 м/с дают импульс до 84 Н·с.
+    /// Толчок 60 Н (15 Н·с) она держит еле-еле, 120 Н (30 Н·с) роняет.
+    /// То есть шары в 3-5 раз сильнее её предела — с них начинать нельзя.
+    /// </summary>
+    static void SetBallDifficulty(int gen)
+    {
+        var root = GameObject.Find("ROXY_MASTER");
+        if (root == null) return;
+        var rig = root.GetComponent<RagdollRig>();
+        if (rig == null) return;
+
+        float t = Mathf.Clamp01(gen / 40f);
+        rig.ballMinMass = Mathf.Lerp(0.2f, 0.5f, t);
+        rig.ballMaxMass = Mathf.Lerp(0.8f, 7f, t);
+        rig.ballSpeed = Mathf.Lerp(4f, 12f, t);
+        rig.spawnRadiusMin = Mathf.Lerp(3.5f, 2f, t);
+        rig.spawnRadiusMax = Mathf.Lerp(4.5f, 3f, t);
     }
 
     static void SetGenPush(int gen)
@@ -574,7 +663,13 @@ public static class RoxyTrainer
 
         // сколько времени она продержалась выше 70% высоты — главный градиент
         float uprightTime = 0f;
-        float standThreshold = h0 * 0.70f;
+        // ПОРОГ СТОЙКИ: 85% высоты, а не 70%.
+        // ЗАМЕР: при пороге 70% падение до 15%... но uprightTime всё равно
+        // набирался за первые 2 секунды до падения, и fTime = 0.19.
+        // А «рекорд 0.956» получался из fUpright и fHeight, которые
+        // считаются по среднему и не видят, что кукла лежит.
+        // Теперь «стоит» = таз выше 85% исходной высоты.
+        float standThreshold = h0 * 0.85f;
 
         // НАКОПЛЕНИЕ ДЛЯ НОВОЙ НАГРАДЫ:
         //   angVelSumSq — сумма квадратов угловых скоростей (штраф за дрожь)
@@ -621,12 +716,31 @@ public static class RoxyTrainer
         float comAfterPush = 0f;
         float heightAfterPush = h0;
         bool pushApplied = false;
+        int ballsThrown = 0;
+        int ballsPerTrial = Mathf.Clamp(3 + balanceGen / 10, 3, 12);
         Transform chestT = null;
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
             if (t.name == "Chest") { chestT = t; break; }
 
         for (int i = 0; i < STEPS; i++)
         {
+            // ШАРЫ В РЕЖИМЕ УСТОЙЧИВОСТИ: летят в куклу, пока она стоит.
+            // Заказчик: «кидать в неё шары — пусть учится ловить себя ногой,
+            // выставлять её». Это не толчок в грудь, а внешнее воздействие
+            // в случайную кость: может прилететь в ногу, в бок, в спину.
+            //
+            // КУРРИКУЛУМ: сначала мало шаров и редко, потом чаще.
+            // ЗАМЕР: при частых шарах кукла падала за 1.6-2.2 с и не училась.
+            if (balanceEnabled && rig != null && i > 60)
+            {
+                int interval = Mathf.Max(40, 200 - balanceGen * 4);
+                if (i % interval == 0 && ballsThrown < ballsPerTrial)
+                {
+                    rig.ThrowBall();
+                    ballsThrown++;
+                }
+            }
+
             // ТОЛЧОК: непрерывная сила 0.25 с (15 кадров)
             if (pushThisTrial && i >= pushFrame && i < pushFrame + 15 && chestT != null)
             {
@@ -644,6 +758,11 @@ public static class RoxyTrainer
                 ? Mathf.Sin(i * DT * 2f * Mathf.PI * ShiftFreq) * ShiftAmplitude
                 : 0f;
             if (cord != null) cord.commandLateral = cmd;
+
+            // КОМАНДА ПРИСЕДА: медленная волна, чтобы сеть успевала
+            // и присесть, и встать, и удержать равновесие.
+            if (cord != null && squatEnabled)
+                cord.commandSquat = Mathf.Sin(i * DT * 2f * Mathf.PI * SquatFreq);
 
             // спинной мозг думает, затем физика
             cord.Think(DT);
@@ -937,12 +1056,49 @@ public static class RoxyTrainer
             fShift = Mathf.Min(sym, fTravel) * centering * straight;
         }
 
+        // ПРИСЕД: главное — опуститься по команде и вернуться, не упав.
+        float fSquat = 0f;
+        if (squatEnabled)
+        {
+            // глубина: насколько таз опускался ниже стойки
+            float depth = Mathf.Clamp01((h0 - minHeight) / 0.20f);
+            // возврат: финальная высота должна быть близка к исходной
+            float back = Mathf.Clamp01((hips.position.y / Mathf.Max(1e-4f, h0) - 0.80f) / 0.20f);
+            // не упал: таз не проваливался ниже 60%
+            float notFallen = Mathf.Clamp01((minHeight / Mathf.Max(1e-4f, h0) - 0.55f) / 0.15f);
+            fSquat = Mathf.Min(depth, Mathf.Min(back, notFallen));
+        }
+
         float fit;
-        if (pushThisTrial)
+        if (balanceEnabled)
+        {
+            // УСТОЙЧИВОСТЬ — ПРОВЕРЯЕТСЯ ПЕРВОЙ, до ветки толчков.
+            //
+            // ЗАМЕР: при проверке после pushThisTrial обучение уходило в
+            // ветку толчков (там есть fStill — награда за неподвижность),
+            // и кукла снова училась имитировать статую. Заказчик: «словно
+            // ей платят за то, что она имитирует статую».
+            //
+            // Здесь движение НЕ штрафуется вообще: ни fStill, ни fEconomy,
+            // ни штраф за активность. Награда только за то, что осталась
+            // на ногах и вертикально. Шаг в сторону падения поощряется
+            // самим фактом, что кукла не упала.
+            // УСТОЙЧИВОСТЬ: главное — сколько ПРОДЕРЖАЛАСЬ на ногах.
+            // fUpright и fHeight считаются по среднему и не видят падения:
+            // при «время 1.9с» они давали 0.956. Поэтому fTime весит больше
+            // всего, а вертикальность и высота — только как добавка.
+            fit = 0.70f * fTime + 0.18f * fUpright + 0.12f * fHeight;
+        }
+        else if (pushThisTrial)
         {
             fit = 0.25f * fUpright + 0.10f * fNoTiltRate + 0.20f * fRecover
                 + 0.15f * fTime + 0.10f * fHeight + 0.08f * fComExp
                 + 0.06f * fStill + 0.06f * fPattern;
+        }
+        else if (squatEnabled)
+        {
+            // ПРИСЕД: приседание, возврат и равновесие одновременно.
+            fit = 0.55f * fSquat + 0.25f * fUpright + 0.20f * fTime;
         }
         else if (shiftEnabled)
         {
@@ -955,8 +1111,16 @@ public static class RoxyTrainer
             //
             // Сумма не работает в принципе: два навыка конкурируют за один
             // балл. Делаем стойку УСЛОВИЕМ ДОПУСКА, а не слагаемым.
-            // Допуск на наклон расширен: 0.85 не давал наклониться вообще.
-            bool stood = minHeight > h0 * 0.75f;
+            // ЖЁСТКИЙ ЗАПРЕТ ПАДЕНИЯ: не ниже 95% высоты.
+            //
+            // ЗАМЕР: при допуске 0.75 сеть научилась переносить вес на 83%,
+            // НО падала на 6-й секунде. Тест подтвердил: при амплитуде 0.5
+            // высота таза 17%, «не упала: НЕТ». Награда засчитывала перенос,
+            // полученный падением.
+            //
+            // Теперь перенос без сохранения стойки не даёт НИЧЕГО: сеть
+            // обязана искать способ двигать таз вбок, оставаясь на ногах.
+            bool stood = minHeight > h0 * 0.95f;
             fit = stood ? (0.70f * fShift + 0.30f * fUpright) : 0f;
         }
         else
@@ -975,7 +1139,10 @@ public static class RoxyTrainer
         }
 
         // записать для отладки
-        lastFitnessDetail = pushThisTrial
+        lastFitnessDetail = balanceEnabled
+            ? $"УСТОЙЧ. время {uprightTime:F1}с верт {fUpright:F2} выс {fHeight:F2} " +
+              $"высота_мин {100f * minHeight / h0:F0}% наклон {avgTiltAbs:F1}°"
+            : pushThisTrial
             ? $"толчок {pushForce:F0}Н время {uprightTime:F1}с восст {fRecover:F2} " +
               $"ЦМпосле {comAfterPush * 100:F0}см высота_после {100f * heightAfterPush / h0:F0}%"
             : $"ЦМexp {fComExp:F2} (ср {avgCom * 100:F1}см) время {uprightTime:F1}с " +

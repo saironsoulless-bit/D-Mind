@@ -18,7 +18,7 @@ using UnityEngine;
 /// </summary>
 public static class RoxyBrainWarmStart
 {
-    const string SrcPath = "C:/SAIRON/Roxy/Brain/roxy_upright.json";
+    const string SrcPath = "C:/SAIRON/Roxy/Brain/roxy_side_axis.json";
     const string DstPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
     const string OutLog = "C:/SAIRON/Roxy/Docs/warmstart.log";
 
@@ -37,10 +37,11 @@ public static class RoxyBrainWarmStart
 
         // Размерность берём из живого спинного мозга — единственный источник правды
         // Архитектура: 13 общих + 8 суставов * 2 + 17 осязания = 46
-        int newIn = 15 + 8 * 2 + 17;
+        int newIn = 16 + 8 * 2 + 17;
         Line($"новая размерность: {newIn}");
 
-        var neu = new RoxyBrain(newIn, old.nHidden, old.nOut);
+        // выходов 24 (3 на сустав): угол + бок + сила
+        var neu = new RoxyBrain(newIn, old.nHidden, 24);
 
         // Копируем первые min(old.nIn, newIn) входов: старые входы на своих
         // местах, новые (XCoM и команда) получают 0 — сеть сразу стоит,
@@ -55,9 +56,22 @@ public static class RoxyBrainWarmStart
             neu.b1[h] = old.b1[h];
         }
 
-        // выходной слой без изменений
-        for (int i = 0; i < neu.w2.Length; i++) neu.w2[i] = old.w2[i];
-        for (int i = 0; i < neu.b2.Length; i++) neu.b2[i] = old.b2[i];
+        // ВЫХОДНОЙ СЛОЙ: копируем по индексам w2[выход * nHidden + скрытый].
+        // Если выходов стало больше — старые на своих местах, новые нули.
+        int copyOut = Mathf.Min(old.nOut, neu.nOut);
+        for (int o = 0; o < copyOut; o++)
+        {
+            int oldOff = o * old.nHidden;
+            int newOff = o * neu.nHidden;
+            for (int h = 0; h < neu.nHidden; h++) neu.w2[newOff + h] = old.w2[oldOff + h];
+        }
+        for (int o = copyOut; o < neu.nOut; o++)
+        {
+            int newOff = o * neu.nHidden;
+            for (int h = 0; h < neu.nHidden; h++) neu.w2[newOff + h] = 0f;
+        }
+        for (int i = 0; i < Mathf.Min(old.b2.Length, neu.b2.Length); i++) neu.b2[i] = old.b2[i];
+        for (int i = old.b2.Length; i < neu.b2.Length; i++) neu.b2[i] = 0f;
 
         neu.Save(DstPath);
 

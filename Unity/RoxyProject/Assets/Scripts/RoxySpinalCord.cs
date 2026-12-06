@@ -51,6 +51,9 @@ public class RoxySpinalCord : MonoBehaviour
     /// Это «намерение» от коры: сеть решает, как его выполнить мышцами.
     /// </summary>
     [Range(-1f, 1f)] public float commandLateral;
+
+    /// <summary>Команда приседа: -1 встать, 0 стоять, +1 присесть.</summary>
+    [Range(-1f, 1f)] public float commandSquat;
     public float[] lastSensors;
     public float[] lastMotor;
 
@@ -71,7 +74,7 @@ public class RoxySpinalCord : MonoBehaviour
     /// ровно 50/50 и амплитуду 1% за 20 секунд — переноса не было вообще.
     /// Команда приходит от «коры» (в тесте — синусоида, в игре — ввод).
     /// </summary>
-    public int SensorCount => 15 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
+    public int SensorCount => 16 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
     /// <summary>
     /// Моторных команд: на каждый сустав ДВА выхода — целевой угол и сила.
     /// Сознание не думает, сколько тянуть: сеть решает и куда гнуть,
@@ -298,6 +301,11 @@ public class RoxySpinalCord : MonoBehaviour
             }
             else { s[k++] = 0f; s[k++] = 0f; }
         }
+
+        // КОМАНДА ПРИСЕДА (этап 12): -1 встать, 0 стоять, +1 присесть.
+        // Сеть сама решает, как гнуть колени, наклонять таз и держать
+        // равновесие. Скриптового управления приседом нет.
+        s[k++] = Clamp(commandSquat);
 
         // КОМАНДА ПЕРЕНОСА ВЕСА (этап 3) — В КОНЦЕ.
         // Так первые 43 входа сохраняют прежний порядок, и мозг,
