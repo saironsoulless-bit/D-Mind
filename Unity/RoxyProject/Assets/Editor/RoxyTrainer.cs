@@ -242,10 +242,19 @@ public static class RoxyTrainer
             }
 
             // --- оценить ---
+            //
+            // ВАЖНО: lastFitnessDetail — статическое поле, его перезаписывает
+            // КАЖДЫЙ вызов Evaluate. Раньше в лог писался фитнес ЛУЧШЕЙ особи,
+            // а детали — ПОСЛЕДНЕЙ. Отсюда противоречия вида
+            // «лучший 0.978 | время 1.3с высота_мин 11%»: числа были от
+            // разных особей. Теперь запоминаем детали каждой и берём детали
+            // именно той, чей фитнес попал в лог.
             var scores = new float[POP];
+            var details = new string[POP];
             for (int i = 0; i < POP; i++)
             {
                 scores[i] = Evaluate(cands[i]);
+                details[i] = lastFitnessDetail;
                 if (scores[i] > bestFitness)
                 {
                     bestFitness = scores[i];
@@ -298,7 +307,7 @@ public static class RoxyTrainer
                 bb.SetWeights(hallOfFame);
                 bb.Save(TrainPath);
                 Line($"пок {gen,3}: лучший {genBest:F3}, рекорд {hallOfFameFitness:F3}, " +
-                     $"средний {genAvg:F3}, сигма {sigma:F3} | {lastFitnessDetail}");
+                     $"средний {genAvg:F3}, сигма {sigma:F3} | {details[order[0]]}");
             }
         }
 
@@ -336,7 +345,7 @@ public static class RoxyTrainer
         get
         {
             if (_sensorsCached > 0) return _sensorsCached;
-            return 16 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
+            return 23 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
         }
     }
 
@@ -1141,7 +1150,7 @@ public static class RoxyTrainer
         // записать для отладки
         lastFitnessDetail = balanceEnabled
             ? $"УСТОЙЧ. время {uprightTime:F1}с верт {fUpright:F2} выс {fHeight:F2} " +
-              $"высота_мин {100f * minHeight / h0:F0}% наклон {avgTiltAbs:F1}°"
+              $"высота_мин {100f * minHeight / h0:F0}% наклон {avgTiltAbs:F1}° шаров {ballsThrown}"
             : pushThisTrial
             ? $"толчок {pushForce:F0}Н время {uprightTime:F1}с восст {fRecover:F2} " +
               $"ЦМпосле {comAfterPush * 100:F0}см высота_после {100f * heightAfterPush / h0:F0}%"

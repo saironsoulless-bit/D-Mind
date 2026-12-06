@@ -44,6 +44,54 @@ public class RagdollRig : MonoBehaviour
     BoneState[] _startPose;
     Rigidbody _pelvisBody;
     readonly List<GameObject> _balls = new List<GameObject>();
+
+    /// <summary>Шары в сцене — только для чтения, для сенсоров спинного мозга.</summary>
+    public IReadOnlyList<GameObject> Balls => _balls;
+
+    /// <summary>
+    /// БЛИЖАЙШАЯ УГРОЗА: самый опасный летящий шар.
+    ///
+    /// ЗАМЕР: сеть не видела шаров вообще (0 упоминаний в RoxySpinalCord),
+    /// поэтому не могла выставить стопу ЗАРАНЕЕ — только реагировала на
+    /// последствия удара. Заказчик: «пусть учится ловить себя ногой,
+    /// выставлять её». Без знания о летящем шаре это невозможно.
+    ///
+    /// Выбираем шар с наименьшим временем до контакта (не просто ближайший:
+    /// далёкий быстрый опаснее близкого медленного).
+    /// </summary>
+    public bool NearestThreat(out Vector3 relPos, out Vector3 relVel, out float ttc)
+    {
+        relPos = Vector3.zero;
+        relVel = Vector3.zero;
+        ttc = 99f;
+        if (pelvis == null) return false;
+
+        Vector3 p = pelvis.position;
+        bool found = false;
+
+        foreach (var go in _balls)
+        {
+            if (go == null) continue;
+            var rb = go.GetComponent<Rigidbody>();
+            if (rb == null) continue;
+
+            Vector3 d = rb.position - p;
+            Vector3 v = rb.linearVelocity;
+
+            // время до сближения: проекция скорости на направление к тазу
+            float closing = -Vector3.Dot(v, d.normalized);
+            float t = closing > 0.1f ? d.magnitude / closing : 99f;
+
+            if (t < ttc)
+            {
+                ttc = t;
+                relPos = d;
+                relVel = v;
+                found = true;
+            }
+        }
+        return found;
+    }
     readonly List<Transform> _targets = new List<Transform>();
     int _thrown;
     int _ignoredPairs;
