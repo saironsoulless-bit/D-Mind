@@ -418,6 +418,15 @@ public static class RoxyTrainer
         float uprightTime = 0f;
         float standThreshold = h0 * 0.70f;
 
+        // НАКОПЛЕНИЕ ДЛЯ НОВОЙ НАГРАДЫ:
+        //   angVelSumSq — сумма квадратов угловых скоростей (штраф за дрожь)
+        //   actSum/actCount — активация по группам мышц (паттерн человека)
+        float angVelSumSq = 0f;
+        var actSum = new Dictionary<string, float>();
+        var actCount = new Dictionary<string, int>();
+        foreach (var m in mus.All)
+            if (!actSum.ContainsKey(m.group)) { actSum[m.group] = 0f; actCount[m.group] = 0; }
+
         // ТОЛЧКИ ВО ВРЕМЯ ОБУЧЕНИЯ (этап 2: ловля ЦМ).
         //
         // Замер (push_test): мозг, обученный только стоять, ронялся от толчка
@@ -485,6 +494,20 @@ public static class RoxyTrainer
                 heightAfterPush = hips.position.y;
             }
 
+            // НАКОПЛЕНИЕ для награды: дрожь и активация по группам
+            float avs = 0f;
+            foreach (var rb in rig.bodies)
+                if (rb != null) { var w = rb.angularVelocity; avs += w.sqrMagnitude; }
+            angVelSumSq += avs;
+
+            foreach (var m in mus.All)
+            {
+                if (m.joint == null || !actSum.ContainsKey(m.group)) continue;
+                actSum[m.group] += m.joint.slerpDrive.maximumForce /
+                                   Mathf.Max(1f, RoxyMuscles.ForceFor(m.group));
+                actCount[m.group]++;
+            }
+
             // «дёргание» = сумма скоростей всех тел
             float mv = 0f;
             foreach (var rb in rig.bodies)
@@ -522,43 +545,113 @@ public static class RoxyTrainer
         //   ЦМ             12% — над опорой
         //   наклон         10% — вертикально
         //   неподвижность   8% — не дёргается
+        // НАГРАДА ПЕРЕДЕЛАНА ПОД БИОМЕХАНИКУ ЧЕЛОВЕКА.
+        //
+        // ЗАМЕР (muscle_audit): сеть жала ВСЕ 8 суставов ровно по 50% и
+        // стояла столбом. Человек так не стоит: в спокойной стойке ведёт
+        // ГОЛЕНОСТОП (камбаловидная мышца ловит наклон, тело — перевёрнутый
+        // маятник), колени выпрямлены и почти молчат, бёдра работают только
+        // на боковой наклон, а контроллер МИНИМИЗИРУЕТ усилие.
+        //
+        // ЗАМЕР (com_calibration): ошибка ЦМ у стойки 1.1-2.7 см, у падения
+        // 73 см. Коэффициент k=30 разделяет их: на 2.7 см exp=0.445,
+        // на 5 см exp=0.223, на 10 см exp=0.050, на 73 см ≈ 0.
+        //
+        //   ЦМ (экспонента)  55% — главная награда, как в некрологе
+        //   время стойки    20% — не падала
+        //   высота          10% — не просела
+        //   наклон           8% — вертикально
+        //   ТИШИНА           7% — штраф за угловые скорости
+        //   ЭКОНОМИЯ        −    штраф за суммарное усилие
+        //   АСИММЕТРИЯ      −    штраф за равномерность (нужен голеностоп-лидер)
+        float fComExp = Mathf.Exp(-30f * avgCom);
         float fTime = Mathf.Clamp01(uprightTime / 10f);
         float fHeight = Mathf.Clamp01(heightPct);
-        float fCom = Mathf.Clamp01(1f - avgCom / 0.25f);
         float fTilt = Mathf.Clamp01(1f - avgTilt / 45f);
-        float fStill = Mathf.Clamp01(1f - avgMotion / 20f);
 
-        // ВОССТАНОВЛЕНИЕ ПОСЛЕ ТОЛЧКА (этап 2).
-        // Через 2 с после толчка ЦМ должен вернуться в опору, а высота — остаться.
+        // ТИШИНА: сумма квадратов угловых скоростей всех тел.
+        // Некролог: мягкий штраф -0.005 * sumSq научил не «пилить» моторами
+        // в покое, но не мешал включаться при ударе. Держим его долей
+        // от награды за ЦМ (ориентир 1-13%), иначе утянет награду в минус.
+        float angVelSq = angVelSumSq / Mathf.Max(1, STEPS);
+        float fStill = 1f / (1f + angVelSq * 0.001f);
+
+        // ЭКОНОМИЯ И АСИММЕТРИЯ.
+        // Считаем активацию по группам: голеностоп, колено, бедро, корпус.
+        // Человек: голеностоп ведёт, остальное молчит. Если сеть жмёт всё
+        // ровно — это не человеческий паттерн, штрафуем.
+        float actAnkle = 0f, actKnee = 0f, actHip = 0f, actTorso = 0f;
+        ComputeGroupActivation(actSum, actCount, out actAnkle, out actKnee, out actHip, out actTorso);
+
+        float totalAct = (actAnkle + actKnee + actHip + actTorso) / 4f;
+        float fEconomy = Mathf.Clamp01(1f - totalAct / 0.85f);   // меньше жмёт — лучше
+
+        // Асимметрия: голеностоп должен быть заметно активнее колена и корпуса
+        float lead = actAnkle - Mathf.Max(actKnee, actTorso);
+        float fPattern = Mathf.Clamp01(0.5f + lead * 2f);
+
+        // ВОССТАНОВЛЕНИЕ ПОСЛЕ ТОЛЧКА (этап 2)
         float fRecover = 1f;
         if (pushThisTrial && pushApplied)
         {
-            float comOK = Mathf.Clamp01(1f - comAfterPush / 0.10f);   // <10 см — хорошо
+            float comOK = Mathf.Clamp01(1f - comAfterPush / 0.10f);
             float hOK = Mathf.Clamp01(heightAfterPush / Mathf.Max(1e-4f, h0));
             fRecover = 0.5f * comOK + 0.5f * hOK;
-        }
+        }        // 0.5 = ровно, >0.5 = голеностоп ведёт
 
         float fit;
         if (pushThisTrial)
         {
-            // когда учим держать толчки — восстановление весит больше всего
-            fit = 0.35f * fTime + 0.25f * fRecover + 0.15f * fHeight
-                + 0.12f * fCom + 0.08f * fTilt + 0.05f * fStill;
+            fit = 0.40f * fComExp + 0.15f * fRecover + 0.15f * fTime
+                + 0.10f * fHeight + 0.08f * fTilt + 0.06f * fStill
+                + 0.03f * fEconomy + 0.03f * fPattern;
         }
         else
         {
-            fit = 0.55f * fTime + 0.15f * fHeight + 0.12f * fCom
-                + 0.10f * fTilt + 0.08f * fStill;
+            fit = 0.55f * fComExp + 0.20f * fTime + 0.10f * fHeight
+                + 0.08f * fTilt + 0.07f * fStill
+                + 0.00f * fEconomy + 0.00f * fPattern;
+
+            // экономия и паттерн — мягкими штрафами, чтобы не утянуть в минус
+            fit -= 0.05f * totalAct;
+            fit += 0.05f * fPattern;
         }
 
         // записать для отладки
         lastFitnessDetail = pushThisTrial
             ? $"толчок {pushForce:F0}Н время {uprightTime:F1}с восст {fRecover:F2} " +
-              $"ЦМ_после {comAfterPush * 100:F0}см высота_после {100f * heightAfterPush / h0:F0}%"
-            : $"время {uprightTime:F2}с ({fTime:F2}) высота {fHeight:F2} " +
-              $"ЦМ {fCom:F2} наклон {fTilt:F2} стойкость {fStill:F2}";
+              $"ЦМпосле {comAfterPush * 100:F0}см высота_после {100f * heightAfterPush / h0:F0}%"
+            : $"ЦМexp {fComExp:F2} (ср {avgCom * 100:F1}см) время {uprightTime:F1}с " +
+              $"голен {actAnkle:F2} колено {actKnee:F2} бедро {actHip:F2} корпус {actTorso:F2} " +
+              $"тишина {fStill:F2}";
 
         return fit;
+    }
+
+    /// <summary>
+    /// Средняя активация по группам мышц за прогон.
+    /// Нужна для штрафа за равномерность: у человека голеностоп ведёт,
+    /// колени и корпус почти молчат.
+    /// </summary>
+    static void ComputeGroupActivation(Dictionary<string, float> actSum,
+                                       Dictionary<string, int> actCount,
+                                       out float ankle, out float knee,
+                                       out float hip, out float torso)
+    {
+        ankle = knee = hip = torso = 0f;
+        if (actSum == null) return;
+
+        float Get(string g)
+        {
+            if (!actSum.TryGetValue(g, out float s)) return 0f;
+            if (!actCount.TryGetValue(g, out int n) || n <= 0) return 0f;
+            return s / n;
+        }
+
+        ankle = Get("ankle");
+        knee = Get("knee");
+        hip = Get("hip");
+        torso = Get("torso");
     }
 
     static Transform Find(GameObject root, string n)
