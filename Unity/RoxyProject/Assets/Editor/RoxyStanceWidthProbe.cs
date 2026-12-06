@@ -41,8 +41,11 @@ public static class RoxyStanceWidthProbe
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
 
+        // ПОРЯДОК КАК В БОЮ: ширина стойки применяется в ResetPose,
+        // поэтому без него замер видит исходные 17 см.
         rig.SetFrozen(true);
         mus.PrepareForStance();
+        rig.ResetPose();
         Physics.SyncTransforms();
 
         var lf = Find(root, "Left Foot");

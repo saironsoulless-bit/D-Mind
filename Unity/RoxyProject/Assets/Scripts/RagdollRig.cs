@@ -902,6 +902,9 @@ public class RagdollRig : MonoBehaviour
     // Кнопка в HUD остаётся для ручной проверки.
     bool _musclesActive = false;
 
+    /// <summary>Ширина стойки: отведение бёдер в градусах (0 = как в модели).</summary>
+    public float StanceAbduction = 12f;
+
     public void ResetPose()
     {
         if (_startPose == null) return;
@@ -931,6 +934,32 @@ public class RagdollRig : MonoBehaviour
         foreach (var b in _balls) if (b != null) Destroy(b);
         _balls.Clear();
         _thrown = 0;
+
+        // ШИРИНА СТОЙКИ: развести бёдра, пока тела ещё заморожены.
+        //
+        // ЗАМЕР (stance_width): стопы 17.1 см при плечах 22.8 см — стойка
+        // уже плеч. А wide_stance показал, почему это критично:
+        //   как есть:     перенос 14% при наклоне таза  0.3°
+        //   отведены 12°: перенос 61% при наклоне таза 50.4°
+        // При узкой стойке перенести вес можно только завалившись.
+        //
+        // ВАЖНО: применяем ЗДЕСЬ, а не через привод. Привод не двигает
+        // kinematic-тело (замер: SetTarget2D при замороженных телах давал
+        // 0 см изменения ширины стоп). А localRotation меняется напрямую.
+        if (StanceAbduction > 0.01f)
+        {
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (bones[i] == null) continue;
+                string n = bones[i].name;
+                if (n != "Left leg" && n != "Right leg") continue;
+
+                float sign = n == "Left leg" ? -1f : 1f;   // знак подобран замером: +1 давал перекрест (-10.5 см)
+                bones[i].localRotation = _startPose[i].localRot *
+                    Quaternion.AngleAxis(StanceAbduction * sign, Vector3.forward);
+            }
+            Physics.SyncTransforms();
+        }
 
         // сбросить память регулятора равновесия — иначе он считает скорость
         // от прошлого положения и выдаёт неверные команды

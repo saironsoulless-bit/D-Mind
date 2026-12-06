@@ -329,12 +329,34 @@ public class RoxyMuscles : MonoBehaviour
     /// и последующая установка значений гарантированно применяется. Замер:
     /// только RestoreAll давал 13%, а RelaxAll + RestoreAll — 84%.
     /// </summary>
+    /// <summary>
+    /// ШИРИНА СТОЙКИ: насколько развести стопы, градусы отведения бёдер.
+    ///
+    /// ЗАМЕР (stance_width): стопы 17.1 см, плечи 22.8 см — стойка УЖЕ плеч
+    /// в 1.3 раза. Замер wide_stance показал, почему это критично:
+    ///   как есть:     перенос 14% при наклоне таза  0.3°
+    ///   отведены 12°: перенос 61% при наклоне таза 50.4°
+    /// При узкой стойке единственный способ перенести вес — завалиться.
+    /// Заказчик: «расставить ноги на ширине плеч, таз и спина прямые».
+    /// </summary>
+    public float StanceAbduction = 12f;
+
     public void PrepareForStance()
     {
         EnsureInit();
         RelaxAll();
         RestoreAll();
         foreach (var kv in _map) kv.Value.joint.targetRotation = Quaternion.identity;
+
+        // РАССТАВИТЬ СТОПЫ ДО ШИРИНЫ ПЛЕЧ.
+        // Отводим бёдра наружу: левое в одну сторону, правое в другую.
+        // Это часть ИСХОДНОЙ ПОЗЫ, а не управление — сеть потом может
+        // менять отведение своими выходами.
+        if (StanceAbduction > 0.01f)
+        {
+            SetTarget2D("Left leg", 0f, StanceAbduction);
+            SetTarget2D("Right leg", 0f, -StanceAbduction);
+        }
     }
 
     /// <summary>Текущий момент, который развивает мышца (для замеров).</summary>

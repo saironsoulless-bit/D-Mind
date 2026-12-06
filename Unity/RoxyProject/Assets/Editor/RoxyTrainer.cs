@@ -558,6 +558,7 @@ public static class RoxyTrainer
         float shiftShareMin = 1f, shiftShareMax = 0f;   // амплитуда отклика веса
         float leftMin = 1f, rightMax = 0f;              // отклик по сторонам
         float neutralSum = 0f; int neutralCount = 0;    // фактическая нейтраль сети
+        float pelvisMinX = 999f, pelvisMaxX = -999f;    // ход таза вбок
         float hunchSum = 0f;      // сгорбленность: голова впереди таза
         int hunchCount = 0;
         float xcomErrSum = 0f;    // ошибка экстраполированного ЦМ
@@ -724,6 +725,17 @@ public static class RoxyTrainer
                     hunchSum += Mathf.Abs(Vector3.Dot(d, Vector3.forward));
                     hunchCount++;
                 }
+            }
+
+            // СМЕЩЕНИЕ ТАЗА ВБОК — главная величина переноса веса.
+            // Заказчик: «таз и спина, оставаясь прямыми, перемещались от
+            // одной ноги к другой». Значит мерить надо именно ХОД ТАЗА,
+            // а не перетекание веса: вес можно «перенести» и падением.
+            if (hips != null)
+            {
+                float hx = hips.position.x;
+                if (hx < pelvisMinX) pelvisMinX = hx;
+                if (hx > pelvisMaxX) pelvisMaxX = hx;
             }
 
             float tiltAbs = Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
@@ -916,7 +928,13 @@ public static class RoxyTrainer
             // До 4° считаем прямым, дальше перенос обесценивается.
             float straight = Mathf.Clamp01(1f - Mathf.Max(0f, avgTiltAbs - 4f) / 8f);
 
-            fShift = sym * centering * straight;
+            // ХОД ТАЗА ВБОК: 6 см — уверенный перенос для стойки 22 см.
+            float travel = pelvisMaxX - pelvisMinX;
+            float fTravel = Mathf.Clamp01(travel / 0.06f);
+
+            // Перенос засчитывается, только если ТАЗ РЕАЛЬНО ЕДЕТ ВБОК,
+            // а не просто вес перетекает при наклоне.
+            fShift = Mathf.Min(sym, fTravel) * centering * straight;
         }
 
         float fit;
