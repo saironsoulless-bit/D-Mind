@@ -549,6 +549,7 @@ public static class RoxyTrainer
         float shiftErrSum = 0f;   // ошибка слежения за командой переноса (этап 3)
         float shiftShareMin = 1f, shiftShareMax = 0f;   // амплитуда отклика веса
         float leftMin = 1f, rightMax = 0f;              // отклик по сторонам
+        float neutralSum = 0f; int neutralCount = 0;    // фактическая нейтраль сети
         float hunchSum = 0f;      // сгорбленность: голова впереди таза
         int hunchCount = 0;
         float xcomErrSum = 0f;    // ошибка экстраполированного ЦМ
@@ -669,6 +670,19 @@ public static class RoxyTrainer
                     // влево» вместо «слушать знак команды».
                     if (cmd > 0.1f && shareL < leftMin) leftMin = shareL;
                     if (cmd < -0.1f && shareL > rightMax) rightMax = shareL;
+
+                    // ФАКТИЧЕСКАЯ НЕЙТРАЛЬ СЕТИ.
+                    // Замер (weight_shift): доля веса гуляет 0.41-0.63, то есть
+                    // центр диапазона 0.52, а не 0.50. Если мерить амплитуду
+                    // от 0.50, то вправо остаётся всего 0.02 запаса, и
+                    // симметричный перенос выглядит невозможным — хотя сеть
+                    // просто стоит чуть со смещением. Меряем от её собственной
+                    // нейтрали, и добавляем отдельный штраф за смещение.
+                    if (Mathf.Abs(cmd) < 0.1f)
+                    {
+                        neutralSum += shareL;
+                        neutralCount++;
+                    }
                     if (shareL > shiftShareMax) shiftShareMax = shareL;
                     shiftCount++;
                 }
@@ -867,9 +881,17 @@ public static class RoxyTrainer
             // Замер (weight_shift): амплитуда 29%, но влево доходило до 73%,
             // а вправо только 44% — сеть выучила «валиться влево», а не
             // «слушать знак команды».
-            float ampL = Mathf.Clamp01((0.5f - leftMin) / 0.15f);   // влево
-            float ampR = Mathf.Clamp01((rightMax - 0.5f) / 0.15f);  // вправо
-            fShift = Mathf.Min(ampL, ampR);
+            // Нейтраль сети, а не 0.50: замер показал центр диапазона 0.52.
+            float neutral = neutralCount > 0 ? neutralSum / neutralCount : 0.5f;
+            float ampL = Mathf.Clamp01((neutral - leftMin) / 0.15f);   // влево
+            float ampR = Mathf.Clamp01((rightMax - neutral) / 0.15f);  // вправо
+
+            // СИММЕТРИЯ: худшая из сторон.
+            float sym = Mathf.Min(ampL, ampR);
+
+            // ШТРАФ ЗА СМЕЩЁННУЮ НЕЙТРАЛЬ: стоять надо ровно.
+            float centering = Mathf.Clamp01(1f - Mathf.Abs(neutral - 0.5f) / 0.10f);
+            fShift = sym * centering;
         }
 
         float fit;
