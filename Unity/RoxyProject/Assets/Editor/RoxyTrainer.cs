@@ -112,6 +112,10 @@ public static class RoxyTrainer
 
         for (int gen = 1; gen <= gens; gen++)
         {
+            // ТОЛЧОК ПОКОЛЕНИЯ: одинаков для всех особей этого поколения.
+            // Иначе сравнение нечестное (особи получали разные толчки).
+            if (pushEnabled) SetGenPush(gen);
+
             // --- построить популяцию ---
             //
             // ВАЖНО (причина отката): раньше КАЖДАЯ особь была мутацией
@@ -262,6 +266,22 @@ public static class RoxyTrainer
 
     /// <summary>Учить ли держать толчки (этап 2). Включается аргументом.</summary>
     static bool pushEnabled = false;
+
+    /// <summary>Толчок текущего поколения - одинаковый для всех особей.</summary>
+    static float GenPushForce = 100f;
+    static Vector3 GenPushDir = Vector3.forward;
+
+    /// <summary>
+    /// Задать толчок поколения. Перебираем 8 вариантов по кругу:
+    /// 4 направления x 2 силы. Внутри поколения все особи равны.
+    /// </summary>
+    static void SetGenPush(int gen)
+    {
+        var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+        var forces = new[] { 80f, 150f };
+        GenPushDir = dirs[gen % 4];
+        GenPushForce = forces[(gen / 4) % 2];
+    }
 
     /// <summary>Стабильный seed толчка от весов — толчок воспроизводим.</summary>
     static int PushSeedFor(float[] w)
@@ -441,13 +461,19 @@ public static class RoxyTrainer
         Vector3 pushDir = Vector3.zero;
         if (pushThisTrial)
         {
-            // Сила и направление детерминированы от САМИХ ВЕСОВ, а не от
-            // общего rng: иначе один и тот же мозг получал бы разные толчки,
-            // и фитнес снова стал бы шумом.
-            var pushRng = new System.Random(PushSeedFor(weights));
-            pushForce = 40f + (float)(pushRng.NextDouble() * 160.0);
-            float ang = (float)(pushRng.NextDouble() * Math.PI * 2.0);
-            pushDir = new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang));
+            // ФИКСИРОВАННЫЙ ТОЛЧОК НА ПОКОЛЕНИЕ.
+            //
+            // ЗАМЕР: раньше толчок вычислялся от хеша весов, то есть у каждой
+            // особи был СВОЙ толчок. Из-за этого особи сравнивались по
+            // везению, а не по умению: «повезло с лёгким толчком» выглядело
+            // как «хорошо держит». Дообучение на толчки даже УХУДШИЛО
+            // результат (5/8 -> 4/8).
+            //
+            // Теперь толчок задаётся НОМЕРОМ ПОКОЛЕНИЯ и одинаков для всех
+            // особей поколения. Внутри поколения сравнение честное, а по
+            // поколениям перебираются все направления и силы.
+            pushForce = GenPushForce;
+            pushDir = GenPushDir;
         }
         float comAfterPush = 0f;
         float heightAfterPush = h0;
