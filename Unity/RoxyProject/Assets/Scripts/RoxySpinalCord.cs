@@ -45,6 +45,12 @@ public class RoxySpinalCord : MonoBehaviour
 
     [Header("Состояние")]
     public bool active;
+
+    /// <summary>
+    /// КОМАНДА ПЕРЕНОСА ВЕСА (-1 = левая нога, 0 = ровно, +1 = правая).
+    /// Это «намерение» от коры: сеть решает, как его выполнить мышцами.
+    /// </summary>
+    [Range(-1f, 1f)] public float commandLateral;
     public float[] lastSensors;
     public float[] lastMotor;
 
@@ -58,9 +64,14 @@ public class RoxySpinalCord : MonoBehaviour
     Vector3 _startPos;
 
     /// <summary>
-    /// Сенсоров: 10 общих + 2 на каждый сустав (угол + скорость) + тактильные.
+    /// Сенсоров: 11 общих + 2 на каждый сустав (угол + скорость) + тактильные.
+    ///
+    /// 11-й общий сенсор — КОМАНДА ПЕРЕНОСА ВЕСА (этап 3).
+    /// Без неё сеть не знает, куда переносить: замер weight_shift показал
+    /// ровно 50/50 и амплитуду 1% за 20 секунд — переноса не было вообще.
+    /// Команда приходит от «коры» (в тесте — синусоида, в игре — ввод).
     /// </summary>
-    public int SensorCount => 10 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
+    public int SensorCount => 13 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
     /// <summary>
     /// Моторных команд: на каждый сустав ДВА выхода — целевой угол и сила.
     /// Сознание не думает, сколько тянуть: сеть решает и куда гнуть,
@@ -241,6 +252,30 @@ public class RoxySpinalCord : MonoBehaviour
             k = skin.WriteSensors(s, k);
         }
 
+        // XCoM — ЭКСТРАПОЛИРОВАННЫЙ ЦЕНТР МАСС (некролог).
+        //
+        // XCoM = CoM + скорость/ω₀, где ω₀ = sqrt(g / h_com).
+        // Это точка, куда тело ЛЕТИТ с учётом скорости. Именно по XCoM
+        // человек понимает, что пора отдать таз или надавить носками.
+        // Без него сеть видит только текущее положение и опаздывает.
+        if (body != null)
+        {
+            Vector3 c = body.com;
+            Vector3 cmv = body.comVelocity;
+            float hCom = Mathf.Max(0.1f, c.y - sup.y);
+            float omega0 = Mathf.Sqrt(9.81f / hCom);
+            Vector3 xcom = c + cmv / Mathf.Max(0.1f, omega0);
+            s[k++] = Clamp((xcom.x - sup.x) / 0.15f);
+            s[k++] = Clamp((xcom.z - sup.z) / 0.15f);
+        }
+        else { s[k++] = 0f; s[k++] = 0f; }
+
+        // КОМАНДА ПЕРЕНОСА ВЕСА (этап 3) — В КОНЦЕ.
+        // Так первые 43 входа сохраняют прежний порядок, и мозг,
+        // обученный на 43 сенсорах, переносится тёплым стартом:
+        // его веса копируются как есть, а новый вход получает 0.
+        s[k++] = Clamp(commandLateral);
+
         return s;
     }
 
@@ -323,30 +358,37 @@ public class RoxySpinalCord : MonoBehaviour
             //   • бёдра работают только на боковой наклон (отводящие);
             //   • спина и руки практически не участвуют.
             //
-            // Поэтому ТОНУС ПОКОЯ РАЗНЫЙ ПО ГРУППАМ — как у человека.
-            // Это не скриптовое управление: сеть по-прежнему решает КУДА
-            // гнуть (угол) и может снизить/поднять силу.
+            // СИЛА МЫШЦЫ: РЕКОМЕНДАЦИЯ + СВОБОДА СЕТИ.
+            //
+            // БЫЛО (ошибка): activation = tone × clamp01(out+1). При выходе
+            // сети ≈0 множитель ≈1, и напряжение было ЗАПЕЧЕНО константой —
+            // отсюда «паралич», который увидел заказчик.
+            //
+            // ТЕПЕРЬ тонус — это РЕКОМЕНДАЦИЯ (середина диапазона), а сеть
+            // свободно двигает активацию в любую сторону:
+            //
+            //     activation = clamp01(tone + out * 0.60)
+            //
+            // При out = -1 мышца расслаблена почти в 0, при out = +1 —
+            // напряжена почти в 100%. Тонус лишь подсказывает, где начинать:
+            // голеностопу выгоднее начинать с высокой силы, колену — с низкой.
+            // Но уйти от рекомендации сеть может всегда, и «всегда одинаково»
+            // напряжение быть не может — это и было требованием заказчика.
             float tone;
             switch (GroupOfBone(motorJoints[i]))
             {
-                case "ankle": tone = 0.55f; break;   // главный работник стойки
-                case "hip": tone = 0.28f; break;    // боковой наклон
-                case "knee": tone = 0.15f; break;   // почти молчит
-                case "torso": tone = 0.18f; break;  // держит осанку, не баланс
-                default: tone = 0.25f; break;
+                case "ankle": tone = 0.55f; break;   // голеностоп ведёт стойку
+                case "hip": tone = 0.30f; break;    // боковой наклон
+                case "knee": tone = 0.20f; break;   // в норме почти молчит
+                case "torso": tone = 0.25f; break;  // держит осанку
+                default: tone = 0.30f; break;
             }
 
-            // отклонение сустава от позы покоя — для рефлекса растяжения
-            float deviation = Mathf.Abs(ang) / Mathf.Max(1f, Mathf.Max(Mathf.Abs(lo), Mathf.Abs(hi)));
-            float reflex = 0.45f * Mathf.Clamp01(deviation * 2f);
-            float activation = Mathf.Clamp01(tone + reflex);
-
-            // сеть может СНИЗИТЬ силу (расслабить), но не поднять выше рефлекса
             int fi = forceOffset + i;
-            if (fi < motor.Length)
-                activation *= Mathf.Clamp01((motor[fi] + 1f) * 0.5f * 2f);
+            float outForce = fi < motor.Length ? motor[fi] : 0f;
+            float activation = Mathf.Clamp01(tone + outForce * 0.60f);
 
-            ApplyMuscle(motorJoints[i], ang, Mathf.Clamp01(activation));
+            ApplyMuscle(motorJoints[i], ang, activation);
         }
     }
 

@@ -64,6 +64,19 @@ public static class RoxyTrainer
     /// Замер показал: обучение только наклону улучшает удержание ЦМ (0.7 см),
     /// но ухудшает реакцию на толчки (5/8 -> 2/8). Нужны оба стимула.
     /// </summary>
+    /// <summary>
+    /// ЭТАП 3: перенос веса между ногами.
+    /// Команда (синусоида) говорит, куда переносить; сеть награждается
+    /// за следование ей при сохранении стойки.
+    /// </summary>
+    public static void TrainShift()
+    {
+        shiftEnabled = true;
+        // lean НЕ включаем: сначала чистый перенос веса. С наклоном задача
+        // слишком сложная — замер показал ЦМ 55-60 см и перенос 0.00.
+        RunTraining(0, 150, 1);
+    }
+
     public static void TrainBoth()
     {
         leanEnabled = true;
@@ -269,7 +282,7 @@ public static class RoxyTrainer
         get
         {
             if (_sensorsCached > 0) return _sensorsCached;
-            return 10 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
+            return 13 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
         }
     }
 
@@ -300,6 +313,9 @@ public static class RoxyTrainer
 
     /// <summary>Учить ловить ЦМ: стартовать со смещённым тазом.</summary>
     static bool leanEnabled = false;
+
+    /// <summary>Учить переносу веса между ногами (этап 3).</summary>
+    static bool shiftEnabled = false;
 
     /// <summary>Толчок текущего поколения - одинаковый для всех особей.</summary>
     static float GenPushForce = 100f;
@@ -511,6 +527,12 @@ public static class RoxyTrainer
         float footR0 = rf != null ? rf.position.y : 0f;
 
         float comErrSum = 0f;
+        float shiftErrSum = 0f;   // ошибка слежения за командой переноса (этап 3)
+        float xcomErrSum = 0f;    // ошибка экстраполированного ЦМ
+        int xcomCount = 0;
+        float tiltAbsSum = 0f;    // суммарный наклон (для новой награды)
+        float tiltRateSum = 0f;   // скорость изменения наклона
+        int shiftCount = 0;
         float tiltSum = 0f;
         float motionSum = 0f;
         float footLiftMax = 0f;
@@ -583,6 +605,13 @@ public static class RoxyTrainer
                 }
             }
 
+            // КОМАНДА ПЕРЕНОСА ВЕСА (этап 3): синусоида 0.25 Гц.
+            // Период 4 с — успевает перенести вес и вернуться.
+            float cmd = shiftEnabled
+                ? Mathf.Sin(i * DT * 2f * Mathf.PI * 0.25f)
+                : 0f;
+            if (cord != null) cord.commandLateral = cmd;
+
             // спинной мозг думает, затем физика
             cord.Think(DT);
             Physics.Simulate(DT);
@@ -593,6 +622,43 @@ public static class RoxyTrainer
             // от поведения — все особи получали одинаковые 0.40, обучение
             // стояло на месте.
             body.Step(DT);
+
+            // ОШИБКА СЛЕЖЕНИЯ ЗА КОМАНДОЙ ПЕРЕНОСА (этап 3).
+            // Сравниваем долю веса на левой ноге с командой.
+            if (shiftEnabled && skin != null)
+            {
+                float wl = skin.weightLeft, wr = skin.weightRight;
+                float tot = wl + wr;
+                if (tot > 1f)
+                {
+                    float shareL = wl / tot;                  // 0..1
+                    float targetL = 0.5f - cmd * 0.5f;        // cmd=+1 -> левая разгружена
+                    shiftErrSum += Mathf.Abs(shareL - targetL);
+                    shiftCount++;
+                }
+            }
+
+            // НАКЛОН: абсолютный угол корпуса и скорость его изменения.
+            // ЗАМЕР (плеер): таз 99%, ЦМ 0.3 см — а наклон медленно рос
+            // 9.4° -> 10.2° за минуту. comError этого НЕ ловит, потому что
+            // стопы наклоняются вместе с телом и относительная ошибка мала.
+            // Поэтому главной метрикой становится сам наклон.
+            // XCoM-ОШИБКА (некролог): куда ЛЕТИТ центр масс с учётом скорости.
+            // Это главная метрика живого баланса: по ней человек понимает,
+            // что пора отдать таз или надавить носками.
+            {
+                Vector3 c = body.com, cv = body.comVelocity;
+                float hCom = Mathf.Max(0.1f, c.y - body.supportCenter.y);
+                float om = Mathf.Sqrt(9.81f / hCom);
+                Vector3 xc = c + cv / Mathf.Max(0.1f, om);
+                Vector3 d = xc - body.supportCenter; d.y = 0f;
+                xcomErrSum += d.magnitude;
+                xcomCount++;
+            }
+
+            float tiltAbs = Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
+            tiltAbsSum += tiltAbs;
+            tiltRateSum += Mathf.Abs(body.tiltRateDeg);
 
             comErrSum += body.comError;
             tiltSum += Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
@@ -659,7 +725,31 @@ public static class RoxyTrainer
         //   ЦМ             12% — над опорой
         //   наклон         10% — вертикально
         //   неподвижность   8% — не дёргается
-        // НАГРАДА ПЕРЕДЕЛАНА ПОД БИОМЕХАНИКУ ЧЕЛОВЕКА.
+        // НАГРАДА ПЕРЕСТРОЕНА: ГЛАВНОЕ — ВЕРТИКАЛЬНОСТЬ, А НЕ ЦМ.
+        //
+        // ЗАМЕР (плеер, 56 секунд): высота 99%, comError 0.3 см — идеально
+        // по старым метрикам. НО наклон медленно рос 9.4° -> 10.2°.
+        // Заказчик увидел именно это: «медленный завал, мышцы не работают».
+        //
+        // Причина: comError = |ЦМ - центр стоп|. Когда корпус наклоняется,
+        // стопы поворачиваются вместе с ним, и ОТНОСИТЕЛЬНАЯ ошибка остаётся
+        // малой. Метрика слепа к завалу.
+        //
+        // Поэтому главной становится ВЕРТИКАЛЬНОСТЬ корпуса (наклон от
+        // вертикали) и ОТСУТСТВИЕ СКОРОСТИ НАКЛОНА. Если таз наклонён —
+        // сеть обязана его выпрямить, «замереть» больше не пройдёт.
+        float avgTiltAbs = tiltAbsSum / Mathf.Max(1, STEPS);   // градусы
+        float avgTiltRate = tiltRateSum / Mathf.Max(1, STEPS); // °/с
+
+        // XCoM-награда из некролога: exp(-15 * xcomError).
+        // Замер com_calibration: у стойки ошибка 1-3 см, у падения 73 см.
+        // exp(-15*0.02) = 0.74, exp(-15*0.05) = 0.47, exp(-15*0.10) = 0.22.
+        float avgXcom = xcomCount > 0 ? xcomErrSum / xcomCount : 0f;
+        float fXcom = Mathf.Exp(-15f * avgXcom);
+
+        // exp от квадрата: резко наказывает даже небольшой наклон
+        float fUpright = Mathf.Exp(-Mathf.Pow(avgTiltAbs / 3f, 2f));
+        float fNoTiltRate = Mathf.Exp(-Mathf.Pow(avgTiltRate / 2f, 2f));
         //
         // ЗАМЕР (muscle_audit): сеть жала ВСЕ 8 суставов ровно по 50% и
         // стояла столбом. Человек так не стоит: в спокойной стойке ведёт
@@ -713,22 +803,39 @@ public static class RoxyTrainer
             fRecover = 0.5f * comOK + 0.5f * hOK;
         }        // 0.5 = ровно, >0.5 = голеностоп ведёт
 
+        // ПЕРЕНОС ВЕСА (этап 3): насколько точно сеть следует команде.
+        float fShift = 1f;
+        if (shiftEnabled && shiftCount > 0)
+        {
+            float avgErr = shiftErrSum / shiftCount;          // 0..0.5
+            fShift = Mathf.Clamp01(1f - avgErr / 0.20f);
+        }
+
         float fit;
         if (pushThisTrial)
         {
-            fit = 0.40f * fComExp + 0.15f * fRecover + 0.15f * fTime
-                + 0.10f * fHeight + 0.08f * fTilt + 0.06f * fStill
-                + 0.03f * fEconomy + 0.03f * fPattern;
+            fit = 0.25f * fUpright + 0.10f * fNoTiltRate + 0.20f * fRecover
+                + 0.15f * fTime + 0.10f * fHeight + 0.08f * fComExp
+                + 0.06f * fStill + 0.06f * fPattern;
+        }
+        else if (shiftEnabled)
+        {
+            // когда учим перенос — слежение за командой весит много
+            fit = 0.25f * fUpright + 0.10f * fNoTiltRate + 0.35f * fShift
+                + 0.12f * fTime + 0.08f * fHeight + 0.10f * fStill;
         }
         else
         {
-            fit = 0.55f * fComExp + 0.20f * fTime + 0.10f * fHeight
-                + 0.08f * fTilt + 0.07f * fStill
-                + 0.00f * fEconomy + 0.00f * fPattern;
+            // ГЛАВНОЕ — XCoM (куда летит ЦМ) и ВЕРТИКАЛЬНОСТЬ корпуса.
+            // Замер: старая формула давала 0.99 при наклоне 10° и растущем
+            // завале — «замереть в завале» было оптимальной стратегией.
+            fit = 0.40f * fXcom + 0.20f * fUpright + 0.10f * fNoTiltRate
+                + 0.10f * fTime + 0.08f * fHeight + 0.07f * fStill
+                + 0.05f * fComExp;
 
             // экономия и паттерн — мягкими штрафами, чтобы не утянуть в минус
-            fit -= 0.05f * totalAct;
-            fit += 0.05f * fPattern;
+            fit -= 0.04f * totalAct;
+            fit += 0.04f * fPattern;
         }
 
         // записать для отладки
@@ -737,7 +844,8 @@ public static class RoxyTrainer
               $"ЦМпосле {comAfterPush * 100:F0}см высота_после {100f * heightAfterPush / h0:F0}%"
             : $"ЦМexp {fComExp:F2} (ср {avgCom * 100:F1}см) время {uprightTime:F1}с " +
               $"голен {actAnkle:F2} колено {actKnee:F2} бедро {actHip:F2} корпус {actTorso:F2} " +
-              $"тишина {fStill:F2}";
+              $"XCoM {fXcom:F2} ({avgXcom * 100:F1}см) верт {fUpright:F2} ({avgTiltAbs:F1}°) " +
+              $"тишина {fStill:F2} перенос {fShift:F2}";
 
         return fit;
     }
