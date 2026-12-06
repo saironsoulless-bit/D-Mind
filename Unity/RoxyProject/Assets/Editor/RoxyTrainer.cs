@@ -548,6 +548,7 @@ public static class RoxyTrainer
         float comErrSum = 0f;
         float shiftErrSum = 0f;   // ошибка слежения за командой переноса (этап 3)
         float shiftShareMin = 1f, shiftShareMax = 0f;   // амплитуда отклика веса
+        float leftMin = 1f, rightMax = 0f;              // отклик по сторонам
         float hunchSum = 0f;      // сгорбленность: голова впереди таза
         int hunchCount = 0;
         float xcomErrSum = 0f;    // ошибка экстраполированного ЦМ
@@ -645,8 +646,15 @@ public static class RoxyTrainer
             // стояло на месте.
             body.Step(DT);
 
-            // ОШИБКА СЛЕЖЕНИЯ ЗА КОМАНДОЙ ПЕРЕНОСА (этап 3).
-            // Сравниваем долю веса на левой ноге с командой.
+            // АМПЛИТУДА ОТКЛИКА НА КОМАНДУ ПЕРЕНОСА (этап 3).
+            //
+            // ЗАМЕР: раньше здесь считалась только средняя ошибка
+            // |shareL - targetL|. Она давала 0.45 ДАЖЕ ПРИ ПОЛНОМ отсутствии
+            // переноса: кукла стоит ровно 50/50, а цель колеблется вокруг 0.5,
+            // поэтому средняя ошибка мала. Фитнес «рос» без всякого навыка.
+            //
+            // Теперь меряем РАЗМАХ доли веса — его не обмануть:
+            // стоять неподвижно = размах 0.
             if (shiftEnabled && skin != null)
             {
                 float wl = skin.weightLeft, wr = skin.weightRight;
@@ -654,8 +662,14 @@ public static class RoxyTrainer
                 if (tot > 1f)
                 {
                     float shareL = wl / tot;                  // 0..1
-                    float targetL = 0.5f - cmd * 0.5f;        // cmd=+1 -> левая разгружена
-                    shiftErrSum += Mathf.Abs(shareL - targetL);
+
+                    // МЕРЯЕМ ОБЕ СТОРОНЫ ОТДЕЛЬНО.
+                    // Замер (weight_shift): амплитуда 29%, но влево доходило
+                    // до 73%, а вправо только 44% — сеть выучила «валиться
+                    // влево» вместо «слушать знак команды».
+                    if (cmd > 0.1f && shareL < leftMin) leftMin = shareL;
+                    if (cmd < -0.1f && shareL > rightMax) rightMax = shareL;
+                    if (shareL > shiftShareMax) shiftShareMax = shareL;
                     shiftCount++;
                 }
             }
@@ -848,7 +862,15 @@ public static class RoxyTrainer
         // вокруг 0.5, поэтому средняя ошибка мала. Амплитуду это не обманет.
         float fShift = 0f;
         if (shiftEnabled && shiftCount > 0)
-            fShift = Mathf.Clamp01((shiftShareMax - shiftShareMin) / 0.30f);
+        {
+            // ХУДШАЯ ИЗ ДВУХ СТОРОН: симметричный перенос обязателен.
+            // Замер (weight_shift): амплитуда 29%, но влево доходило до 73%,
+            // а вправо только 44% — сеть выучила «валиться влево», а не
+            // «слушать знак команды».
+            float ampL = Mathf.Clamp01((0.5f - leftMin) / 0.15f);   // влево
+            float ampR = Mathf.Clamp01((rightMax - 0.5f) / 0.15f);  // вправо
+            fShift = Mathf.Min(ampL, ampR);
+        }
 
         float fit;
         if (pushThisTrial)
@@ -868,7 +890,8 @@ public static class RoxyTrainer
             //
             // Сумма не работает в принципе: два навыка конкурируют за один
             // балл. Делаем стойку УСЛОВИЕМ ДОПУСКА, а не слагаемым.
-            bool stood = minHeight > h0 * 0.85f;
+            // Допуск на наклон расширен: 0.85 не давал наклониться вообще.
+            bool stood = minHeight > h0 * 0.75f;
             fit = stood ? (0.70f * fShift + 0.30f * fUpright) : 0f;
         }
         else
