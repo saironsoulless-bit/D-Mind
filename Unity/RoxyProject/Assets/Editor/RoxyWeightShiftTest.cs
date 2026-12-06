@@ -25,7 +25,7 @@ public static class RoxyWeightShiftTest
     const string ScenePath = "Assets/Scenes/Stage15_Ragdoll.unity";
     const string OutLog = "C:/SAIRON/Roxy/Docs/weight_shift.log";
     /// <summary>Амплитуда команды: 0.3 — то, на чём обучена.</summary>
-    const float CmdAmplitude = 0.3f;
+    const float CmdAmplitude = 0.5f;   // как в обучении на поздних поколениях
     const string BrainPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
@@ -95,7 +95,7 @@ public static class RoxyWeightShiftTest
         {
             // ПОДАЁМ КОМАНДУ ПЕРЕНОСА — иначе commandLateral = 0 и
             // измерять нечего (замер давал ровно 50/50).
-            float cmd = Mathf.Sin(i * (1f / 60f) * 2f * Mathf.PI * 0.15f) * CmdAmplitude;
+            float cmd = Mathf.Sin(i * (1f / 60f) * 2f * Mathf.PI * 0.30f) * CmdAmplitude;   // частота как в обучении
             cord.commandLateral = cmd;
 
             cord.Think(1f / 60f);
