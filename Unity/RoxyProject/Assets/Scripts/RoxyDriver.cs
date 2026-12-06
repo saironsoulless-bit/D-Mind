@@ -27,6 +27,11 @@ public class RoxyDriver : MonoBehaviour
 
     float _acc;
 
+    /// <summary>Счётчики для диагностики: сколько шагов физики сделано.</summary>
+    public int stepsThisSecond;
+    public int totalSteps;
+    public void ResetCounters() { stepsThisSecond = 0; }
+
     void Awake()
     {
         if (balance == null) balance = GetComponent<RoxyBalance>();
@@ -59,12 +64,18 @@ public class RoxyDriver : MonoBehaviour
         if (Application.isBatchMode) { enabled = false; return; }
         if (Physics.simulationMode != SimulationMode.Script) return;
 
-        _acc += Time.deltaTime;
+        // ОГРАНИЧИТЬ СКАЧОК deltaTime.
+        // ЗАМЕР (плеер Stage 16): в первую секунду драйвер делал 139 шагов
+        // вместо 60. Причина — накопление _acc за время загрузки и подготовки
+        // стойки (долгие первые кадры), а guard разрешал до 4 шагов за кадр.
+        // Куклу протаскивало через точку невозврата за 1 секунду, и она
+        // падала (таз 34% на 2-й секунде), хотя в тесте при ровных 60 Гц
+        // стоит 99%.
+        _acc += Mathf.Min(Time.deltaTime, step * 2f);
 
-        // ограничитель: не больше 4 шагов за кадр, чтобы не «взрываться»
-        // при просадке FPS
+        // ограничитель: не больше 2 шагов за кадр
         int guard = 0;
-        while (_acc >= step && guard < 4)
+        while (_acc >= step && guard < 2)
         {
             _acc -= step;
             guard++;
@@ -85,7 +96,15 @@ public class RoxyDriver : MonoBehaviour
             Physics.SyncTransforms();
 
             if (balance != null) balance.Step(step);
+            stepsThisSecond++;
+            totalSteps++;
         }
-        if (guard >= 4) _acc = 0f;
+        if (guard >= 2) _acc = 0f;
     }
+
+    /// <summary>
+    /// Сбросить накопленное время. Вызывать после ручной подготовки стойки,
+    /// чтобы драйвер не «догонял» пропущенные кадры пачкой шагов.
+    /// </summary>
+    public void ResetAccumulator() { _acc = 0f; }
 }

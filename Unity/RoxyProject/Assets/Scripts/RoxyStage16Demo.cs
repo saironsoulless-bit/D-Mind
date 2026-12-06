@@ -38,6 +38,9 @@ public class RoxyStage16Demo : MonoBehaviour
     public float autoRunDelay = 1.5f;
 
     float _t;
+    float _logT;
+    float _acc;
+    int _steps;
     bool _started;
     GUIStyle _style, _title;
     StringBuilder _sb = new StringBuilder(1024);
@@ -93,7 +96,9 @@ public class RoxyStage16Demo : MonoBehaviour
 
         if (balance != null) balance.ResetState();
 
-        Debug.Log("[S16] стойка подготовлена");
+        Debug.Log($"[S16] стойка подготовлена: таз={(rig != null && rig.pelvis != null ? rig.pelvis.position.y : 0f):F3} " +
+                  $"ЦМ={(balance != null ? balance.comError * 100f : 0f):F1}см " +
+                  $"фиксатор={(rig != null && rig.frozen)}");
     }
 
     void Start()
@@ -123,6 +128,13 @@ public class RoxyStage16Demo : MonoBehaviour
         Debug.Log($"[S16] старт: сенсоров {(cord != null ? cord.SensorCount : 0)}, " +
                   $"выходов {(cord != null ? cord.MotorCount : 0)}, " +
                   $"мозг {(cord != null && cord.brain != null ? "загружен" : "НЕТ")}");
+
+        // ЗАМОРОЗИТЬ СРАЗУ, ДО ОЖИДАНИЯ.
+        // ЗАМЕР (плеер Stage 16): без этого кукла падала в первые 1.5 с
+        // ожидания автозапуска, а PrepareStance пытался восстановить уже
+        // упавшее тело. Итог — она снова падала (таз 22%), хотя в тесте
+        // стоит 99%: там фиксатор ставится ДО любого шага физики.
+        if (rig != null && !rig.frozen) rig.SetFrozen(true);
     }
 
     void Update()
@@ -159,12 +171,55 @@ public class RoxyStage16Demo : MonoBehaviour
             if (_t >= autoRunDelay)
             {
                 _started = true;
-                PrepareStance();                 // ОБЯЗАТЕЛЬНО до включения сети
-                if (rig != null) rig.SetFrozen(false);
+
+                // 1. ОТКЛЮЧИТЬ ДРАЙВЕР ДО ПОДГОТОВКИ.
+                // Иначе он шагнёт физику в этом же кадре и сдвинет позу.
+                var drv = GetComponent<RoxyDriver>();
+                if (drv != null) drv.enabled = false;
+
+                // 2. ПОДГОТОВИТЬ СТОЙКУ (ровно как в тесте).
+                PrepareStance();
+
+                // 3. ВКЛЮЧИТЬ СЕТЬ. Никакого повторного SetFrozen(false):
+                // замер показал, что второй вызов перезаписывает позу
+                // (RestoreLocalPose) и стойка ломается (ЦМ 5 см на 0.7 с
+                // вместо 1 см в тесте).
                 if (cord != null) cord.active = true;
+
+                _acc = 0f;
+                _steps = 0;
                 BeginMeasure();
-                Debug.Log("[S16] автозапуск: поза выставлена, сеть включена");
+                Debug.Log("[S16] автозапуск: поза выставлена, сеть включена, шаг фиксированный");
             }
+            return;
+        }
+
+        // ФИЗИКА С ФИКСИРОВАННЫМ ШАГОМ — ровно как в тесте и обучении.
+        if (measuring && !(rig != null && rig.frozen))
+        {
+            const float DT = 1f / 60f;
+            _acc += Mathf.Min(Time.deltaTime, DT * 2f);
+
+            int guard = 0;
+            while (_acc >= DT && guard < 2)
+            {
+                _acc -= DT;
+                guard++;
+
+                if (cord != null) cord.Think(DT);
+                Physics.Simulate(DT);
+                Physics.SyncTransforms();
+                if (balance != null) balance.Step(DT);
+
+                // ДИАГНОСТИКА ПО ШАГАМ — чтобы сравнить с тестом пошагово
+                _steps++;
+                if (_steps <= 180 && _steps % 20 == 0)
+                    Debug.Log($"[S16] шаг {_steps}: таз={(rig != null && rig.pelvis != null ? rig.pelvis.position.y : 0f):F3} " +
+                              $"ЦМ={(balance != null ? balance.comError * 100f : 0f):F2}см " +
+                              $"накл={(balance != null ? balance.tiltFwdDeg : 0f):F1}° " +
+                              $"dt={DT:F4}");
+            }
+            if (guard >= 2) _acc = 0f;
         }
 
         if (measuring && rig != null && rig.pelvis != null)
@@ -173,6 +228,18 @@ public class RoxyStage16Demo : MonoBehaviour
             float h = rig.pelvis.position.y;
             minHeight = Mathf.Min(minHeight, h);
             if (balance != null) maxComError = Mathf.Max(maxComError, balance.comError);
+
+            // ЛОГ КАЖДУЮ СЕКУНДУ — чтобы видеть, что реально происходит
+            // в плеере, а не догадываться (тест даёт 99%, а плеер падал).
+            _logT += Time.deltaTime;
+            if (_logT >= 1f)
+            {
+                _logT = 0f;
+                Debug.Log($"[S16] t={elapsed:F0}с таз={h:F3} ({100f * h / Mathf.Max(1e-4f, startHeight):F0}%) " +
+                          $"ЦМ={(balance != null ? balance.comError * 100f : 0f):F1}см " +
+                          $"сеть={(cord != null && cord.active)} " +
+                          $"фиксатор={(rig != null && rig.frozen)}");
+            }
         }
     }
 

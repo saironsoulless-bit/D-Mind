@@ -18714,6 +18714,8 @@ MonoBehaviour:
   balance: {fileID: 4464894201008603900}
   cord: {fileID: 4464894201008603898}
   step: 0.016666668
+  stepsThisSecond: 0
+  totalSteps: 0
 --- !u!114 &4464894201008603900
 MonoBehaviour:
   m_ObjectHideFlags: 0
