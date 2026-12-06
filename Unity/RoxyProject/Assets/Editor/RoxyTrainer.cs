@@ -55,6 +55,29 @@ public static class RoxyTrainer
     /// ЭТАП 2: дообучение держать толчки.
     /// Берёт уже стоящий мозг и учит реагировать на удары.
     /// </summary>
+    /// <summary>
+    /// ЭТАП 3: удержание ЦМ. Старт со смещённым тазом (3-6 см),
+    /// сеть обязана вернуть ЦМ над опорой.
+    /// </summary>
+    /// <summary>
+    /// ЭТАП 2+3 СРАЗУ: наклон + толчки в одном прогоне.
+    /// Замер показал: обучение только наклону улучшает удержание ЦМ (0.7 см),
+    /// но ухудшает реакцию на толчки (5/8 -> 2/8). Нужны оба стимула.
+    /// </summary>
+    public static void TrainBoth()
+    {
+        leanEnabled = true;
+        pushEnabled = true;
+        SetPushWeight(0.45f);
+        RunTraining(0, 150, 1);
+    }
+
+    public static void TrainBalance()
+    {
+        leanEnabled = true;
+        RunTraining(0, 120, 1);
+    }
+
     public static void TrainPush()
     {
         pushEnabled = true;
@@ -115,6 +138,7 @@ public static class RoxyTrainer
             // ТОЛЧОК ПОКОЛЕНИЯ: одинаков для всех особей этого поколения.
             // Иначе сравнение нечестное (особи получали разные толчки).
             if (pushEnabled) SetGenPush(gen);
+            if (leanEnabled) SetGenLean(gen);
 
             // --- построить популяцию ---
             //
@@ -267,14 +291,40 @@ public static class RoxyTrainer
     /// <summary>Учить ли держать толчки (этап 2). Включается аргументом.</summary>
     static bool pushEnabled = false;
 
+    /// <summary>Какую долю особей оценивать с толчком (0..1).</summary>
+    static float PushWeight = 1f;
+
+    /// <summary>0..1 от весов: решает, толкать ли эту особь (детерминированно).</summary>
+    static float TrialRandom = 1f;
+    static void SetPushWeight(float w) { PushWeight = Mathf.Clamp01(w); }
+
+    /// <summary>Учить ловить ЦМ: стартовать со смещённым тазом.</summary>
+    static bool leanEnabled = false;
+
     /// <summary>Толчок текущего поколения - одинаковый для всех особей.</summary>
     static float GenPushForce = 100f;
+
+    /// <summary>Начальное смещение таза (м) и направление — на поколение.</summary>
+    static float GenLeanMagnitude = 0f;
+    static Vector3 GenLeanDir = Vector3.forward;
     static Vector3 GenPushDir = Vector3.forward;
 
     /// <summary>
     /// Задать толчок поколения. Перебираем 8 вариантов по кругу:
     /// 4 направления x 2 силы. Внутри поколения все особи равны.
     /// </summary>
+    /// <summary>
+    /// Задать начальное смещение таза на поколение.
+    /// Перебираем 4 направления x 2 величины (3 и 6 см).
+    /// </summary>
+    static void SetGenLean(int gen)
+    {
+        var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+        var mags = new[] { 0.03f, 0.06f };
+        GenLeanDir = dirs[gen % 4];
+        GenLeanMagnitude = mags[(gen / 4) % 2];
+    }
+
     static void SetGenPush(int gen)
     {
         var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
@@ -407,6 +457,39 @@ public static class RoxyTrainer
         rig.ResetPose();
         rig.SetFrozen(false);        // ОБЯЗАТЕЛЬНО снять фиксатор после ResetPose
         Physics.SyncTransforms();
+
+        // НАЧАЛЬНОЕ СМЕЩЕНИЕ ЦМ — ЗАСТАВИТЬ СЕТЬ РАБОТАТЬ.
+        //
+        // ЗАМЕР (muscle_audit + fall_trace): сеть выдавала углы почти в ноль
+        // (диапазон выходов -0.06..0.16), суставы стояли в позе покоя, и
+        // «ничего не делать» уже давало стойку 99%. Градиента на активную
+        // работу не было: анатомический тонус сам держит тело.
+        //
+        // Поэтому стартуем со СМЕЩЁННЫМ ЦМ: сдвигаем таз на несколько см.
+        // Теперь «ничего не делать» = упасть, и чтобы устоять, сеть ОБЯЗАНА
+        // вернуть ЦМ над опорой, то есть реально двигать голеностопом.
+        //
+        // Смещение задаётся ПОКОЛЕНИЕМ (одинаково для всех особей), чтобы
+        // сравнение внутри поколения было честным.
+        if (GenLeanMagnitude > 0.001f)
+        {
+            var lean = new Vector3(GenLeanDir.x, 0f, GenLeanDir.z) * GenLeanMagnitude;
+            var pelv = rig.pelvis;
+            if (pelv != null)
+            {
+                pelv.position += lean;
+                Physics.SyncTransforms();
+            }
+            // гасим скорости после переноса, чтобы это был не бросок, а наклон
+            foreach (var rb in rig.bodies)
+            {
+                if (rb == null) continue;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            Physics.SyncTransforms();
+        }
+
         for (int w = 0; w < 5; w++) { Physics.Simulate(DT); Physics.SyncTransforms(); }
         foreach (var rb in rig.bodies)
         {
@@ -455,7 +538,12 @@ public static class RoxyTrainer
         // Теперь на 2-й секунде даётся толчок случайной силы и направления,
         // и фитнес награждает за то, что она УСТОЯЛА и вернула ЦМ в опору.
         // Толчок воспроизводимый (из rng особи), чтобы оценка была честной.
-        bool pushThisTrial = pushEnabled;
+        // ТОЛЧОК НЕ ДЛЯ ВСЕХ ОСОБЕЙ: часть оценивается без толчка (стойка),
+        // часть с толчком. Иначе сеть забывает спокойную стойку.
+        // ДЕТЕРМИНИРОВАННО от весов: один и тот же мозг всегда получает
+        // один и тот же тип испытания.
+        TrialRandom = (PushSeedFor(weights) % 10000) / 10000f;
+        bool pushThisTrial = pushEnabled && (TrialRandom < PushWeight);
         int pushFrame = 120;                     // 2-я секунда
         float pushForce = 0f;
         Vector3 pushDir = Vector3.zero;
