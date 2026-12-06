@@ -114,9 +114,56 @@ public class RoxySkin : MonoBehaviour
     {
         EnsureInit();
 
+        // ВЕС НА НОГАХ — ЧЕРЕЗ ПОЛОЖЕНИЕ ЦМ ОТНОСИТЕЛЬНО СТОП.
+        //
+        // БЫЛО (и это была ошибка): вес считался по ЗАЗОРУ между стопой и
+        // полом: gap = lowest - floorY, load = 1 - gap/0.02.
+        // Когда обе стопы стоят, зазор у обеих равен нулю, поэтому
+        // weightLeft = weightRight = 1000 ВСЕГДА.
+        // Замер (weight_shift): доля веса ровно 0.500 на всей траектории,
+        // амплитуда переноса 1% — при том что кукла реально наклонялась.
+        // Сеть физически не могла почувствовать, куда сместился вес,
+        // поэтому перенос веса был НЕОБУЧАЕМ: не было обратной связи.
+        //
+        // ТЕПЕРЬ считаем физически правильную величину: где ЦМ относительно
+        // стоп. Если ЦМ ближе к левой стопе — вес на левой ноге.
+        // Это то, что человек и чувствует как «нагрузку на ногу».
+        weightLeft = 0f;
+        weightRight = 0f;
+        var lf = FindBone("Left Foot");
+        var rf = FindBone("Right Foot");
+        if (lf != null && rf != null && rig != null && rig.bodies != null)
+        {
+            // ЦМ считаем сами: у RagdollRig нет поля body, а RoxyBalance
+            // может быть не привязан. Средневзвешенное по массе — та же
+            // формула, что в RoxyBalance.
+            Vector3 c = Vector3.zero;
+            float m = 0f;
+            foreach (var rb in rig.bodies)
+            {
+                if (rb == null) continue;
+                c += rb.position * rb.mass;
+                m += rb.mass;
+            }
+            if (m > 1e-3f)
+            {
+                c /= m;
+                float dl = Mathf.Abs(c.x - lf.position.x);
+                float dr = Mathf.Abs(c.x - rf.position.x);
+
+                // обратные расстояния: ближе стопа — больше вес
+                float invL = 1f / Mathf.Max(0.02f, dl);
+                float invR = 1f / Mathf.Max(0.02f, dr);
+                float total = invL + invR;
+                if (total > 1e-4f)
+                {
+                    weightLeft = 1000f * invL / total;
+                    weightRight = 1000f * invR / total;
+                }
+            }
+        }
+
         Array.Clear(footPressureL, 0, FootZones);
-        Array.Clear(footPressureR, 0, FootZones);
-        weightLeft = weightRight = 0f;
         torsoPressure = headPressure = armPressure = hipPressure = otherPressure = 0f;
         externalPressure = 0f;
         touchedByExternal = false;
@@ -275,7 +322,8 @@ public class RoxySkin : MonoBehaviour
                 sum += f;
             }
 
-            if (side == 0) weightLeft = sum; else weightRight = sum;
+            // weightLeft/weightRight уже посчитаны выше по положению ЦМ.
+            // Старое присваивание по зазору убрано: оно всегда давало 1000/1000.
         }
     }
 
