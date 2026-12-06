@@ -123,6 +123,16 @@ public class RoxyStage16Demo : MonoBehaviour
             cord.skin.rig = rig;
             cord.skin.EnsureInit();
             cord.EnsureInit();
+
+            // ЯВНО ЗАГРУЗИТЬ МОЗГ С ДИСКА.
+            // Замер: в RoxyStandTest вызывается cord.LoadBrain() явно, а
+            // в плеере — нет. Если EnsureInit не нашёл подходящий по размеру
+            // мозг, он создаёт СЛУЧАЙНЫЙ. Тогда в тесте стойка 99%,
+            // а в плеере падение (замер: высота 12%, напряжения 5%/59%).
+            cord.LoadBrain();
+            Debug.Log("[S16] мозг: nIn=" + (cord.brain != null ? cord.brain.nIn : -1) +
+                      " nOut=" + (cord.brain != null ? cord.brain.nOut : -1) +
+                      " сенсоров=" + cord.SensorCount);
         }
 
         Debug.Log($"[S16] старт: сенсоров {(cord != null ? cord.SensorCount : 0)}, " +
@@ -243,6 +253,15 @@ public class RoxyStage16Demo : MonoBehaviour
         }
     }
 
+    /// <summary>Найти кость по имени.</summary>
+    Transform FindBone(string n)
+    {
+        if (rig == null || rig.bodies == null) return null;
+        foreach (var rb in rig.bodies)
+            if (rb != null && rb.name == n) return rb.transform;
+        return null;
+    }
+
     void BeginMeasure()
     {
         measuring = true;
@@ -257,6 +276,8 @@ public class RoxyStage16Demo : MonoBehaviour
         if (_style == null)
         {
             _style = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true };
+            _style.normal.textColor = Color.white;
+            _style.richText = true;
             _style.normal.textColor = Color.white;
             _title = new GUIStyle(_style) { fontStyle = FontStyle.Bold, fontSize = 16 };
             _title.normal.textColor = Color.cyan;
@@ -290,10 +311,53 @@ public class RoxyStage16Demo : MonoBehaviour
         if (rig != null && rig.pelvis != null)
             _sb.AppendLine($"таз Y: {rig.pelvis.position.y:F3}");
 
+        // ЧТО ДЕЛАЮТ СУСТАВЫ — угол от позы покоя и реальное напряжение.
+        // Заказчик: «хочу видеть, чему реально она учится». Без этого видно
+        // только «стоит или упала», а работает ли голеностоп, гнутся ли
+        // колени, двигается ли спина — не видно.
+        if (cord != null && cord.lastMotor != null && cord.motorJoints != null)
+        {
+            int half = cord.motorJoints.Length;
+            _sb.AppendLine("");
+            _sb.AppendLine("<b>СУСТАВЫ: угол / напряжение</b>");
+            for (int i = 0; i < half; i++)
+            {
+                var t = FindBone(cord.motorJoints[i]);
+                if (t == null) continue;
+
+                float ang = Quaternion.Angle(t.localRotation, Quaternion.identity);
+
+                float act = 0f;
+                if (muscles != null)
+                {
+                    foreach (var m in muscles.All)
+                    {
+                        if (m.bone != cord.motorJoints[i] || m.joint == null) continue;
+                        act = m.joint.slerpDrive.maximumForce /
+                              Mathf.Max(1f, RoxyMuscles.ForceFor(m.group)) * 100f;
+                        break;
+                    }
+                }
+
+                string col = act > 60f ? "lime" : (act > 30f ? "yellow" : "gray");
+                _sb.AppendLine($"{cord.motorJoints[i],-11} {ang,5:F0}°  <color={col}>{act,3:F0}%</color>");
+            }
+        }
+
+        // ВЕС НА НОГАХ
+        var sk = GetComponent<RoxySkin>();
+        if (sk != null)
+        {
+            float wl = sk.weightLeft, wr = sk.weightRight;
+            float tot = wl + wr;
+            if (tot > 1f)
+                _sb.AppendLine($"вес: L {100f * wl / tot:F0}%   R {100f * wr / tot:F0}%");
+        }
+
         _sb.AppendLine("");
         _sb.AppendLine("<color=gray>Space фиксатор | N сеть | R сброс</color>");
 
-        var rect = new Rect(12, 12, 460, 300);
+        var rect = new Rect(12, 12, 520, 560);
         GUI.Box(new Rect(rect.x - 6, rect.y - 6, rect.width + 12, rect.height + 12), "");
         GUI.Label(rect, _sb.ToString(), _style);
     }
