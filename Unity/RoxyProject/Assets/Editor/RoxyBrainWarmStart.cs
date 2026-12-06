@@ -18,7 +18,7 @@ using UnityEngine;
 /// </summary>
 public static class RoxyBrainWarmStart
 {
-    const string SrcPath = "C:/SAIRON/Roxy/Brain/roxy_44sensors_warm.json";
+    const string SrcPath = "C:/SAIRON/Roxy/Brain/roxy_upright.json";
     const string DstPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
     const string OutLog = "C:/SAIRON/Roxy/Docs/warmstart.log";
 
@@ -37,7 +37,7 @@ public static class RoxyBrainWarmStart
 
         // Размерность берём из живого спинного мозга — единственный источник правды
         // Архитектура: 13 общих + 8 суставов * 2 + 17 осязания = 46
-        int newIn = 13 + 8 * 2 + 17;
+        int newIn = 15 + 8 * 2 + 17;
         Line($"новая размерность: {newIn}");
 
         var neu = new RoxyBrain(newIn, old.nHidden, old.nOut);

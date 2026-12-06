@@ -71,7 +71,7 @@ public class RoxySpinalCord : MonoBehaviour
     /// ровно 50/50 и амплитуду 1% за 20 секунд — переноса не было вообще.
     /// Команда приходит от «коры» (в тесте — синусоида, в игре — ввод).
     /// </summary>
-    public int SensorCount => 13 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
+    public int SensorCount => 15 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
     /// <summary>
     /// Моторных команд: на каждый сустав ДВА выхода — целевой угол и сила.
     /// Сознание не думает, сколько тянуть: сеть решает и куда гнуть,
@@ -269,6 +269,23 @@ public class RoxySpinalCord : MonoBehaviour
             s[k++] = Clamp((xcom.z - sup.z) / 0.15f);
         }
         else { s[k++] = 0f; s[k++] = 0f; }
+
+        // ОСАНКА: НАСКОЛЬКО ГОЛОВА ВЫНЕСЕНА ВПЕРЁД ОТНОСИТЕЛЬНО ТАЗА.
+        //
+        // ЗАМЕР (hunch): голова уходила на 11.5 см вперёд от таза, хотя
+        // таз стоял вертикально. Это сгорбленность, и прежний показатель
+        // наклона (up таза) её не видел. Человек держит голову НАД тазом.
+        {
+            var hd = FindBone("Head");
+            var pv = rig != null ? rig.pelvis : null;
+            if (hd != null && pv != null)
+            {
+                Vector3 d = hd.position - pv.position;
+                s[k++] = Clamp(Vector3.Dot(d, Vector3.forward) / 0.15f);
+                s[k++] = Clamp(Vector3.Dot(d, Vector3.right) / 0.15f);
+            }
+            else { s[k++] = 0f; s[k++] = 0f; }
+        }
 
         // КОМАНДА ПЕРЕНОСА ВЕСА (этап 3) — В КОНЦЕ.
         // Так первые 43 входа сохраняют прежний порядок, и мозг,

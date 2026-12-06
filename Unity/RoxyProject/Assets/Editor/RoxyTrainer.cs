@@ -282,7 +282,7 @@ public static class RoxyTrainer
         get
         {
             if (_sensorsCached > 0) return _sensorsCached;
-            return 13 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
+            return 15 + MotorJoints.Length * 2 + 17;   // как в RoxySkin: 2*4+4+5
         }
     }
 
@@ -528,6 +528,8 @@ public static class RoxyTrainer
 
         float comErrSum = 0f;
         float shiftErrSum = 0f;   // ошибка слежения за командой переноса (этап 3)
+        float hunchSum = 0f;      // сгорбленность: голова впереди таза
+        int hunchCount = 0;
         float xcomErrSum = 0f;    // ошибка экстраполированного ЦМ
         int xcomCount = 0;
         float tiltAbsSum = 0f;    // суммарный наклон (для новой награды)
@@ -656,6 +658,18 @@ public static class RoxyTrainer
                 xcomCount++;
             }
 
+            // СГОРБЛЕННОСТЬ: голова относительно таза (замер hunch давал
+            // 11.5 см вперёд — заказчик видел именно это).
+            {
+                var hd = Find(root, "Head");
+                if (hd != null && hips != null)
+                {
+                    Vector3 d = hd.position - hips.position;
+                    hunchSum += Mathf.Abs(Vector3.Dot(d, Vector3.forward));
+                    hunchCount++;
+                }
+            }
+
             float tiltAbs = Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
             tiltAbsSum += tiltAbs;
             tiltRateSum += Mathf.Abs(body.tiltRateDeg);
@@ -747,6 +761,11 @@ public static class RoxyTrainer
         float avgXcom = xcomCount > 0 ? xcomErrSum / xcomCount : 0f;
         float fXcom = Mathf.Exp(-15f * avgXcom);
 
+        // ОСАНКА: голова должна быть НАД тазом, а не впереди.
+        // Замер hunch: 11.5 см вперёд при вертикальном тазе — сгорбленность.
+        float avgHunch = hunchCount > 0 ? hunchSum / hunchCount : 0f;
+        float fPosture = Mathf.Exp(-Mathf.Pow(avgHunch / 0.03f, 2f));
+
         // exp от квадрата: резко наказывает даже небольшой наклон
         float fUpright = Mathf.Exp(-Mathf.Pow(avgTiltAbs / 3f, 2f));
         float fNoTiltRate = Mathf.Exp(-Mathf.Pow(avgTiltRate / 2f, 2f));
@@ -829,8 +848,9 @@ public static class RoxyTrainer
             // ГЛАВНОЕ — XCoM (куда летит ЦМ) и ВЕРТИКАЛЬНОСТЬ корпуса.
             // Замер: старая формула давала 0.99 при наклоне 10° и растущем
             // завале — «замереть в завале» было оптимальной стратегией.
-            fit = 0.40f * fXcom + 0.20f * fUpright + 0.10f * fNoTiltRate
-                + 0.10f * fTime + 0.08f * fHeight + 0.07f * fStill
+            fit = 0.30f * fXcom + 0.15f * fUpright + 0.10f * fNoTiltRate
+                + 0.20f * fPosture
+                + 0.08f * fTime + 0.06f * fHeight + 0.06f * fStill
                 + 0.05f * fComExp;
 
             // экономия и паттерн — мягкими штрафами, чтобы не утянуть в минус
