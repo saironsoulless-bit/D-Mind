@@ -117,8 +117,16 @@ public static class RoxyTrainer
         // подменяет мозг случайным, и обучение выбрасывается.
         ProbeDimensions();
 
-        // загрузить лучший мозг, если есть
-        var best = RoxyBrain.Load(BrainPath);
+        // СОХРАНЯЕМ В ОТДЕЛЬНЫЙ ФАЙЛ, А НЕ В РАБОЧИЙ МОЗГ.
+        //
+        // ДВАЖДЫ обучение перезаписывало roxy_brain.json уже на 5-м
+        // поколении (когда зал славы ещё пустой и случайный), и рабочий
+        // проверенный мозг терялся. Игрок видел падение вместо стойки.
+        //
+        // Теперь обучение пишет в roxy_trained.json. Рабочий мозг
+        // roxy_brain.json меняется только вручную, после проверки замером.
+        const string TrainPath = "C:/SAIRON/Roxy/Brain/roxy_trained.json";
+        var best = RoxyBrain.Load(TrainPath);
         if (best == null || best.nIn != Sensors || best.nOut != Motors)
         {
             best = new RoxyBrain(Sensors, HIDDEN, Motors);
@@ -243,7 +251,7 @@ public static class RoxyTrainer
                 // сохраняем ЗАЛ СЛАВЫ, а не текущее поколение
                 var bb = new RoxyBrain(Sensors, HIDDEN, Motors);
                 bb.SetWeights(hallOfFame);
-                bb.Save(BrainPath);
+                bb.Save(TrainPath);
                 Line($"пок {gen,3}: лучший {genBest:F3}, рекорд {hallOfFameFitness:F3}, " +
                      $"средний {genAvg:F3}, сигма {sigma:F3} | {lastFitnessDetail}");
             }
@@ -252,10 +260,10 @@ public static class RoxyTrainer
         // финал — сохраняем ЗАЛ СЛАВЫ (лучший за всю историю)
         var final = new RoxyBrain(Sensors, HIDDEN, Motors);
         final.SetWeights(hallOfFame);
-        final.Save(BrainPath);
+        final.Save(TrainPath);
         Line("");
         Line($"ГОТОВО. Рекорд за всю историю: {hallOfFameFitness:F3}");
-        Line($"мозг сохранён: {BrainPath}");
+        Line($"мозг сохранён: {TrainPath} (рабочий roxy_brain.json НЕ тронут)");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
