@@ -11,10 +11,20 @@ public class RagdollBootstrap : MonoBehaviour
 {
     void Awake()
     {
-        // В обычной игре физика должна идти сама. В batchmode редактора тесты
-        // переключают режим на Script вручную, поэтому здесь выставляем
-        // FixedUpdate ТОЛЬКО когда работаем не в batchmode.
-        if (!Application.isBatchMode)
+        // НЕ ПЕРЕБИВАТЬ РЕЖИМ, ЕСЛИ ЕСТЬ ДРАЙВЕР.
+        //
+        // ЗАМЕР (плеер Stage 16): кукла падала в рэгдолл, хотя мозг был
+        // загружен и сеть включена. Причина — здесь ставился FixedUpdate,
+        // а RoxyDriver.Awake() ставит Script. Порядок Awake не определён:
+        // если Bootstrap срабатывал ПОСЛЕ драйвера, режим откатывался в
+        // FixedUpdate, и драйвер в Update упирался в
+        //     if (Physics.simulationMode != SimulationMode.Script) return;
+        // то есть вообще не шагал физику и НЕ ВЫЗЫВАЛ cord.Think().
+        // Сеть не работала, кукла падала (высота 22% вместо 99%).
+        //
+        // Теперь: если на сцене есть RoxyDriver, режимом управляет он.
+        bool hasDriver = FindFirstObjectByType<RoxyDriver>() != null;
+        if (!Application.isBatchMode && !hasDriver)
             Physics.simulationMode = SimulationMode.FixedUpdate;
 
         var rig = FindFirstObjectByType<RagdollRig>();

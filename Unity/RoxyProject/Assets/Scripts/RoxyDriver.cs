@@ -69,16 +69,22 @@ public class RoxyDriver : MonoBehaviour
             _acc -= step;
             guard++;
 
-            // 1. СНАЧАЛА физика
+            // ПОРЯДОК ДОЛЖЕН СОВПАДАТЬ С ОБУЧЕНИЕМ.
+            //
+            // ЗАМЕР: в RoxyStandTest и RoxyTrainer порядок такой:
+            //     cord.Think -> Physics.Simulate -> SyncTransforms -> body.Step
+            // и обученный мозг даёт стойку 99%.
+            //
+            // В плеере было наоборот (Simulate -> Step -> Think): сеть думала
+            // ПОСЛЕ физики, с задержкой в кадр, и кукла падала в рэгдолл
+            // (замер: высота 12% вместо 99%). Мозг учили в одном порядке,
+            // а применяли в другом.
+            if (cord != null) cord.Think(step);
+
             Physics.Simulate(step);
             Physics.SyncTransforms();
 
-            // 2. ПОТОМ мозг — он видит уже обновлённое состояние.
-            // Управляет ТОЛЬКО нейросеть (RoxySpinalCord). Скриптовый
-            // RoxyBalance работает как сенсор: считает ЦМ и наклон, но
-            // мышцам не командует (enabledBalance = false).
             if (balance != null) balance.Step(step);
-            if (cord != null) cord.Think(step);
         }
         if (guard >= 4) _acc = 0f;
     }

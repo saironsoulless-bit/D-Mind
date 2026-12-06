@@ -36,7 +36,7 @@ public static class RoxyStandTest
     public static void Run()
     {
         R.Clear();
-        Line($"# ТЕСТ 1: 10 СЕКУНД СМИРНО  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# ТЕСТ 1: 20 СЕКУНД СМИРНО  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line($"мозг: {(File.Exists(BrainPath) ? BrainPath : "НЕ НАЙДЕН")}");
         Line("");
 
@@ -128,7 +128,7 @@ public static class RoxyStandTest
         var cam = SetupCamera();
         Render(cam, $"{OutDir}/{shotName}_0s.png");
 
-        for (int i = 0; i < 600; i++)
+        for (int i = 0; i < 1200; i++)
         {
             if (push > 0f && i == 120)
             {
@@ -149,9 +149,9 @@ public static class RoxyStandTest
             if (lf != null) maxFeet = Mathf.Max(maxFeet, Mathf.Abs(lf.position.y - fl0));
             if (rf != null) maxFeet = Mathf.Max(maxFeet, Mathf.Abs(rf.position.y - fr0));
 
-            if (i == 300) Render(cam, $"{OutDir}/{shotName}_5s.png");
+            if (i == 600) Render(cam, $"{OutDir}/{shotName}_20s.png");
         }
-        Render(cam, $"{OutDir}/{shotName}_10s.png");
+        Render(cam, $"{OutDir}/{shotName}_20s.png");
 
         float hp = 100f * minH / h0;
         Line($"  высота таза: {hp:F0}% (мин {minH:F3} из {h0:F3})");

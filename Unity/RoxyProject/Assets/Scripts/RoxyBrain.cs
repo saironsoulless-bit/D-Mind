@@ -180,7 +180,22 @@ public class RoxyBrain
         {
             var b = JsonUtility.FromJson<RoxyBrain>(File.ReadAllText(path));
             if (b == null) return null;
-            b.Allocate();
+
+            // НЕ ВЫЗЫВАТЬ Allocate() ЗДЕСЬ!
+            //
+            // КРИТИЧНЫЙ БАГ (замер brain_direct): в файле мозга были веса
+            // (сумма модулей 47.8), но после загрузки все 1936 весов
+            // оказывались РОВНО НУЛЯМИ. Причина: JsonUtility уже создал
+            // массивы из JSON, а Allocate() заново выделял их пустыми и
+            // перезаписывал загруженные данные.
+            //
+            // Allocate() нужен только если JSON пришёл без массивов.
+            if (b.w1 == null || b.w1.Length == 0) b.Allocate();
+
+            // вспомогательные буферы (их нет в JSON — они рабочие)
+            b.lastInput = new float[b.nIn];
+            b.lastHidden = new float[b.nHidden];
+            b.lastOutput = new float[b.nOut];
             return b;
         }
         catch { return null; }

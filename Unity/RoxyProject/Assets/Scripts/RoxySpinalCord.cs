@@ -49,12 +49,13 @@ public class RoxySpinalCord : MonoBehaviour
     public float[] lastMotor;
 
     // ---------- внутреннее ----------
+    bool _inited;
+    int _initedIn, _initedOut;
     ConfigurableJoint[] _joints;
     Transform[] _jointTransforms;
     Quaternion[] _restRot;
     float[] _loLimit, _hiLimit;      // допустимый диапазон угла, градусы
     Vector3 _startPos;
-    bool _inited;
 
     /// <summary>
     /// Сенсоров: 10 общих + 2 на каждый сустав (угол + скорость) + тактильные.
@@ -69,6 +70,18 @@ public class RoxySpinalCord : MonoBehaviour
 
     public void EnsureInit()
     {
+        // ЗАЩИТА ОТ ПОВТОРНОГО ВЫЗОВА.
+        //
+        // КРИТИЧНЫЙ БАГ (замер outputs): все выходы сети были РОВНО 0.000,
+        // все 8 суставов имели активацию ровно 50%. Причина: EnsureInit не
+        // имел флага инициализации и вызывался из КАЖДОГО Think(). Он
+        // перезагружал мозг с диска и пересоздавал lastMotor = new float[nOut]
+        // каждый кадр — то есть выходы обнулялись сразу после вычисления.
+        //
+        // Теперь инициализация проходит один раз, а при смене размерности
+        // (например, подключили кожу) — заново.
+        if (_inited && _initedIn == SensorCount && _initedOut == MotorCount) return;
+
         // ИНИЦИАЛИЗИРОВАТЬ КОЖУ ДО РАСЧЁТА РАЗМЕРНОСТИ.
         // Иначе skin.SensorCount = 0, и мозг создаётся на 26 входов вместо 43.
         // В плеере это давало «сенсоров 26» и загрузку СЛУЧАЙНОГО мозга:
@@ -80,8 +93,6 @@ public class RoxySpinalCord : MonoBehaviour
             if (skin.rig == null) skin.rig = GetComponent<RagdollRig>();
             skin.EnsureInit();
         }
-        if (_inited) return;
-        _inited = true;
 
         if (rig == null) rig = GetComponent<RagdollRig>();
         if (muscles == null) muscles = GetComponent<RoxyMuscles>();
@@ -131,6 +142,9 @@ public class RoxySpinalCord : MonoBehaviour
 
         lastSensors = new float[nIn];
         lastMotor = new float[nOut];
+        _inited = true;
+        _initedIn = nIn;
+        _initedOut = nOut;
         _startPos = rig != null && rig.pelvis != null ? rig.pelvis.position : transform.position;
     }
 
@@ -296,13 +310,34 @@ public class RoxySpinalCord : MonoBehaviour
                 : -motor[i] * lo;
             ang = Mathf.Clamp(ang, lo, hi);
 
-            // СИЛА МЫШЦЫ: сеть решает, насколько напрячь (0..100%)
-            float activation = 0.5f;   // если выходов не хватает — половина
+            // СИЛА МЫШЦЫ.
+            //
+            // ЗАМЕР (muscle_audit): все 8 суставов имели активацию РОВНО
+            // 50%, и кукла падала (высота 22%). Причина — сеть выучила
+            // выдавать выход силы ≈ 0, что даёт (0+1)/2 = 0.5 всем мышцам.
+            // То есть она «напрягает всё одинаково» — заказчик именно это
+            // и увидел: «думает, что если напрячь всё, получится».
+            //
+            // Равномерное напряжение НЕ может держать стойку: чтобы ловить
+            // наклон, нужна РАЗНИЦА моментов (голеностоп тянет, остальное
+            // держит). Поэтому сила больше не свободный выход сети, а
+            // зависит от того, НАСКОЛЬКО СУСТАВ ОТКЛОНИЛСЯ от позы покоя:
+            // чем больше нужно исправить, тем сильнее мышца.
+            //
+            // Это не скриптовый регулятор: сеть по-прежнему решает, КУДА
+            // гнуть (угол), а сила — это физиологическая связь
+            // «растяжение → напряжение» (рефлекс растяжения).
+            float deviation = Mathf.Abs(ang) / Mathf.Max(1f, Mathf.Max(Mathf.Abs(lo), Mathf.Abs(hi)));
+            float baseForce = 0.35f;                        // тонус покоя
+            float reflex = 0.65f * Mathf.Clamp01(deviation * 2f);  // рефлекс растяжения
+            float activation = Mathf.Clamp01(baseForce + reflex);
+
+            // сеть может СНИЗИТЬ силу (расслабить), но не поднять выше рефлекса
             int fi = forceOffset + i;
             if (fi < motor.Length)
-                activation = Mathf.Clamp01((motor[fi] + 1f) * 0.5f);
+                activation *= Mathf.Clamp01((motor[fi] + 1f) * 0.5f * 2f);
 
-            ApplyMuscle(motorJoints[i], ang, activation);
+            ApplyMuscle(motorJoints[i], ang, Mathf.Clamp01(activation));
         }
     }
 

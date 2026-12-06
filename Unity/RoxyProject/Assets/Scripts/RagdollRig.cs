@@ -1001,6 +1001,13 @@ public class RagdollRig : MonoBehaviour
     // ------------------------------------------------------------------
     void OnGUI()
     {
+        // СТАРЫЙ HUD ОТКЛЮЧЁН.
+        // В Stage 16 актуальный интерфейс рисует RoxyStage16Demo — он
+        // показывает состояние нейросети. Два HUD накладывались друг на
+        // друга (замер: скриншот плеера показывал кашу из двух панелей).
+        // Старый остаётся доступен только если на сцене нет RoxyStage16Demo.
+        if (GetComponent<RoxyStage16Demo>() != null) return;
+
         if (!showHud) return;
 
         if (_muscles == null) _muscles = GetComponent<RoxyMuscles>();

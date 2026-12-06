@@ -52,6 +52,19 @@ public static class RoxyTrainer
     public static void Train() => RunTraining(0, GENERATIONS, 1);
 
     /// <summary>
+    /// ЭТАП 2: дообучение держать толчки.
+    /// Берёт уже стоящий мозг и учит реагировать на удары.
+    /// </summary>
+    public static void TrainPush()
+    {
+        pushEnabled = true;
+        GENERATIONS_OVERRIDE = 120;
+        RunTraining(0, 120, 1);
+    }
+
+    static int GENERATIONS_OVERRIDE = 0;
+
+    /// <summary>
     /// Обучение. seed — для воспроизводимости, gens — сколько поколений.
     /// </summary>
     public static void RunTraining(int seed, int gens, int workers)
@@ -59,6 +72,7 @@ public static class RoxyTrainer
         R.Clear();
         Line($"# ОБУЧЕНИЕ НЕЙРОСЕТИ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line($"популяция {POP}, элита {ELITE}, поколений {gens}, шагов {STEPS}");
+        Line($"режим: {(pushEnabled ? "С ТОЛЧКАМИ (этап 2)" : "только стойка (этап 1)")}");
 
         var rng = new System.Random(seed == 0 ? 12345 : seed);
 
@@ -246,6 +260,21 @@ public static class RoxyTrainer
     }
     static bool _dimsLogged;
 
+    /// <summary>Учить ли держать толчки (этап 2). Включается аргументом.</summary>
+    static bool pushEnabled = false;
+
+    /// <summary>Стабильный seed толчка от весов — толчок воспроизводим.</summary>
+    static int PushSeedFor(float[] w)
+    {
+        unchecked
+        {
+            int h = 17;
+            for (int i = 0; i < w.Length; i += 7)
+                h = h * 31 + (int)(w[i] * 10000f);
+            return h & 0x7FFFFFFF;
+        }
+    }
+
     /// <summary>
     /// Узнать реальную размерность сенсоров, собрав временный спинной мозг.
     /// Вызывается ДО создания популяции, чтобы nIn совпадал.
@@ -389,8 +418,48 @@ public static class RoxyTrainer
         float uprightTime = 0f;
         float standThreshold = h0 * 0.70f;
 
+        // ТОЛЧКИ ВО ВРЕМЯ ОБУЧЕНИЯ (этап 2: ловля ЦМ).
+        //
+        // Замер (push_test): мозг, обученный только стоять, ронялся от толчка
+        // 60 Н — 1 попадание из 16. Его этому просто не учили.
+        //
+        // Теперь на 2-й секунде даётся толчок случайной силы и направления,
+        // и фитнес награждает за то, что она УСТОЯЛА и вернула ЦМ в опору.
+        // Толчок воспроизводимый (из rng особи), чтобы оценка была честной.
+        bool pushThisTrial = pushEnabled;
+        int pushFrame = 120;                     // 2-я секунда
+        float pushForce = 0f;
+        Vector3 pushDir = Vector3.zero;
+        if (pushThisTrial)
+        {
+            // Сила и направление детерминированы от САМИХ ВЕСОВ, а не от
+            // общего rng: иначе один и тот же мозг получал бы разные толчки,
+            // и фитнес снова стал бы шумом.
+            var pushRng = new System.Random(PushSeedFor(weights));
+            pushForce = 40f + (float)(pushRng.NextDouble() * 160.0);
+            float ang = (float)(pushRng.NextDouble() * Math.PI * 2.0);
+            pushDir = new Vector3(Mathf.Sin(ang), 0f, Mathf.Cos(ang));
+        }
+        float comAfterPush = 0f;
+        float heightAfterPush = h0;
+        bool pushApplied = false;
+        Transform chestT = null;
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == "Chest") { chestT = t; break; }
+
         for (int i = 0; i < STEPS; i++)
         {
+            // ТОЛЧОК: непрерывная сила 0.25 с (15 кадров)
+            if (pushThisTrial && i >= pushFrame && i < pushFrame + 15 && chestT != null)
+            {
+                var crb = chestT.GetComponent<Rigidbody>();
+                if (crb != null)
+                {
+                    crb.AddForce(pushDir * pushForce, ForceMode.Force);
+                    pushApplied = true;
+                }
+            }
+
             // спинной мозг думает, затем физика
             cord.Think(DT);
             Physics.Simulate(DT);
@@ -408,6 +477,13 @@ public static class RoxyTrainer
 
             // главный сигнал для эволюции: сколько секунд она держится
             if (hips.position.y > standThreshold) uprightTime += DT;
+
+            // через 2 с после толчка: вернула ли ЦМ и удержала ли высоту
+            if (pushThisTrial && i == pushFrame + 120)
+            {
+                comAfterPush = body.comError;
+                heightAfterPush = hips.position.y;
+            }
 
             // «дёргание» = сумма скоростей всех тел
             float mv = 0f;
@@ -452,13 +528,35 @@ public static class RoxyTrainer
         float fTilt = Mathf.Clamp01(1f - avgTilt / 45f);
         float fStill = Mathf.Clamp01(1f - avgMotion / 20f);
 
-        float fit = 0.55f * fTime + 0.15f * fHeight + 0.12f * fCom
-                  + 0.10f * fTilt + 0.08f * fStill;
+        // ВОССТАНОВЛЕНИЕ ПОСЛЕ ТОЛЧКА (этап 2).
+        // Через 2 с после толчка ЦМ должен вернуться в опору, а высота — остаться.
+        float fRecover = 1f;
+        if (pushThisTrial && pushApplied)
+        {
+            float comOK = Mathf.Clamp01(1f - comAfterPush / 0.10f);   // <10 см — хорошо
+            float hOK = Mathf.Clamp01(heightAfterPush / Mathf.Max(1e-4f, h0));
+            fRecover = 0.5f * comOK + 0.5f * hOK;
+        }
+
+        float fit;
+        if (pushThisTrial)
+        {
+            // когда учим держать толчки — восстановление весит больше всего
+            fit = 0.35f * fTime + 0.25f * fRecover + 0.15f * fHeight
+                + 0.12f * fCom + 0.08f * fTilt + 0.05f * fStill;
+        }
+        else
+        {
+            fit = 0.55f * fTime + 0.15f * fHeight + 0.12f * fCom
+                + 0.10f * fTilt + 0.08f * fStill;
+        }
 
         // записать для отладки
-        lastFitnessDetail =
-            $"время {uprightTime:F2}с ({fTime:F2}) высота {fHeight:F2} " +
-            $"ЦМ {fCom:F2} наклон {fTilt:F2} стойкость {fStill:F2}";
+        lastFitnessDetail = pushThisTrial
+            ? $"толчок {pushForce:F0}Н время {uprightTime:F1}с восст {fRecover:F2} " +
+              $"ЦМ_после {comAfterPush * 100:F0}см высота_после {100f * heightAfterPush / h0:F0}%"
+            : $"время {uprightTime:F2}с ({fTime:F2}) высота {fHeight:F2} " +
+              $"ЦМ {fCom:F2} наклон {fTilt:F2} стойкость {fStill:F2}";
 
         return fit;
     }
