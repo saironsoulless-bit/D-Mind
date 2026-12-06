@@ -412,7 +412,7 @@ public static class RoxyTrainer
     /// <summary>Подробности последнего фитнеса (для лога).</summary>
     static string lastFitnessDetail = "-";
     // выходов вдвое больше: угол + сила на каждый сустав
-    static int Motors => MotorJoints.Length * 2;
+    static int Motors => MotorJoints.Length * 3;
 
     /// <summary>
     /// Оценить мозг: поставить куклу и дать ей 10 секунд «стоять смирно».

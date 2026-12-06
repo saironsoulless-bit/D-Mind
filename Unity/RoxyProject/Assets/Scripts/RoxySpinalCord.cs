@@ -77,7 +77,19 @@ public class RoxySpinalCord : MonoBehaviour
     /// Сознание не думает, сколько тянуть: сеть решает и куда гнуть,
     /// и насколько напрячь мышцу.
     /// </summary>
-    public int MotorCount => motorJoints.Length * 2;
+    /// <summary>
+    /// ТРИ ВЫХОДА НА СУСТАВ: угол вперёд/назад, угол ВБОК, сила.
+    ///
+    /// ЗАМЕР (two_axis): SetTarget2D существовал, но не вызывался нигде.
+    /// Сеть управляла одной осью, поэтому боковое движение было недоступно.
+    /// А замер показал: Right leg вперёд 3.07 см, ВБОК 21.09 см — в 7 раз
+    /// больше. Без боковой оси перенос веса упирался в архитектуру.
+    ///
+    /// Порядок выходов: [0..n-1] угол вперёд, [n..2n-1] угол вбок,
+    /// [2n..3n-1] сила. Именно в таком порядке, чтобы тёплый старт мог
+    /// перенести старые веса: угол и сила остаются на своих местах.
+    /// </summary>
+    public int MotorCount => motorJoints.Length * 3;
 
     public void EnsureInit()
     {
@@ -327,7 +339,8 @@ public class RoxySpinalCord : MonoBehaviour
         lastMotor = motor;
 
         // последние motorJoints.Length значений — сила каждой мышцы (0..1)
-        int forceOffset = motorJoints.Length;
+        int sideOffset = motorJoints.Length;
+        int forceOffset = motorJoints.Length * 2;
 
         // ОБНУЛИТЬ ВСЕ МЫШЦЫ, КРОМЕ УПРАВЛЯЕМЫХ СЕТЬЮ.
         //
@@ -405,7 +418,11 @@ public class RoxySpinalCord : MonoBehaviour
             float outForce = fi < motor.Length ? motor[fi] : 0f;
             float activation = Mathf.Clamp01(tone + outForce * 0.60f);
 
-            ApplyMuscle(motorJoints[i], ang, activation);
+            int si = sideOffset + i;
+            float outSide = si < motor.Length ? motor[si] : 0f;
+            float sideAng = outSide * 45f;   // анатомический предел отведения
+
+            ApplyMuscle2(motorJoints[i], ang, sideAng, activation);
         }
     }
 
@@ -424,6 +441,54 @@ public class RoxySpinalCord : MonoBehaviour
         for (int i = 0; i < motorJoints.Length; i++)
             if (motorJoints[i] == bone) return true;
         return false;
+    }
+
+    /// <summary>
+    /// Применить ДВЕ оси: угол вперёд/назад и угол ВБОК, плюс сила.
+    ///
+    /// Раньше был только ApplyMuscle (одна ось). Замер two_axis показал:
+    /// боковое движение бедра смещает таз на 21 см против 3 см вперёд —
+    /// именно оно нужно для переноса веса, и его не было в управлении.
+    ///
+    /// Комбинируем как RoxyMuscles.SetTarget2D: сначала сагитталь вокруг
+    /// оси привода, затем бок вокруг локальной forward. Порядок важен:
+    /// при обратном бок заваливает сагиттальную составляющую.
+    /// </summary>
+    void ApplyMuscle2(string bone, float fwdDeg, float sideDeg, float activation)
+    {
+        if (muscles == null) return;
+
+        RoxyMuscles.Muscle mm = default;
+        bool found = false;
+        foreach (var m in muscles.All)
+            if (m.bone == bone) { mm = m; found = true; break; }
+        if (!found) return;
+
+        var j = mm.joint;
+        if (j == null) return;
+
+        j.rotationDriveMode = RotationDriveMode.Slerp;
+
+        float spring = RoxyMuscles.SpringFor(mm.group) * activation;
+        float damper = RoxyMuscles.DamperFor(mm.group) * Mathf.Max(0.15f, activation);
+        float maxF = RoxyMuscles.ForceFor(mm.group) * activation;
+
+        var d = j.slerpDrive;
+        d.positionSpring = spring;
+        d.positionDamper = damper;
+        d.maximumForce = maxF;
+        j.slerpDrive = d;
+
+        bool noFwd = Mathf.Abs(fwdDeg) < 0.01f;
+        bool noSide = Mathf.Abs(sideDeg) < 0.01f;
+
+        if (noFwd && noSide) { j.targetRotation = Quaternion.identity; return; }
+
+        Quaternion qF = noFwd ? Quaternion.identity
+                              : Quaternion.AngleAxis(fwdDeg, mm.axisLocal);
+        Quaternion qS = noSide ? Quaternion.identity
+                               : Quaternion.AngleAxis(sideDeg, Vector3.forward);
+        j.targetRotation = qS * qF;
     }
 
     /// <summary>
