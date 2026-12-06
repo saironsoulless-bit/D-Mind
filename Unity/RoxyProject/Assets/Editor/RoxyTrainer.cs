@@ -344,7 +344,7 @@ public static class RoxyTrainer
     static void SetGenPush(int gen)
     {
         var dirs = new[] { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
-        var forces = new[] { 80f, 150f };
+        var forces = new[] { 60f, 110f };
         GenPushDir = dirs[gen % 4];
         GenPushForce = forces[(gen / 4) % 2];
     }
