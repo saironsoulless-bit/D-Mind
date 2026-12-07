@@ -424,8 +424,11 @@ public static class RoxyTrainer
     /// </summary>
     static bool gaitEnabled = false;
     static RoxyGait gait;
+    static readonly Dictionary<string, Quaternion> _restLocalRot = new Dictionary<string, Quaternion>();
     static float gaitPhase = 0f;
-    static string GaitPath = "C:/SAIRON/Roxy/Motion/O_Roxy_Walk_LOOP_RIG_Glamrock_Roxy.csv";
+    // ЧЕЛОВЕЧЕСКАЯ походка, а не волчья: O_* лежат в OldOnNew и давали
+    // анатомически невозможные углы (спина 19.4° при пределе ±10°).
+    static string GaitPath = "C:/SAIRON/Roxy/Motion/H_Walking.csv";
     static int balanceGen = 0;
     static float SquatFreq = 0.12f;   // Гц: полный цикл вниз-вверх ~8 с
 
@@ -635,6 +638,15 @@ public static class RoxyTrainer
         rig.SetFrozen(false);        // ОБЯЗАТЕЛЬНО снять фиксатор после ResetPose
         Physics.SyncTransforms();
 
+        // ЗАПОМНИТЬ ПОЗУ ПОКОЯ для сравнения с эталоном ходьбы.
+        // Угол сустава мерим как поворот ОТ ЭТОЙ позы вокруг оси шарнира.
+        _restLocalRot.Clear();
+        foreach (var mn in MotorJoints)
+        {
+            var mt = FindMotorJoint(root, mn);
+            if (mt != null) _restLocalRot[mn] = mt.localRotation;
+        }
+
         // НАЧАЛЬНОЕ СМЕЩЕНИЕ ЦМ — ЗАСТАВИТЬ СЕТЬ РАБОТАТЬ.
         //
         // ЗАМЕР (muscle_audit + fall_trace): сеть выдавала углы почти в ноль
@@ -782,7 +794,7 @@ public static class RoxyTrainer
                 // физически невозможно (замер: эталон стоял на 0.21).
                 if (cord != null)
                     cord.gaitPhase = Mathf.Repeat(gaitPhase / Mathf.Max(0.01f, gait.Duration), 1f);
-                gait.Sample(gaitPhase, out var gFwd, out var gSide);
+                gait.Sample(gaitPhase, out var gAng);
                 // СТОЛБЦЫ CSV ИДУТ ПО АЛФАВИТУ, а не в порядке MotorJoints:
                 //   CSV:     Chest, Spine, Left Foot, Left Knee, Left leg, ...
                 //   моторы:  Left leg, Right leg, Left Knee, Right Knee, ...
@@ -794,32 +806,31 @@ public static class RoxyTrainer
                     int col = gait.IndexOf(MotorJoints[gi]);
                     if (col < 0) continue;
 
-                    // ФАКТИЧЕСКИЙ УГОЛ ИЗ ШАРНИРА, а не выход сети * 30.
+                    // ФАКТИЧЕСКИЙ УГОЛ КОСТИ, а не targetRotation.
                     //
-                    // ЗАМЕР: я умножал выход на 30°, а у колена предел 131°.
-                    // Спинной мозг превращает выход в угол через СВОИ пределы
-                    // (ReadLimits), поэтому фактический угол колена мог быть
-                    // 85°, а я сравнивал максимум с 30°. Отсюда потолок 0.48:
-                    // часть суставов физически не могла совпасть с эталоном.
-                    float actFwd = 0f;
+                    // ЗАМЕР: targetRotation — это ЦЕЛЬ, которую задаёт спинной
+                    // мозг. Она не равна факту: физика может не успеть, а
+                    // ограничения шарнира могут не пустить. Если сравнивать
+                    // эталон с целью, сеть «попадает» в эталон, не двигаясь.
+                    // Берём реальный поворот кости от позы покоя вокруг оси.
+                    float act = 0f;
                     var jt = FindMotorJoint(root, MotorJoints[gi]);
                     if (jt != null)
                     {
-                        // поворот от позы покоя вокруг оси привода
                         var jj = jt.GetComponent<ConfigurableJoint>();
-                        if (jj != null)
+                        if (jj != null && _restLocalRot.TryGetValue(MotorJoints[gi], out var rq))
                         {
-                            var q = jj.targetRotation;
-                            q.ToAngleAxis(out float aa, out Vector3 ax2);
-                            if (aa > 180f) aa -= 360f;
-                            actFwd = aa * Mathf.Sign(Vector3.Dot(ax2, jj.axis));
+                            Quaternion delta = jt.localRotation * Quaternion.Inverse(rq);
+                            Vector3 ax = jj.axis.normalized;
+                            float a = 2f * Mathf.Atan2(
+                                Vector3.Dot(new Vector3(delta.x, delta.y, delta.z), ax), delta.w);
+                            act = a * Mathf.Rad2Deg;
                         }
                     }
 
-                    float actSide = 0f;
-                    float errF = Mathf.Abs(actFwd - gFwd[col]) / 60f;
-                    float errS = Mathf.Abs(actSide - gSide[col]) / 45f;
-                    gaitErrSum += Mathf.Min(1f, errF + errS);
+                    // 90° — характерный размах сустава, чтобы ошибка была 0..1
+                    float err = Mathf.Abs(act - gAng[col]) / 90f;
+                    gaitErrSum += Mathf.Min(1f, err);
                     gaitCount++;
                 }
             }

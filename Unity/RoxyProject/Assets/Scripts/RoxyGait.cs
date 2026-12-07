@@ -7,26 +7,35 @@ using UnityEngine;
 /// <summary>
 /// ЭТАЛОННАЯ ПОХОДКА ROXY: загрузчик траекторий из CSV.
 ///
-/// Траектории извлечены из родных анимаций Roxy (RoxyAnimCurves):
-///   O_Roxy_Walk_LOOP_RIG_Glamrock_Roxy.csv — 369 кадров
-///   O_Roxy_Run_LOOP_RIG_Glamrock_Roxy.csv  — 142 кадра
+/// Траектории извлечены из ЧЕЛОВЕЧЕСКИХ анимаций (RoxyAnimCurves):
+///   H_Walking.csv    — 30 кадров, 1.00 с
+///   H_Fast_Run.csv   — 15 кадров, 0.50 с
 ///
-/// Формат: frame,time,<сустав>_fwd,<сустав>_side,...
-/// Углы — поворот ОТ ПОЗЫ ПОКОЯ (кадр 0), то есть ровно та величина,
-/// которую ждёт ConfigurableJoint.targetRotation.
+/// ВАЖНО ПРО ИСТОЧНИК (замер, указание заказчика):
+///   Baked/     H_*  ЧЕЛОВЕЧЕСКИЕ  <- используем ЭТО
+///   OldOnNew/  O_*  СТАРЫЕ ВОЛЧЬИ на новом скелете
+///   WolfBaked/ W_*  волчьи
+/// Волчья походка на двуногом скелете давала анатомически невозможные углы:
+///   спина 19.4° при пределе ±10°, стопа 15.5° при ±15°, вне пределов 28.3%.
+/// Человеческая: спина 3.3°, вне пределов 9.3%.
 ///
-/// Зачем: чтобы сеть учила походку Roxy, а не изобретала свою. Награда за
-/// совпадение с эталоном + существующая награда за ЦМ. Это BC-подобный
-/// подход без ML-Agents: эталон задаёт ЦЕЛЬ, а не готовые углы моторов —
-/// силу по-прежнему выбирает только сеть.
+/// ФОРМАТ: frame;time;&lt;сустав&gt;_ang;...
+/// Разделитель — ТОЧКА С ЗАПЯТОЙ: запятая в числах является десятичным
+/// знаком, и файл с запятыми нечитаем (было: парсер читал 0 и 999 вместо
+/// 0.966, и эталон был мусором 30 поколений обучения).
+///
+/// Угол — поворот ОТ ПОЗЫ ПОКОЯ вокруг ОСИ ШАРНИРА, то есть ровно та
+/// величина, которую ограничивает ConfigurableJoint и которой управляет
+/// RoxySpinalCord. Не мировые оси: у стопы ось (0,1,0), у колена (1,0,0),
+/// и проекция на мировые right/forward давала невозможные требования.
 /// </summary>
 public class RoxyGait
 {
     public string Name;
     public string[] Joints;          // имена моторных суставов в порядке столбцов
     public float[] Times;            // время кадра
-    public float[,] Fwd;             // [кадр, сустав]
-    public float[,] Side;            // [кадр, сустав]
+    public float[,] Ang;             // [кадр, сустав] — угол вокруг оси шарнира
+
     public float Duration => Times != null && Times.Length > 0 ? Times[Times.Length - 1] : 0f;
     public int FrameCount => Times != null ? Times.Length : 0;
 
@@ -38,24 +47,21 @@ public class RoxyGait
         var lines = File.ReadAllLines(path);
         if (lines.Length < 3) return null;
 
-        // заголовок: frame,time,Left leg_fwd,Left leg_side,...
-        // РАЗДЕЛИТЕЛЬ ТОЧКА С ЗАПЯТОЙ, а не запятая: в числах
-        // запятая — десятичный знак, и файл с запятыми нечитаем.
         var head = lines[0].Split(';');
-        if (head.Length < 4) return null;
+        if (head.Length < 3) return null;
 
+        // заголовок: frame;time;Spine_ang;Left leg_ang;...
         var joints = new List<string>();
-        for (int i = 2; i + 1 < head.Length; i += 2)
+        for (int i = 2; i < head.Length; i++)
         {
             string h = head[i].Trim();
-            if (h.EndsWith("_fwd")) joints.Add(h.Substring(0, h.Length - 4));
+            if (h.EndsWith("_ang")) joints.Add(h.Substring(0, h.Length - 4));
         }
         if (joints.Count == 0) return null;
 
         int n = lines.Length - 1;
         var times = new float[n];
-        var fwd = new float[n, joints.Count];
-        var side = new float[n, joints.Count];
+        var ang = new float[n, joints.Count];
 
         int row = 0;
         for (int li = 1; li < lines.Length; li++)
@@ -68,10 +74,9 @@ public class RoxyGait
 
             for (int j = 0; j < joints.Count; j++)
             {
-                int ci = 2 + j * 2;
-                if (ci + 1 >= s.Length) break;
-                float.TryParse(s[ci], NumberStyles.Float, CultureInfo.InvariantCulture, out fwd[row, j]);
-                float.TryParse(s[ci + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out side[row, j]);
+                int ci = 2 + j;
+                if (ci >= s.Length) break;
+                float.TryParse(s[ci], NumberStyles.Float, CultureInfo.InvariantCulture, out ang[row, j]);
             }
             row++;
         }
@@ -83,23 +88,21 @@ public class RoxyGait
             Name = Path.GetFileNameWithoutExtension(path),
             Joints = joints.ToArray(),
             Times = times,
-            Fwd = fwd,
-            Side = side,
+            Ang = ang,
         };
     }
 
-    /// <summary>Значения эталона в момент t (линейная интерполяция, цикл по кругу).</summary>
-    public void Sample(float t, out float[] fwd, out float[] side)
+    /// <summary>Углы эталона в момент t (линейная интерполяция, цикл по кругу).</summary>
+    public void Sample(float t, out float[] angles)
     {
         int nj = Joints.Length;
-        fwd = new float[nj];
-        side = new float[nj];
+        angles = new float[nj];
         if (nj == 0 || FrameCount == 0) return;
 
         float dur = Duration;
         if (dur <= 0.01f) return;
 
-        // по кругу: походка циклическая
+        // походка циклическая
         t = Mathf.Repeat(t, dur);
 
         int i = 0;
@@ -110,10 +113,7 @@ public class RoxyGait
         float u = span > 1e-5f ? Mathf.Clamp01((t - Times[i]) / span) : 0f;
 
         for (int j = 0; j < nj; j++)
-        {
-            fwd[j] = Mathf.Lerp(Fwd[i, j], Fwd[i2, j], u);
-            side[j] = Mathf.Lerp(Side[i, j], Side[i2, j], u);
-        }
+            angles[j] = Mathf.Lerp(Ang[i, j], Ang[i2, j], u);
     }
 
     /// <summary>Индекс сустава по имени моторного сустава, -1 если нет.</summary>
