@@ -1502,6 +1502,24 @@ public static class RoxyTrainer
             }
         }
 
+        // ВЕРТИКАЛЬНОСТЬ ГОЛОВЫ: вектор шея->голова против вертикали.
+        // В позе покоя 12.7° — скелет так собран. Требуем МЕНЬШЕ.
+        float fHeadUp = 0f;
+        {
+            var hdT = FindMotorJoint(root, "Head");
+            var nkT = FindMotorJoint(root, "Neck");
+            if (hdT != null && nkT != null)
+            {
+                Vector3 hv = hdT.position - nkT.position;
+                if (hv.sqrMagnitude > 1e-6f)
+                {
+                    float headDeg = Vector3.Angle(hv, Vector3.up);
+                    // 0° = идеально, 10° = хорошо, 30° = висит
+                    fHeadUp = Mathf.Clamp01(1f - (headDeg - 8f) / 22f);
+                }
+            }
+        }
+
         float fit;
         if (balanceEnabled)
         {
@@ -1520,7 +1538,18 @@ public static class RoxyTrainer
             // fUpright и fHeight считаются по среднему и не видят падения:
             // при «время 1.9с» они давали 0.956. Поэтому fTime весит больше
             // всего, а вертикальность и высота — только как добавка.
-            fit = 0.70f * fTime + 0.18f * fUpright + 0.12f * fHeight;
+            // ГОЛОВА В ФИТНЕСЕ — заказчик: «шея всё-таки расслаблена,
+            // голова висит так же, как висел торс».
+            //
+            // ЗАМЕР (head_rest): в позе покоя голова уже наклонена 12.7° от
+            // вертикали (так собран скелет). При стойке — 11-21°. То есть
+            // голова ДЕРЖИТСЯ, но её никто не просил выпрямляться.
+            //
+            // Теперь фитнес требует голову ВЕРТИКАЛЬНО, а не «как в покое»:
+            // за каждые 10° наклона теряется вес. Сеть сама найдёт, как
+            // напрячь шею, чтобы голова смотрела прямо.
+            fit = 0.60f * fTime + 0.15f * fUpright + 0.10f * fHeight
+                + 0.15f * fHeadUp;
         }
         else if (pushThisTrial)
         {
