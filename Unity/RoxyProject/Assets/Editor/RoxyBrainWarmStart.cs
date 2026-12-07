@@ -42,21 +42,21 @@ using UnityEngine;
 /// </summary>
 public static class RoxyBrainWarmStart
 {
-    const string SrcPath = "C:/SAIRON/Roxy/Brain/roxy_62_30_src.json";
+    const string SrcPath = "C:/SAIRON/Roxy/Brain/roxy_march_v1.json";
     const string DstPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
     const string OutLog = "C:/SAIRON/Roxy/Docs/warmstart.log";
 
     // структура блоков: (смещение в старом, длина, смещение в новом)
     static readonly (int oldOff, int len, int newOff, string name)[] Blocks = {
         (0,  10, 0,  "общие"),
-        (10, 16, 10, "суставы ног (8*2)"),
-        (26, 17, 30, "осязание"),
-        (43, 2,  47, "XCoM"),
-        (45, 2,  49, "осанка"),
-        (47, 7,  51, "мяч"),
-        (54, 1,  58, "команда приседа"),
-        (55, 1,  59, "команда переноса"),
-        (56, 2,  60, "фаза походки"),
+        (10, 20, 10, "суставы (10*2)"),
+        (30, 17, 34, "осязание"),
+        (47, 2,  51, "XCoM"),
+        (49, 2,  53, "осанка"),
+        (51, 7,  55, "мяч"),
+        (58, 1,  62, "команда приседа"),
+        (59, 1,  63, "команда переноса"),
+        (60, 2,  64, "фаза походки"),
     };
 
     [MenuItem("Roxy/Тёплый старт с учётом сдвига")]
@@ -72,7 +72,7 @@ public static class RoxyBrainWarmStart
 
         Line($"старый: {old.nIn} -> {old.nHidden} -> {old.nOut}, весов {old.WeightCount}");
 
-        int newIn = 62, newOut = 30;
+        int newIn = 66, newOut = 36;
         var neu = new RoxyBrain(newIn, old.nHidden, newOut);
 
         // входной слой: копируем блоками
@@ -113,23 +113,24 @@ public static class RoxyBrainWarmStart
             for (int h = 0; h < neu.nHidden; h++) neu.w2[newOff + h] = 0f;
         }
 
-        int oldN = old.nOut / 3;   // было 8 суставов
+        int oldN = old.nOut / 3;   // было 10 суставов
+        int newN = newOut / 3;     // стало 12
         for (int j = 0; j < oldN; j++)
         {
             // угол вперёд: old j -> new j
             CopyOut(neu, old, j, j);
-            // бок: old oldN+j -> new 10+j
-            CopyOut(neu, old, oldN + j, 10 + j);
-            // сила: old 2*oldN+j -> new 20+j
-            CopyOut(neu, old, 2 * oldN + j, 20 + j);
+            // бок: old oldN+j -> new newN+j
+            CopyOut(neu, old, oldN + j, newN + j);
+            // сила: old 2*oldN+j -> new 2*newN+j
+            CopyOut(neu, old, 2 * oldN + j, 2 * newN + j);
         }
-        for (int i = 0; i < 10; i++) neu.b2[i] = i < oldN ? old.b2[i] : 0f;
-        for (int i = 0; i < 10; i++) neu.b2[10 + i] = i < oldN ? old.b2[oldN + i] : 0f;
-        for (int i = 0; i < 10; i++) neu.b2[20 + i] = i < oldN ? old.b2[2 * oldN + i] : 0f;
+        for (int i = 0; i < newN; i++) neu.b2[i] = i < oldN ? old.b2[i] : 0f;
+        for (int i = 0; i < newN; i++) neu.b2[newN + i] = i < oldN ? old.b2[oldN + i] : 0f;
+        for (int i = 0; i < newN; i++) neu.b2[2 * newN + i] = i < oldN ? old.b2[2 * oldN + i] : 0f;
 
-        Line($"  угол: old [0..{oldN - 1}] -> new [0..{oldN - 1}], руки [8..9] = 0");
-        Line($"  бок:  old [{oldN}..{2 * oldN - 1}] -> new [10..{10 + oldN - 1}], руки [18..19] = 0");
-        Line($"  сила: old [{2 * oldN}..{3 * oldN - 1}] -> new [20..{20 + oldN - 1}], руки [28..29] = 0");
+        Line($"  угол: old [0..{oldN - 1}] -> new [0..{oldN - 1}], шея/голова [10..11] = 0");
+        Line($"  бок:  old [{oldN}..{2 * oldN - 1}] -> new [{newN}..{newN + oldN - 1}]");
+        Line($"  сила: old [{2 * oldN}..{3 * oldN - 1}] -> new [{2 * newN}..{2 * newN + oldN - 1}]");
 
         neu.Save(DstPath);
 
@@ -151,8 +152,8 @@ public static class RoxyBrainWarmStart
         for (int j = 0; j < oldN; j++)
         {
             maxDiff = Mathf.Max(maxDiff, Mathf.Abs(p2[j] - o2[j]));
-            maxDiff = Mathf.Max(maxDiff, Mathf.Abs(p2[10 + j] - o2[oldN + j]));
-            maxDiff = Mathf.Max(maxDiff, Mathf.Abs(p2[20 + j] - o2[2 * oldN + j]));
+            maxDiff = Mathf.Max(maxDiff, Mathf.Abs(p2[newN + j] - o2[oldN + j]));
+            maxDiff = Mathf.Max(maxDiff, Mathf.Abs(p2[2 * newN + j] - o2[2 * oldN + j]));
         }
 
         Line("");

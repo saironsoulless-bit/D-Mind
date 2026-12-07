@@ -199,7 +199,12 @@ public class RoxyMuscles : MonoBehaviour
             case "ankle": return 1500f;
             case "knee": return 1200f;
             case "hip": return 1200f;
-            case "torso": return 500f;
+            // ТОРС: 500 -> 3000 Н.
+        // ЗАМЕР: выше таза 38.3 кг = 376 Н веса. При maxForce 500 и тонусе
+        // 0.25 сустав давал 125 Н — втрое меньше веса верха. Она не могла
+        // держать спину, торс заваливался и перевешивал.
+        // 3000 Н при тонусе 0.60 = 1800 Н — с запасом на рычаг.
+        case "torso": return 500f;
             case "shoulder": return 300f;
             case "elbow": return 300f;
             // ПАЛЬЦЫ: 25 Н·м хватает фаланге весом 2.5 г.

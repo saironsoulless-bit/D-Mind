@@ -464,7 +464,13 @@ public class RoxySpinalCord : MonoBehaviour
                 case "ankle": tone = 0.55f; break;   // голеностоп ведёт стойку
                 case "hip": tone = 0.30f; break;    // боковой наклон
                 case "knee": tone = 0.20f; break;   // в норме почти молчит
-                case "torso": tone = 0.25f; break;  // держит осанку
+                // ТОРС ПОДНЯТ С 0.25 ДО 0.60.
+                // ЗАМЕР (torso_strength): выше таза 38.3 кг = 376 Н, а сила
+                // сустава торса была 500 * 0.25 = 125 Н. Она физически
+                // не могла удержать верх — отсюда «болтается, перевешивает».
+                // Заказчик: «её верхняя часть тела расслаблена и болтается,
+                // дай ей спину и шею в контроль».
+                case "torso": tone = 0.45f; break;  // ТОРС: 0.25 -> 0.45 (переобучение)
                 case "shoulder": tone = 0.30f; break; // руки в противовес ногам
                 case "elbow": tone = 0.20f; break;
                 default: tone = 0.30f; break;

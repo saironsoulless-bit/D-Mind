@@ -35,6 +35,7 @@ public static class RoxyStandTest
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
         "Left Shoulder", "Right Shoulder",
+        "Neck", "Head",
     };
 
     [MenuItem("Roxy/ТЕСТ 1: 10 секунд смирно")]

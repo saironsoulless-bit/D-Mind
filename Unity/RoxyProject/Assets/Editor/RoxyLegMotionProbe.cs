@@ -31,6 +31,7 @@ public static class RoxyLegMotionProbe
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
         "Left Shoulder", "Right Shoulder",
+        "Neck", "Head",
     };
 
     [MenuItem("Roxy/Двигает ли она ногами")]
@@ -119,6 +120,7 @@ public static class RoxyLegMotionProbe
         float h0 = rig.pelvis.position.y;
         Vector3 hip0 = rig.pelvis.position;
         float phase = 0f;
+        int fallStep = -1;
 
         for (int i = 0; i < 900; i++)   // 15 секунд
         {
@@ -129,6 +131,15 @@ public static class RoxyLegMotionProbe
             Physics.Simulate(1f / 60f);
             Physics.SyncTransforms();
             body.Step(1f / 60f);
+
+            // ФИКСИРУЕМ МОМЕНТ ПАДЕНИЯ — обучение видит только 10 с,
+            // а падение может быть на 11-й. Тогда «высота 98%» в логе
+            // означает лишь «за первые 10 секунд не упала».
+            if (i > 0 && rig.pelvis.position.y < h0 * 0.70f && fallStep < 0)
+            {
+                fallStep = i;
+                Line($"  !!! УПАЛА на {i / 60f:F1} с (высота {100f * rig.pelvis.position.y / h0:F0}%)");
+            }
 
             if (i < 10) continue;
 
