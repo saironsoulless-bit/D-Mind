@@ -117,7 +117,18 @@ public class RoxyBalance : MonoBehaviour
     // В обычной игре контроллер крутится в FixedUpdate. В batchmode редактора
     // физика идёт ручным шагом (SimulationMode.Script), и FixedUpdate НЕ
     // вызывается — поэтому логика вынесена в Step(), который тест зовёт сам.
-    void FixedUpdate() { Step(Time.fixedDeltaTime); }
+    //
+    // ЗАМЕР (плеер 17): когда физику ведёт демо (RoxyStage17Demo), FixedUpdate
+    // тоже срабатывает — и Step() вызывается ДВАЖДЫ за шаг. Кукла уходила
+    // на 111 см назад и падала до 18%, хотя в тесте тот же мозг стоит 99%.
+    // Управляется флагом externalStep: демо выставляет его в true.
+    public bool externalStep;
+
+    void FixedUpdate()
+    {
+        if (externalStep) return;   // физику ведёт демо — не дублируем
+        Step(Time.fixedDeltaTime);
+    }
 
     public void Step(float dt)
     {

@@ -44,6 +44,11 @@ public class RoxyStage17Demo : MonoBehaviour
     [Tooltip("1 = обычная скорость, 3 = втрое медленнее (как в обучении)")]
     public float gaitSlowdown = 3f;
 
+    [Header("Фаза походки")]
+    [Tooltip("ВЫКЛ для мозга стойки: он обучен с постоянной фазой (сенсоры 64/65). " +
+             "Если подавать меняющуюся фазу — она сбивает и кукла падает (замер: 4 с, потом 12%).")]
+    public bool feedGaitPhase = false;
+
     [Header("Замедление физики")]
     [Tooltip("1 = реальное время, 0.25 = вчетверо медленнее — видно каждый градус")]
     public float timeScale = 1f;
@@ -53,6 +58,8 @@ public class RoxyStage17Demo : MonoBehaviour
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
         "Left Shoulder", "Right Shoulder",
+        // ШЕЯ И ГОЛОВА — чтобы видеть их амплитуду и что они не болтаются.
+        "Neck", "Head",
     };
 
     readonly Dictionary<string, Quaternion> _rest = new Dictionary<string, Quaternion>();
@@ -139,6 +146,11 @@ public class RoxyStage17Demo : MonoBehaviour
 
         rig.EnsureInit(); muscles.EnsureInit(); balance.EnsureInit();
 
+        // ФИЗИКУ ВЕДЁТ ЭТО ДЕМО — значит RoxyBalance не должен шагать сам.
+        // ЗАМЕР: без этого Step() вызывался дважды за шаг (FixedUpdate + наш
+        // вызов), кукла уходила на 111 см назад и падала до 18%.
+        if (balance != null) balance.externalStep = true;
+
         if (cord != null)
         {
             cord.rig = rig;
@@ -187,6 +199,13 @@ public class RoxyStage17Demo : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.T)) SaveTelemetry();
 
+        // ФАЗА ПОХОДКИ: включить/выключить. Для мозга стойки — ВЫКЛ.
+        if (Input.GetKeyDown(KeyCode.F))
+        {
+            feedGaitPhase = !feedGaitPhase;
+            Debug.Log($"[S17] фаза походки: {(feedGaitPhase ? "ВКЛ" : "ВЫКЛ")}");
+        }
+
         // ЗАМЕДЛЕНИЕ ФИЗИКИ: чтобы РАЗГЛЯДЕТЬ движение суставов.
         if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus))
             timeScale = Mathf.Max(0.05f, timeScale * 0.5f);
@@ -230,8 +249,20 @@ public class RoxyStage17Demo : MonoBehaviour
 
                 if (cord != null)
                 {
-                    _gaitPhase += DT / Mathf.Max(0.1f, gaitSlowdown);
-                    cord.gaitPhase = Mathf.Repeat(_gaitPhase / 1f, 1f);
+                    // ФАЗА ТОЛЬКО ДЛЯ МОЗГА ХОДЬБЫ.
+                    // ЗАМЕР (плеер 17): мозг СТОЙКИ обучен с постоянной фазой
+                    // (0.5 и 1.0). Плеер подавал меняющуюся — сенсоры 64/65
+                    // съезжали, и кукла падала на 5-й секунде (12%), хотя
+                    // в тесте тот же мозг стоит 99% все 20 секунд.
+                    if (feedGaitPhase)
+                    {
+                        _gaitPhase += DT / Mathf.Max(0.1f, gaitSlowdown);
+                        cord.gaitPhase = Mathf.Repeat(_gaitPhase / 1f, 1f);
+                    }
+                    else
+                    {
+                        cord.gaitPhase = 0f;   // ровно как в обучении стойки
+                    }
                 }
 
                 if (cord != null) cord.Think(DT);
@@ -402,7 +433,7 @@ public class RoxyStage17Demo : MonoBehaviour
         _sb.AppendLine($"вперёд: {_fwd * 100:F1} см");
         _sb.AppendLine($"сеть: {(cord != null && cord.active ? "ВКЛ" : "ВЫКЛ")}   " +
                        $"фиксатор: {(rig.frozen ? "да" : "нет")}");
-        _sb.AppendLine($"замедление: {gaitSlowdown:F1}x");
+        _sb.AppendLine($"замедление: {gaitSlowdown:F1}x   фаза: {(feedGaitPhase ? "ВКЛ" : "ВЫКЛ")}");
         _sb.AppendLine();
         _sb.AppendLine("АМПЛИТУДА СУСТАВОВ (размах от позы покоя):");
 

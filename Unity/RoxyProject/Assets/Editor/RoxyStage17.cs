@@ -74,6 +74,9 @@ public static class RoxyStage17
             "Left leg", "Right leg", "Left Knee", "Right Knee",
             "Left Foot", "Right Foot", "Spine", "Chest",
             "Left Shoulder", "Right Shoulder",
+            // ШЕЯ И ГОЛОВА В КОНТРОЛЕ — заказчик: «её верхняя часть тела
+            // расслаблена и болтается, дай ей спину и шею в контроль».
+            "Neck", "Head",
         };
         cord.brainPath = "C:/SAIRON/Roxy/Brain/roxy_trained.json";
         cord.EnsureInit();
