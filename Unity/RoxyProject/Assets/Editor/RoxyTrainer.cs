@@ -508,6 +508,19 @@ public static class RoxyTrainer
     /// То есть шары в 3-5 раз сильнее её предела — с них начинать нельзя.
     /// </summary>
     /// <summary>Найти кость моторного сустава по имени.</summary>
+    /// <summary>Знаковый угол сустава от позы покоя (градусы).</summary>
+    static float SignedAng(GameObject root, string name, Quaternion[] rest, string[] joints)
+    {
+        var t = FindMotorJoint(root, name);
+        if (t == null) return 0f;
+        int idx = Array.IndexOf(joints, name);
+        if (idx < 0) return 0f;
+        Quaternion dd = t.localRotation * Quaternion.Inverse(rest[idx]);
+        dd.ToAngleAxis(out float a, out Vector3 ax);
+        if (a > 180f) a -= 360f;
+        return a * Mathf.Sign(Vector3.Dot(ax, Vector3.right));
+    }
+
     static Transform FindMotorJoint(GameObject root, string name)
     {
         if (root == null) return null;
@@ -810,6 +823,33 @@ public static class RoxyTrainer
         int walkN = 0;
         Vector3 prevL = Vector3.zero, prevR = Vector3.zero;
         bool havePrev = false;
+
+        // ПОПЕРЕМЕННОСТЬ: произведение углов левого и правого колена.
+        // В противофазе произведение отрицательное (одна согнута, другая
+        // разогнута). Синхронно или стоя — ноль. Это главный признак ходьбы.
+        float altSum = 0f;
+        int altN = 0;
+        Vector3 walkStart = Vector3.zero;
+        bool walkStartSet = false;
+
+        // АМПЛИТУДА ДВИЖЕНИЯ КАЖДОГО СУСТАВА — главный признак ходьбы.
+        //
+        // ЗАМЕР (leg_motion): обученный мозг давал колено 1.1°, бедро 2.5° —
+        // это ДРОЖАНИЕ, а не шаг. При этом fGait показывал 0.92, потому что
+        // ошибка делилась на 90°, и стоя ровно она «попадала» в эталон
+        // (эталон в среднем около нуля). fSteps тоже врал: путь стопы за
+        // кадр от дрожания превышал порог 0.005 см.
+        // Теперь мерим РАЗМАХ угла за прогон — дрожание его не даст.
+        var ampMin = new float[MotorJoints.Length];
+        var ampMax = new float[MotorJoints.Length];
+        var ampRest = new Quaternion[MotorJoints.Length];
+        for (int ai = 0; ai < MotorJoints.Length; ai++)
+        {
+            ampMin[ai] = 999f;
+            ampMax[ai] = -999f;
+            var at = FindMotorJoint(root, MotorJoints[ai]);
+            if (at != null) ampRest[ai] = at.localRotation;
+        }
         gaitPhase = 0f;
         int ballsPerTrial = Mathf.Clamp(3 + balanceGen / 10, 3, 12);
         Transform chestT = null;
@@ -889,10 +929,55 @@ public static class RoxyTrainer
                 var hd = FindMotorJoint(root, "Head");
                 var pv = rig != null ? rig.pelvis : null;
 
-                if (hd != null)
-                    headTiltSum += Vector3.Angle(hd.up, Vector3.up);
-                if (pv != null)
-                    pelvisTiltSum += Vector3.Angle(pv.up, Vector3.up);
+                // ВЕРТИКАЛЬНОСТЬ ЧЕРЕЗ МИРОВЫЕ ВЕКТОРЫ, А НЕ ЛОКАЛЬНЫЙ up.
+                //
+                // ЗАМЕР (axis_orient): у Hips локальная ось up = (0,-1,0),
+                // то есть ПЕРЕВЁРНУТА на 180°. Поэтому
+                //   Vector3.Angle(pv.up, Vector3.up) = 180° ВСЕГДА,
+                // и fWalkPelvis = 1 - 180/35 = 0 при любом положении.
+                // Из-за этого фитнес ходьбы был ровно 0.
+                //
+                // Теперь меряем НАПРАВЛЕНИЕ КОРПУСА: вектор от таза к груди
+                // и от таза к голове. Он не зависит от ориентации локальных
+                // осей костей скелета.
+                // АМПЛИТУДА каждого сустава: размах угла от позы покоя.
+                // Дрожание в 1-2° не даст большого размаха, а шаг даст.
+                for (int ai = 0; ai < MotorJoints.Length; ai++)
+                {
+                    var at = FindMotorJoint(root, MotorJoints[ai]);
+                    if (at == null) continue;
+                    Quaternion dd = at.localRotation * Quaternion.Inverse(ampRest[ai]);
+                    dd.ToAngleAxis(out float aAng, out Vector3 aAx);
+                    if (aAng > 180f) aAng -= 360f;
+                    float aDeg = Mathf.Abs(aAng);
+                    if (aDeg < ampMin[ai]) ampMin[ai] = aDeg;
+                    if (aDeg > ampMax[ai]) ampMax[ai] = aDeg;
+                }
+
+                // ПОПЕРЕМЕННОСТЬ: произведение знаковых углов коленей.
+                // В противофазе (одна согнута, другая нет) — отрицательное.
+                // Синхронно или стоя — ноль. Это и есть признак ходьбы.
+                {
+                    float kL = SignedAng(root, "Left Knee", ampRest, MotorJoints);
+                    float kR = SignedAng(root, "Right Knee", ampRest, MotorJoints);
+                    altSum += kL * kR;
+                    altN++;
+                }
+
+                if (hd != null && pv != null)
+                {
+                    Vector3 spineUp = hd.position - pv.position;
+                    if (spineUp.sqrMagnitude > 1e-6f)
+                        headTiltSum += Vector3.Angle(spineUp, Vector3.up);
+
+                    var chT = FindMotorJoint(root, "Chest");
+                    if (chT != null)
+                    {
+                        Vector3 pelvisUp = chT.position - pv.position;
+                        if (pelvisUp.sqrMagnitude > 1e-6f)
+                            pelvisTiltSum += Vector3.Angle(pelvisUp, Vector3.up);
+                    }
+                }
 
                 var lfT = FindMotorJoint(root, "Left Foot");
                 var rfT = FindMotorJoint(root, "Right Foot");
@@ -1263,6 +1348,7 @@ public static class RoxyTrainer
         // ХОДЬБА КАК ХОДЬБА, А НЕ ПЕРЕМЕЩЕНИЕ.
         // Заказчик: «ходьба = голова и таз вертикально + работа ног».
         float fWalkHead = 0f, fWalkPelvis = 0f, fSteps = 0f;
+        float fAltern = 0f, fAdvance = 0f;
         if (gaitEnabled && walkN > 0)
         {
             float avgHead = headTiltSum / walkN;     // градусы
@@ -1271,7 +1357,48 @@ public static class RoxyTrainer
 
             fWalkHead = Mathf.Clamp01(1f - avgHead / 30f);      // до 8° хорошо
             fWalkPelvis = Mathf.Clamp01(1f - avgPelvis / 35f);  // до 10° хорошо
-            fSteps = Mathf.Clamp01(steps / 0.005f);             // 0.5 см/кадр = шагает
+
+            // ШАГИ — ЧЕРЕЗ АМПЛИТУДУ СУСТАВОВ, А НЕ ПУТЬ СТОПЫ.
+            //
+            // ЗАМЕР (leg_motion): путь стопы от дрожания (1 см/с) давал
+            // fSteps 0.67, хотя колено двигалось на 1.1° — она СТОЯЛА.
+            // Теперь требуем настоящий размах: колено 40°, бедро 20°,
+            // стопа 15°. Дрожание в 1-2° даст почти ноль.
+            float kneeAmp = 0f, hipAmp = 0f, footAmp = 0f;
+            int kneeN = 0, hipN = 0, footN = 0;
+            for (int ai = 0; ai < MotorJoints.Length; ai++)
+            {
+                float a = ampMax[ai] - ampMin[ai];
+                if (a < 0f) a = 0f;
+                string jn = MotorJoints[ai];
+                if (jn.Contains("Knee")) { kneeAmp += a; kneeN++; }
+                else if (jn.EndsWith("leg")) { hipAmp += a; hipN++; }
+                else if (jn.Contains("Foot")) { footAmp += a; footN++; }
+            }
+            if (kneeN > 0) kneeAmp /= kneeN;
+            if (hipN > 0) hipAmp /= hipN;
+            if (footN > 0) footAmp /= footN;
+
+            float fKnee = Mathf.Clamp01(kneeAmp / 40f);
+            float fHip = Mathf.Clamp01(hipAmp / 20f);
+            float fFootAmp = Mathf.Clamp01(footAmp / 15f);
+            fSteps = Mathf.Min(fKnee, Mathf.Min(fHip, fFootAmp));
+
+            // ПОПЕРЕМЕННОСТЬ: в противофазе произведение знаковых углов
+            // коленей отрицательное. Берём нормированную величину.
+            if (altN > 0)
+            {
+                float avgAlt = altSum / altN;               // отрицательное = хорошо
+                fAltern = Mathf.Clamp01(-avgAlt / 300f);    // 17°x17° = 289 -> 1.0
+            }
+
+            // ПРОДВИЖЕНИЕ: «куда идти». Без него она марширует на месте.
+            // 50 см за эпизод = уверенная ходьба.
+            if (walkStartSet && rig != null)
+            {
+                float adv = Vector3.Dot(rig.pelvis.position - walkStart, Vector3.forward);
+                fAdvance = Mathf.Clamp01(adv / 0.50f);
+            }
         }
 
         float fit;
@@ -1335,19 +1462,35 @@ public static class RoxyTrainer
             // «не упасть» мягче: таз не ниже 70% высоты. Сгибать колени
             // теперь можно, а проваливаться на пол — нет.
             //
-            // ХОДЬБА = ГОЛОВА И ТАЗ ВЕРТИКАЛЬНО + РАБОТА НОГ.
-            // Заказчик: «ты меряешь ходьбу просто замеряя перемещение,
-            // поэтому она никогда не ходила, она тупо падает».
+            // ХОДЬБА = ГОЛОВА И ТАЗ ВЕРТИКАЛЬНО + РАБОТА НОГ + ПРОДВИЖЕНИЕ.
             //
-            // Фитнес теперь состоит из того, что ДЕЛАЕТ ходьбу ходьбой:
-            //   fWalkHead   — голова не заваливается;
-            //   fWalkPelvis — таз не крутится;
-            //   fSteps      — стопы реально переставляются;
-            //   fGait       — паттерн совпадает с человеческой походкой.
-            // Всё умножается: провал любого = провал ходьбы.
+            // ЗАМЕР (leg_motion): при прежней формуле она СТОЯЛА — колено
+            // 1.1°, бедро 2.5° — но получала 0.54, потому что fGait
+            // «попадал» в эталон (эталон в среднем около нуля), а fSteps
+            // считал дрожание. Дрожание выгоднее шага: шаг ломает равновесие.
+            //
+            // ТЕПЕРЬ:
+            //   fSteps — АМПЛИТУДА суставов (порог 40° колено, 20° бедро,
+            //            15° стопа). Дрожание в 1-2° даёт почти ноль.
+            //   fAltern — ПОПЕРЕМЕННОСТЬ: левая и правая нога должны быть
+            //             в противофазе. Стоять обеими или двигать синхронно
+            //             не даёт очков — это главный признак ходьбы.
+            //   fAdvance — ПРОДВИЖЕНИЕ вперёд: «куда идти». Без него она
+            //             марширует на месте.
+            // СУММА ДВИЖЕНИЙ, А НЕ ПРОИЗВЕДЕНИЕ.
+            //
+            // ЗАМЕР: при произведении всех шести множителей фитнес был
+            // ровно 0.000: попер 0.00, вперёд 0.00. Произведение с нулём
+            // убивает ГРАДИЕНТ — мутация, которая чуть шевельнула ногой,
+            // получает те же 0, и эволюция не начинает исследовать.
+            //
+            // Теперь движения СКЛАДЫВАЮТСЯ: даже малая амплитуда даёт очки,
+            // и есть куда расти. Вертикальность головы и таза остаются
+            // МНОЖИТЕЛЯМИ — упасть по-прежнему невыгодно.
             bool notFallen = minHeight > h0 * 0.70f;
+            float moveScore = 0.40f * fSteps + 0.30f * fAltern + 0.30f * fAdvance;
             fit = notFallen
-                ? (fGait * fWalkHead * fWalkPelvis * fSteps)
+                ? (fWalkHead * fWalkPelvis * moveScore)
                 : 0f;
         }
         else if (squatEnabled)
@@ -1395,8 +1538,9 @@ public static class RoxyTrainer
 
         // записать для отладки
         lastFitnessDetail = gaitEnabled
-            ? $"ХОДЬБА эталон {fGait:F2} время {uprightTime:F1}с верт {fUpright:F2} " +
-              $"высота_мин {100f * minHeight / h0:F0}%"
+            ? $"ХОДЬБА шаги {fSteps:F2} попер {fAltern:F2} вперёд {fAdvance:F2} " +
+              $"голова {fWalkHead:F2} таз {fWalkPelvis:F2} эталон {fGait:F2} " +
+              $"выс {100f * minHeight / h0:F0}%"
             : balanceEnabled
             ? $"УСТОЙЧ. время {uprightTime:F1}с верт {fUpright:F2} выс {fHeight:F2} " +
               $"высота_мин {100f * minHeight / h0:F0}% наклон {avgTiltAbs:F1}° шаров {ballsThrown}"
