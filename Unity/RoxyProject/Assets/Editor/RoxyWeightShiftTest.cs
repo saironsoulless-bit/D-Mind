@@ -38,7 +38,7 @@ public static class RoxyWeightShiftTest
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
         "Left Shoulder", "Right Shoulder",
-        "Neck", "Head",
+        "Neck", "Head", "Left Toe", "Right Toe",
     };
 
     [MenuItem("Roxy/ТЕСТ 3: перенос веса")]

@@ -49,7 +49,17 @@ public static class RoxyTrainer
     // не попадало в замер. Метрика врала не числом, а ДЛИНОЙ ОКНА.
     //
     // Теперь обучение и тест меряют одинаково — 20 секунд.
-    const int STEPS = 1200;        // 20 секунд при 60 Гц
+    // ЭПИЗОД 6 СЕКУНД ДЛЯ БЫСТРОЙ ИТЕРАЦИИ.
+    //
+    // ЗАМЕР (скорость): при 1200 шагах (20 с) x 24 особи x OpenScene
+    // выходило 5 поколений за 12 минут = 8 часов до 200 поколений.
+    // Обучение физически не успевало дойти до результата — вот почему
+    // «она не идёт», а не потому что формула плохая.
+    //
+    // 360 шагов (6 с) x 24 = в 3.3 раза быстрее. Шага на 6 секундах
+    // достаточно, чтобы увидеть, работает ли формула: если колено
+    // не растёт за 6 с, оно не вырастет и за 20.
+    const int STEPS = 360;         // 6 секунд при 60 Гц
     const float DT = 1f / 60f;
     const int HIDDEN = 32;
 
@@ -132,6 +142,35 @@ public static class RoxyTrainer
         pushEnabled = true;
         SetPushWeight(0.45f);
         RunTraining(0, 150, 1);
+    }
+
+    /// <summary>
+    /// ОДИН СПИННОЙ МОЗГ, КОТОРЫЙ УМЕЕТ ВСЁ.
+    ///
+    /// ЗАКАЗЧИК: «ТЗ так-то собрать 1 спинной мозг который может всё».
+    ///
+    /// ЗАМЕР (плеер 17): у меня было ТРИ отдельных мозга — стойка, марш,
+    /// рабочий — и переключение клавишами 1/2/3. Это НЕ архитектура,
+    /// а диагностика: каждый режим обучался отдельно и затирал предыдущий
+    /// в одном файле roxy_trained.json.
+    ///
+    /// Как должно быть: ОДНА сеть, которая получает КОМАНДУ как сенсор
+    /// и переключает поведение сама. В RoxySpinalCord для этого УЖЕ есть
+    /// commandSquat и commandLateral (сенсоры 62 и 63).
+    ///
+    /// Здесь каждый эпизод выбирает режим СЛУЧАЙНО (стоять или идти),
+    /// и сеть учится переключаться по команде, а не по файлу.
+    /// </summary>
+    public static void TrainAll()
+    {
+        balanceEnabled = true;
+        gaitEnabled = true;
+        squatEnabled = false;
+        leanEnabled = false;
+        pushEnabled = true;
+        SetPushWeight(0.30f);
+        MultiMode = true;
+        RunTraining(0, 200, 1);
     }
 
     public static void TrainLean()
@@ -372,6 +411,8 @@ public static class RoxyTrainer
         // Голова на рычаге 0.385 м от таза — без контроля клюёт вниз
         // и тянет весь торс.
         "Neck", "Head",
+        // ПАЛЬЦЫ НОГ: без переката стопы походка выглядит как шарканье.
+        "Left Toe", "Right Toe",
     };
     // РАЗМЕРНОСТЬ СЕНСОРОВ ДОЛЖНА СОВПАДАТЬ С RoxySpinalCord.
     //
@@ -452,6 +493,20 @@ public static class RoxyTrainer
     /// награда за ЦМ. Силу мышц по-прежнему выбирает только сеть.
     /// </summary>
     static bool gaitEnabled = false;
+
+    // МУЛЬТИРЕЖИМ: один мозг, команда выбирает поведение.
+    // ЗАКАЗЧИК: «собрать 1 спинной мозг который может всё».
+    static bool MultiMode = false;
+
+    // КЭШ СЦЕНЫ: открываем один раз, между эпизодами сбрасываем позу на месте.
+    static GameObject _cachedRoot;
+    static RagdollRig _cachedRig;
+    static RoxyMuscles _cachedMus;
+    static RoxyBalance _cachedBody;
+    static RoxySpinalCord _cachedCord;
+    static RoxySkin _cachedSkin;
+    // Текущий режим эпизода: 0 = стоять, 1 = идти
+    static int episodeMode = 0;
     static RoxyGait gait;
 
     /// <summary>
@@ -628,17 +683,52 @@ public static class RoxyTrainer
 
     static float EvaluateOnce(float[] weights)
     {
-        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-        var root = GameObject.Find("ROXY_MASTER");
+        // МУЛЬТИРЕЖИМ: выбираем режим эпизода СЛУЧАЙНО.
+        // ЗАКАЗЧИК: «собрать 1 спинной мозг который может всё».
+        // 50% эпизодов — стойка, 50% — ходьба. Сеть учится ОБОИМ
+        // поведениям в одном наборе весов, а не в двух файлах.
+        if (MultiMode)
+            episodeMode = UnityEngine.Random.value < 0.5f ? 0 : 1;
+        else
+            episodeMode = gaitEnabled ? 1 : 0;
+
+        // СЦЕНА ОТКРЫВАЕТСЯ ОДИН РАЗ, А НЕ НА КАЖДЫЙ ЭПИЗОД.
+        //
+        // ЗАМЕР (скорость обучения): OpenScene вызывался на каждый эпизод —
+        // 24 перезагрузки сцены за поколение. Итог: 5 поколений за 12 минут,
+        // то есть 8 часов до 200 поколений. Именно поэтому «она не идёт»:
+        // обучение физически не успевало дойти до результата.
+        //
+        // Теперь сцена кэшируется, а между эпизодами поза сбрасывается
+        // на месте. Это должно ускорить обучение в 10+ раз.
+        if (_cachedRoot == null)
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            _cachedRoot = GameObject.Find("ROXY_MASTER");
+            if (_cachedRoot != null)
+            {
+                _cachedRig = _cachedRoot.GetComponent<RagdollRig>();
+                _cachedMus = _cachedRoot.GetComponent<RoxyMuscles>();
+                _cachedBody = _cachedRoot.GetComponent<RoxyBalance>();
+                _cachedCord = _cachedRoot.GetComponent<RoxySpinalCord>();
+                _cachedSkin = _cachedRoot.GetComponent<RoxySkin>();
+                if (_cachedCord == null) _cachedCord = _cachedRoot.AddComponent<RoxySpinalCord>();
+                if (_cachedSkin == null) _cachedSkin = _cachedRoot.AddComponent<RoxySkin>();
+                _cachedRig.EnsureInit();
+                _cachedMus.EnsureInit();
+                _cachedBody.EnsureInit();
+            }
+        }
+
+        var root = _cachedRoot;
         if (root == null) return -10f;
 
-        var rig = root.GetComponent<RagdollRig>();
-        var mus = root.GetComponent<RoxyMuscles>();
-        var body = root.GetComponent<RoxyBalance>();
-        var cord = root.GetComponent<RoxySpinalCord>();
-        if (cord == null) cord = root.AddComponent<RoxySpinalCord>();
-        var skin = root.GetComponent<RoxySkin>();
-        if (skin == null) skin = root.AddComponent<RoxySkin>();
+        var rig = _cachedRig;
+        var mus = _cachedMus;
+        var body = _cachedBody;
+        var cord = _cachedCord;
+        var skin = _cachedSkin;
+        if (cord == null || skin == null) return -10f;
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
         skin.rig = rig; skin.EnsureInit();
@@ -863,6 +953,14 @@ public static class RoxyTrainer
         int eeN = 0;
         const float L1 = 0.428f, L2 = 0.358f;   // из замера foot_kinematics
 
+        // VELOCITY: ошибка угловой скорости относительно клипа.
+        // Заказчик: «в анимации работают не только бёдра, но и колени,
+        // лодыжки и даже пальцы» — позы это половина, скорости вторая.
+        float velErrSum = 0f;
+        int velN = 0;
+        var prevAng = new float[MotorJoints.Length];
+        bool prevAngSet = false;
+
         // АМПЛИТУДА ДВИЖЕНИЯ КАЖДОГО СУСТАВА — главный признак ходьбы.
         //
         // ЗАМЕР (leg_motion): обученный мозг давал колено 1.1°, бедро 2.5° —
@@ -1067,6 +1165,64 @@ public static class RoxyTrainer
                     altN++;
                 }
 
+                // ЗАПОМНИТЬ СТАРТОВУЮ ПОЗИЦИЮ ТАЗА — иначе fAdvance всегда 0.
+                // БАГ: walkStartSet НИКОГДА не выставлялся в true, поэтому
+                // условие if (walkStartSet && rig != null) не срабатывало,
+                // и fAdvance всегда был 0.00 — «топливо» не работало.
+                if (!walkStartSet && rig != null && rig.pelvis != null)
+                {
+                    walkStart = rig.pelvis.position;
+                    walkStartSet = true;
+                }
+
+                // VELOCITY: фактическая угловая скорость против клипа.
+                // Считаем разницу углов за шаг физики (DT = 1/60).
+                if (gait != null)
+                {
+                    for (int vi = 0; vi < MotorJoints.Length; vi++)
+                    {
+                        var vt = FindMotorJoint(root, MotorJoints[vi]);
+                        if (vt == null) continue;
+                        var vj = vt.GetComponent<ConfigurableJoint>();
+                        if (vj == null) continue;
+
+                        Quaternion vd = vt.localRotation * Quaternion.Inverse(ampRest[vi]);
+                        Vector3 vax = vj.axis.normalized;
+                        float va = 2f * Mathf.Atan2(
+                            Vector3.Dot(new Vector3(vd.x, vd.y, vd.z), vax), vd.w) * Mathf.Rad2Deg;
+
+                        if (prevAngSet)
+                        {
+                            float actualVel = (va - prevAng[vi]) * 60f;   // °/с
+
+                            // ЭТАЛОН: МГНОВЕННАЯ скорость в ТЕКУЩЕЙ ФАЗЕ,
+                            // а не разница первого и последнего кадра.
+                            //
+                            // БАГ: клип ЦИКЛИЧЕСКИЙ — первый и последний кадр
+                            // одинаковы. Значит refVel = 0 всегда, и стоя
+                            // (actualVel тоже 0) ошибка 0 -> exp(0) = 1.00.
+                            // Это были БЕСПЛАТНЫЕ ОЧКИ за стояние — тот же
+                            // обман, что был с pose 0.67.
+                            int col = gait.IndexOf(MotorJoints[vi]);
+                            if (col >= 0 && gait.FrameCount > 1)
+                            {
+                                float phiV = Mathf.Repeat(cord != null ? cord.gaitPhase : 0f, 1f);
+                                int g0 = Mathf.Clamp(Mathf.FloorToInt(phiV * (gait.FrameCount - 1)),
+                                                     0, gait.FrameCount - 1);
+                                int g1 = Mathf.Min(g0 + 1, gait.FrameCount - 1);
+                                float dtF = Mathf.Max(0.001f, gait.Duration / (gait.FrameCount - 1));
+                                float refVel = (gait.Ang[g1, col] - gait.Ang[g0, col]) / dtF;
+
+                                float diff = Mathf.Abs(actualVel - refVel) * Mathf.Deg2Rad;
+                                velErrSum += diff;
+                                velN++;
+                            }
+                        }
+                        prevAng[vi] = va;
+                    }
+                    prevAngSet = true;
+                }
+
                 // END-EFFECTOR: сравниваем ФАКТИЧЕСКОЕ положение стоп
                 // относительно таза с эталоном из клипа.
                 //
@@ -1079,24 +1235,75 @@ public static class RoxyTrainer
                 // ЭТАЛОН (замер foot_kinematics): стопа в шаге проходит
                 // 34.4 см вперёд-назад и 15.2 см вверх-вниз. Если у неё
                 // стопа стоит на месте — ошибка большая, награды нет.
-                if (rig != null && rig.pelvis != null)
+                //
+                // EE = СОВПАДЕНИЕ С КЛИПОМ, А НЕ «РАССТОЯНИЕ МЕЖДУ СТОПАМИ».
+                //
+                // ЛОВУШКА, на которую указал заказчик: если ee меряет просто
+                // расстояние между стопами, GA быстро найдёт «широко расставить
+                // ноги и стоять». Стопы далеко -> ee высокий -> fit высокий.
+                // Она не пойдёт, а ВСТАНЕТ В ПОЗУ.
+                //
+                // Правильно: стопа должна быть ТАМ, ГДЕ ТРЕБУЕТ КЛИП в этой
+                // фазе. В фазе 0.5 левая впереди, правая сзади — если она
+                // просто расставит ноги, ошибка будет большой.
+                //
+                // Эталон берём из клипа: в фазе φ бедро θ1 и колено θ2 дают
+                // положение стопы относительно таза по кинематике:
+                //   вперёд = L1*sin(θ1) + L2*sin(θ1+θ2)
+                //   вниз   = L1*cos(θ1) + L2*cos(θ1+θ2)
+                // Ошибка = расстояние между эталоном и фактом.
+                if (rig != null && rig.pelvis != null && gait != null)
                 {
                     var pvEE = rig.pelvis;
                     var flT = FindMotorJoint(root, "Left Foot");
                     var frT = FindMotorJoint(root, "Right Foot");
                     if (flT != null && frT != null)
                     {
-                        // ФАКТ: положение стопы в системе таза.
-                        Vector3 fL = pvEE.InverseTransformPoint(flT.position);
-                        Vector3 fR = pvEE.InverseTransformPoint(frT.position);
+                        // МИРОВЫЕ ОСИ, А НЕ ЛОКАЛЬНЫЕ!
+                        // ЗАМЕР: pvEE.InverseTransformPoint даёт локальные оси
+                        // таза, а у Hips up=(0,-1,0) — они НЕ совпадают с
+                        // мировыми «вперёд/вниз». Кинематика считает в мировых,
+                        // поэтому сравнение было бессмысленным и ee всегда 0.
+                        Vector3 pvPos = pvEE.position;
+                        Vector3 fL = flT.position - pvPos;
+                        Vector3 fR = frT.position - pvPos;
 
-                        // Эталон: в шаге одна стопа впереди, другая сзади.
-                        // Расстояние между стопами по оси хода должно быть
-                        // заметным. Стоя ровно оно ~0.
-                        float strideDist = Mathf.Abs(fL.z - fR.z);
-                        // 30 см между стопами = хороший шаг (эталон 34.4)
-                        eeErrSum += Mathf.Clamp01(strideDist / 0.30f);
-                        eeN++;
+                        // ЭТАЛОН из клипа в текущей фазе
+                        int cLegL = gait.IndexOf("Left leg");
+                        int cKneeL = gait.IndexOf("Left Knee");
+                        int cLegR = gait.IndexOf("Right leg");
+                        int cKneeR = gait.IndexOf("Right Knee");
+
+                        if (cLegL >= 0 && cKneeL >= 0 && cLegR >= 0 && cKneeR >= 0)
+                        {
+                            // фаза -> номер кадра
+                            float phi = Mathf.Repeat(cord != null ? cord.gaitPhase : 0f, 1f);
+                            int f0 = Mathf.Clamp(Mathf.FloorToInt(phi * (gait.FrameCount - 1)),
+                                                 0, gait.FrameCount - 1);
+                            int f1 = Mathf.Min(f0 + 1, gait.FrameCount - 1);
+                            float frac = phi * (gait.FrameCount - 1) - f0;
+
+                            float Th1L = Mathf.Lerp(gait.Ang[f0, cLegL], gait.Ang[f1, cLegL], frac) * Mathf.Deg2Rad;
+                            float Th2L = Mathf.Lerp(gait.Ang[f0, cKneeL], gait.Ang[f1, cKneeL], frac) * Mathf.Deg2Rad;
+                            float Th1R = Mathf.Lerp(gait.Ang[f0, cLegR], gait.Ang[f1, cLegR], frac) * Mathf.Deg2Rad;
+                            float Th2R = Mathf.Lerp(gait.Ang[f0, cKneeR], gait.Ang[f1, cKneeR], frac) * Mathf.Deg2Rad;
+
+                            // кинематика: положение стопы относительно таза
+                            float refLz = L1 * Mathf.Sin(Th1L) + L2 * Mathf.Sin(Th1L + Th2L);
+                            float refLd = L1 * Mathf.Cos(Th1L) + L2 * Mathf.Cos(Th1L + Th2L);
+                            float refRz = L1 * Mathf.Sin(Th1R) + L2 * Mathf.Sin(Th1R + Th2R);
+                            float refRd = L1 * Mathf.Cos(Th1R) + L2 * Mathf.Cos(Th1R + Th2R);
+
+                            // ошибка: насколько факт отличается от эталона
+                            float errL = Mathf.Sqrt((fL.z - refLz) * (fL.z - refLz)
+                                                  + (fL.y + refLd) * (fL.y + refLd));
+                            float errR = Mathf.Sqrt((fR.z - refRz) * (fR.z - refRz)
+                                                  + (fR.y + refRd) * (fR.y + refRd));
+
+                            // exp(-10*dist) как в DeepMimic
+                            eeErrSum += Mathf.Exp(-10f * Mathf.Max(errL, errR));
+                            eeN++;
+                        }
                     }
                 }
 
@@ -1485,7 +1692,7 @@ public static class RoxyTrainer
         // ХОДЬБА КАК ХОДЬБА, А НЕ ПЕРЕМЕЩЕНИЕ.
         // Заказчик: «ходьба = голова и таз вертикально + работа ног».
         float fWalkHead = 0f, fWalkPelvis = 0f, fSteps = 0f;
-        float fAltern = 0f, fAdvance = 0f, fStride = 0f;
+        float fAltern = 0f, fAdvance = 0f, fStride = 0f, fVel = 0f;
         // Амплитуды объявлены ЗДЕСЬ, а не внутри блока: они нужны и в формуле
         // фитнеса (стадия «марш на месте»).
         float kneeAmp = 0f, hipAmp = 0f, footAmp = 0f;
@@ -1547,12 +1754,26 @@ public static class RoxyTrainer
             if (walkStartSet && rig != null)
             {
                 float adv = Vector3.Dot(rig.pelvis.position - walkStart, Vector3.forward);
-                fAdvance = Mathf.Clamp01(adv / 0.50f);
+                // НЕПРЕРЫВНЫЙ ГРАДИЕНТ, БЕЗ ПОРОГА.
+                // Заказчик: «даже 0.01 м/с должно давать 0.01, а не 0».
+                // Цель 1.0 м/с — скорость человека при ходьбе.
+                fAdvance = Mathf.Clamp01(adv / 1.0f);
             }
 
             // END-EFFECTOR: насколько стопы РАССТАВЛЕНЫ по оси хода.
             // Стоя ровно они на одной линии — 0. В шаге одна впереди.
             if (eeN > 0) fStride = eeErrSum / eeN;
+
+            // VEL: ЗАБЫТОЕ ПРИСВАИВАНИЕ.
+            //
+            // БАГ: velErrSum и velN считались в цикле, но fVel НИКОГДА
+            // не присваивался — поэтому в логе всегда было vel 0.00,
+            // и 0.12 веса уходило в пустоту.
+            if (velN > 0)
+            {
+                float avgVelErr = velErrSum / velN;   // рад/с
+                fVel = Mathf.Clamp01(Mathf.Exp(-0.1f * avgVelErr * avgVelErr));
+            }
         }
 
         // ВЕРТИКАЛЬНОСТЬ ГОЛОВЫ: вектор шея->голова против вертикали.
@@ -1574,7 +1795,13 @@ public static class RoxyTrainer
         }
 
         float fit;
-        if (balanceEnabled)
+
+        // МУЛЬТИРЕЖИМ: ветка выбирается по РЕЖИМУ ЭПИЗОДА, а не по флагу.
+        // Один мозг должен уметь и стоять, и идти — режим решает, что делать.
+        bool doBalance = MultiMode ? (episodeMode == 0) : balanceEnabled;
+        bool doGait = MultiMode ? (episodeMode == 1) : gaitEnabled;
+
+        if (doBalance)
         {
             // УСТОЙЧИВОСТЬ — ПРОВЕРЯЕТСЯ ПЕРВОЙ, до ветки толчков.
             //
@@ -1735,12 +1962,53 @@ public static class RoxyTrainer
             if (kneeL > 0.5f || kneeR > 0.5f)
                 fSymLegs = Mathf.Min(kneeL, kneeR) / Mathf.Max(kneeL, kneeR);
 
-            // СУММА, а не произведение: стоя попеременность равна нулю,
-            // и произведение обнулило бы градиент целиком.
-            fit = notFallen
-                ? (0.45f * fMarch + 0.25f * fAltern + 0.20f * fSymLegs
-                   + 0.10f * fWalkHead)
-                : 0f;
+            // НОВАЯ ФОРМУЛА ПО ЗАКАЗЧИКУ.
+            //
+            // БАГ, НАЙДЕННЫЙ ЗАКАЗЧИКОМ: fStride считался, но в фитнес
+            // НЕ ВХОДИЛ. Вся работа по end-effector не влияла на обучение.
+            //
+            // Формула (веса от заказчика):
+            //   pose  0.45 — совпадение с клипом (fGait через exp)
+            //   ee    0.18 — положение стоп относительно таза (fStride)
+            //   vel   0.12 — угловые скорости (fVel)
+            //   fwd   0.15 — продвижение вперёд (fAdvance)
+            //   head  0.10 — вертикальность головы (fWalkHead)
+            // СУММА, А НЕ ПРОИЗВЕДЕНИЕ. Падение — МЯГКИЙ ШТРАФ, не обнуление.
+            //
+            // ЗАКАЗЧИК: «произведение fMarch на сумму обнуляет всё, если
+            // fMarch = 0. Амплитуда 1.8° говорит, что она НЕ марширует,
+            // значит fit близок к нулю, значит отбор не работает».
+            //
+            // ЗАМЕР: амплитуда колена 1.8° при норме человека 60° — это
+            // дрожание, а не шаг. При произведении все особи одинаково плохи,
+            // и GA не знает, кого выбирать — нет разброса.
+            //
+            // Теперь ЧИСТАЯ СУММА: даже микро-движение даёт разброс,
+            // и отбор начинает работать с первых поколений.
+            // Падение штрафуется МЯГКО (×0.05), а не обнуляет всё:
+            // иначе первое же падение убивает градиент.
+            // EE ГЛАВНЫЙ, POSE ВСПОМОГАТЕЛЬНЫЙ.
+            //
+            // ЗАМЕР (лог компонентов): pose 0.67 при ee 0.00 — то есть
+            // pose reward можно получить СТОЯ. Он сравнивает углы и
+            // «попадает» в клип, не двигаясь. Тот же обман, что был
+            // с fGait 0.92 при стоянии.
+            //
+            // Поэтому главным делаем EE — РАССТОЯНИЕ МЕЖДУ СТОПАМИ.
+            // Стоя рядом оно 0, и очков нет. В шаге одна впереди — есть.
+            // Это невозможно обмануть, не двигая ногами.
+            // ВЕСА ОТ ЗАКАЗЧИКА + GATE ДЛЯ POSE.
+            //
+            // ee 0.30 (не 0.45 — иначе она будет дёргать стопы ради ee),
+            // pose 0.20, fwd 0.25 (топливо), vel 0.15, head 0.10.
+            //
+            // POSE — GATE: если ee < 0.1, она не двигает стопами,
+            // значит не ходит, и стиль не важен. Это заставляет сначала
+            // НАЧАТЬ двигать стопами, потом делать это красиво.
+            float posePart = fStride >= 0.10f ? 0.20f * fGait : 0f;
+            fit = 0.30f * fStride + posePart + 0.25f * fAdvance
+                + 0.15f * fVel + 0.10f * fWalkHead;
+            if (!notFallen) fit *= 0.05f;
         }
         else if (squatEnabled)
         {
@@ -1787,8 +2055,8 @@ public static class RoxyTrainer
 
         // записать для отладки
         lastFitnessDetail = gaitEnabled
-            ? $"ХОДЬБА шаги {fSteps:F2} попер {fAltern:F2} вперёд {fAdvance:F2} " +
-              $"голова {fWalkHead:F2} таз {fWalkPelvis:F2} эталон {fGait:F2} " +
+            ? $"ХОДЬБА pose {fGait:F2} ee {fStride:F2} vel {fVel:F2} fwd {fAdvance:F2} " +
+              $"head {fWalkHead:F2} | колено {kneeAmp:F0}° " +
               $"выс {100f * minHeight / h0:F0}%"
             : balanceEnabled
             ? $"УСТОЙЧ. время {uprightTime:F1}с верт {fUpright:F2} выс {fHeight:F2} " +

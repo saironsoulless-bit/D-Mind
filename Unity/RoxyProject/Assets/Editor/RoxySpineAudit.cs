@@ -24,7 +24,7 @@ public static class RoxySpineAudit
     static readonly string[] MotorJoints = {
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
-        "Left Shoulder", "Right Shoulder", "Neck", "Head",
+        "Left Shoulder", "Right Shoulder", "Neck", "Head", "Left Toe", "Right Toe",
     };
 
     [MenuItem("Roxy/Аудит спины")]
