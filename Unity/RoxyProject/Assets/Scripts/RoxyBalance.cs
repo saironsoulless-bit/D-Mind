@@ -53,9 +53,6 @@ public class RoxyBalance : MonoBehaviour
     /// скорость ЦМ, наклон и центр опоры. Он НИЧЕГО не командует мышцам.
     /// </summary>
     public bool enabledBalance = false;
-
-    // Мышцы включены (RestoreAll) — иначе SetTarget не тянет.
-    bool _musclesEnabled;
     /// <summary>Куда держать ЦМ относительно центра опоры, м (вперёд +Z).</summary>
     public Vector3 comTargetOffset = Vector3.zero;
 
@@ -188,19 +185,6 @@ public class RoxyBalance : MonoBehaviour
         ankleCmdR = Mathf.Clamp(aFwd - aSide - wBias, -maxAnkleDeg, maxAnkleDeg);
         hipCmdL = Mathf.Clamp(hFwd, -maxHipDeg, maxHipDeg);
         hipCmdR = hipCmdL;
-
-        // ВКЛЮЧИТЬ МЫШЦЫ ПЕРЕД ПОДАЧЕЙ ЦЕЛИ.
-        //
-        // ЗАМЕР (clip_balance): «только баланс» падал на 0.4 с, хотя
-        // балансировщик подаёт углы. Причина: после RelaxAll() сила мышц
-        // НУЛЕВАЯ, а SetTarget() задаёт только ЦЕЛЬ — пружины не тянут.
-        // Сеть в стойке держала потому, что Think() каждый шаг заново
-        // выставлял spring/damper/maxForce. Без сети этого никто не делал.
-        if (!_musclesEnabled)
-        {
-            muscles.RestoreAll();
-            _musclesEnabled = true;
-        }
 
         muscles.SetTarget("Left Foot", ankleCmdL);
         muscles.SetTarget("Right Foot", ankleCmdR);

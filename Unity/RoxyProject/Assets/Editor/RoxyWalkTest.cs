@@ -36,7 +36,7 @@ public static class RoxyWalkTest
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
         "Left Shoulder", "Right Shoulder",
-        "Neck", "Head", "Left Toe", "Right Toe",
+        "Neck", "Head",
     };
 
     [MenuItem("Roxy/Тест ходьбы")]
