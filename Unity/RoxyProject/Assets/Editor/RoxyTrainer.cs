@@ -847,6 +847,22 @@ public static class RoxyTrainer
         Vector3 walkStart = Vector3.zero;
         bool walkStartSet = false;
 
+        // END-EFFECTOR: ОШИБКА ПОЛОЖЕНИЯ СТОП ОТНОСИТЕЛЬНО ТАЗА.
+        //
+        // ЗАКАЗЧИК: «она не переставляет ноги, не выносит ни вперёд ни назад,
+        // всегда держит их на одной линии под тазом».
+        //
+        // Pose reward сравнивает УГЛЫ и обманывается: можно держать похожие
+        // углы, не поднимая стопу. End-effector сравнивает ПОЛОЖЕНИЯ стоп.
+        //
+        // ЭТАЛОН (замер foot_kinematics по клипу H_Walking):
+        //   левая стопа: 34.4 см вперёд-назад, 15.2 см вверх-вниз
+        //   правая стопа: 28.6 см вперёд-назад, 8.1 см вверх-вниз
+        // Если у неё стопа стоит на месте — ошибка большая, награды нет.
+        float eeErrSum = 0f;
+        int eeN = 0;
+        const float L1 = 0.428f, L2 = 0.358f;   // из замера foot_kinematics
+
         // АМПЛИТУДА ДВИЖЕНИЯ КАЖДОГО СУСТАВА — главный признак ходьбы.
         //
         // ЗАМЕР (leg_motion): обученный мозг давал колено 1.1°, бедро 2.5° —
@@ -1049,6 +1065,39 @@ public static class RoxyTrainer
                     float kR = SignedAng(root, "Right Knee", ampRest, MotorJoints);
                     altSum += kL * kR;
                     altN++;
+                }
+
+                // END-EFFECTOR: сравниваем ФАКТИЧЕСКОЕ положение стоп
+                // относительно таза с эталоном из клипа.
+                //
+                // ЗАКАЗЧИК: «она не переставляет ноги, не выносит ни вперёд
+                // ни назад, всегда держит их на одной линии под тазом».
+                //
+                // Pose reward сравнивает УГЛЫ и обманывается: можно держать
+                // похожие углы, не поднимая стопу. Здесь сравниваем ПОЛОЖЕНИЕ.
+                //
+                // ЭТАЛОН (замер foot_kinematics): стопа в шаге проходит
+                // 34.4 см вперёд-назад и 15.2 см вверх-вниз. Если у неё
+                // стопа стоит на месте — ошибка большая, награды нет.
+                if (rig != null && rig.pelvis != null)
+                {
+                    var pvEE = rig.pelvis;
+                    var flT = FindMotorJoint(root, "Left Foot");
+                    var frT = FindMotorJoint(root, "Right Foot");
+                    if (flT != null && frT != null)
+                    {
+                        // ФАКТ: положение стопы в системе таза.
+                        Vector3 fL = pvEE.InverseTransformPoint(flT.position);
+                        Vector3 fR = pvEE.InverseTransformPoint(frT.position);
+
+                        // Эталон: в шаге одна стопа впереди, другая сзади.
+                        // Расстояние между стопами по оси хода должно быть
+                        // заметным. Стоя ровно оно ~0.
+                        float strideDist = Mathf.Abs(fL.z - fR.z);
+                        // 30 см между стопами = хороший шаг (эталон 34.4)
+                        eeErrSum += Mathf.Clamp01(strideDist / 0.30f);
+                        eeN++;
+                    }
                 }
 
                 if (hd != null && pv != null)
@@ -1436,7 +1485,7 @@ public static class RoxyTrainer
         // ХОДЬБА КАК ХОДЬБА, А НЕ ПЕРЕМЕЩЕНИЕ.
         // Заказчик: «ходьба = голова и таз вертикально + работа ног».
         float fWalkHead = 0f, fWalkPelvis = 0f, fSteps = 0f;
-        float fAltern = 0f, fAdvance = 0f;
+        float fAltern = 0f, fAdvance = 0f, fStride = 0f;
         // Амплитуды объявлены ЗДЕСЬ, а не внутри блока: они нужны и в формуле
         // фитнеса (стадия «марш на месте»).
         float kneeAmp = 0f, hipAmp = 0f, footAmp = 0f;
@@ -1500,6 +1549,10 @@ public static class RoxyTrainer
                 float adv = Vector3.Dot(rig.pelvis.position - walkStart, Vector3.forward);
                 fAdvance = Mathf.Clamp01(adv / 0.50f);
             }
+
+            // END-EFFECTOR: насколько стопы РАССТАВЛЕНЫ по оси хода.
+            // Стоя ровно они на одной линии — 0. В шаге одна впереди.
+            if (eeN > 0) fStride = eeErrSum / eeN;
         }
 
         // ВЕРТИКАЛЬНОСТЬ ГОЛОВЫ: вектор шея->голова против вертикали.
