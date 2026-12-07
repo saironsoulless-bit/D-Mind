@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -117,7 +118,7 @@ public static class RoxyAnimCurves
 
             var sb = new StringBuilder();
             var keys = curves.Keys.ToList();
-            sb.AppendLine("frame,time," + string.Join(",",
+            sb.AppendLine("frame;time;" + string.Join(";",
                 keys.SelectMany(k => new[] { k + "_fwd", k + "_side" })));
 
             var perBoneMax = new Dictionary<string, float>();
@@ -126,7 +127,7 @@ public static class RoxyAnimCurves
             for (int f = 0; f <= frames; f++)
             {
                 float t = tMax * f / frames;
-                var row = new List<string> { f.ToString(), t.ToString("F3") };
+                var row = new List<string> { f.ToString(), t.ToString("F3", CultureInfo.InvariantCulture) };
                 bool moved = false;
 
                 foreach (var k in keys)
@@ -143,11 +144,11 @@ public static class RoxyAnimCurves
                         perBoneMax[k] = Mathf.Abs(ang);
                     if (Mathf.Abs(ang) > 3f) moved = true;
 
-                    row.Add(fwd.ToString("F2"));
-                    row.Add(side.ToString("F2"));
+                    row.Add(fwd.ToString("F2", CultureInfo.InvariantCulture));
+                    row.Add(side.ToString("F2", CultureInfo.InvariantCulture));
                 }
                 if (moved) movedFrames++;
-                sb.AppendLine(string.Join(",", row));
+                sb.AppendLine(string.Join(";", row));
             }
 
             string safe = clip.name.Replace(" ", "_").Replace("/", "_");

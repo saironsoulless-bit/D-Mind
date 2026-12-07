@@ -39,7 +39,9 @@ public class RoxyGait
         if (lines.Length < 3) return null;
 
         // заголовок: frame,time,Left leg_fwd,Left leg_side,...
-        var head = lines[0].Split(',');
+        // РАЗДЕЛИТЕЛЬ ТОЧКА С ЗАПЯТОЙ, а не запятая: в числах
+        // запятая — десятичный знак, и файл с запятыми нечитаем.
+        var head = lines[0].Split(';');
         if (head.Length < 4) return null;
 
         var joints = new List<string>();
@@ -58,7 +60,7 @@ public class RoxyGait
         int row = 0;
         for (int li = 1; li < lines.Length; li++)
         {
-            var s = lines[li].Split(',');
+            var s = lines[li].Split(';');
             if (s.Length < 3) continue;
 
             if (!float.TryParse(s[1], NumberStyles.Float, CultureInfo.InvariantCulture, out times[row]))

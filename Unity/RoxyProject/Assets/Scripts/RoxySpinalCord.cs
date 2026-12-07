@@ -54,6 +54,9 @@ public class RoxySpinalCord : MonoBehaviour
 
     /// <summary>Команда приседа: -1 встать, 0 стоять, +1 присесть.</summary>
     [Range(-1f, 1f)] public float commandSquat;
+
+    /// <summary>Фаза походки в циклах (0..1): для датчика sin/cos.</summary>
+    public float gaitPhase;
     public float[] lastSensors;
     public float[] lastMotor;
 
@@ -74,7 +77,7 @@ public class RoxySpinalCord : MonoBehaviour
     /// ровно 50/50 и амплитуду 1% за 20 секунд — переноса не было вообще.
     /// Команда приходит от «коры» (в тесте — синусоида, в игре — ввод).
     /// </summary>
-    public int SensorCount => 23 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
+    public int SensorCount => 25 + motorJoints.Length * 2 + (skin != null ? skin.SensorCount : 0);
     /// <summary>
     /// Моторных команд: на каждый сустав ДВА выхода — целевой угол и сила.
     /// Сознание не думает, сколько тянуть: сеть решает и куда гнуть,
@@ -341,6 +344,20 @@ public class RoxySpinalCord : MonoBehaviour
         // обученный на 43 сенсорах, переносится тёплым стартом:
         // его веса копируются как есть, а новый вход получает 0.
         s[k++] = Clamp(commandLateral);
+
+        // ФАЗА ПОХОДКИ — 2 сенсора (sin/cos) — В САМОМ КОНЦЕ.
+        //
+        // ЗАМЕР: сеть получала 56 сенсоров, но НИ ОДИН не говорил, где она
+        // в цикле походки. Траектория эталона зависит от времени, а время
+        // сети недоступно — следовать ей физически невозможно. Обучение
+        // стояло на «эталон 0.21» тридцать поколений именно из-за этого.
+        //
+        // ВАЖНО: пишем В КОНЦЕ, а не в середине. Тёплый старт копирует веса
+        // ПО ИНДЕКСАМ: если вставить сенсор в середину, все последующие
+        // сдвигаются, и веса попадают не к тем входам. Замер: после вставки
+        // в середину стойка упала до 14-16% даже у рабочего мозга.
+        s[k++] = Mathf.Sin(gaitPhase * 2f * Mathf.PI);
+        s[k++] = Mathf.Cos(gaitPhase * 2f * Mathf.PI);
 
         return s;
     }
