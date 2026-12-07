@@ -50,13 +50,14 @@ public static class RoxyHybridTest
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
         if (gait == null) { Line("нет эталона"); Finish(); return; }
 
-        foreach (var (label, slow, clipLegs) in new[] {
-            ("1) всё от сети (стойка)", 0f, false),
-            ("2) ноги из клипа 3x + торс от сети", 3f, true),
-            ("3) ноги из клипа 6x + торс от сети", 6f, true),
-            ("4) ноги из клипа 1x + торс от сети", 1f, true) })
+        foreach (var (label, slow, gain) in new[] {
+            ("клип 3x + коррекция 0.0", 3f, 0.0f),
+            ("клип 3x + коррекция 0.15", 3f, 0.15f),
+            ("клип 3x + коррекция 0.35", 3f, 0.35f),
+            ("клип 3x + коррекция 0.60", 3f, 0.60f),
+            ("клип 3x + коррекция 1.0", 3f, 1.0f) })
         {
-            var r = Probe(gait, slow, clipLegs);
+            var r = Probe(gait, slow, gain > 0f, gain);
             Line($"--- {label} ---");
             Line($"  вперёд:       {r.fwd:F2} м");
             Line($"  высота мин:   {r.minH:F0}%");
@@ -76,7 +77,7 @@ public static class RoxyHybridTest
     }
 
     static (float fwd, float minH, float alive, float liftL, float liftR, float stepL, float stepR)
-        Probe(RoxyGait gait, float slow, bool clipLegs)
+        Probe(RoxyGait gait, float slow, bool clipLegs, float gain = 0.35f)
     {
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
@@ -97,6 +98,7 @@ public static class RoxyHybridTest
         cord.brainPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
         cord.EnsureInit();
         cord.LoadBrain();
+        cord.clipCorrectionGain = gain;
 
         // СЕТЬ ТРОГАЕТ ВСЁ, НО КЛИП ДАЁТ БАЗУ.
         // Замер: исключение ног -> падение 0.4 с (сеть нужна для баланса).
