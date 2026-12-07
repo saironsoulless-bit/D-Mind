@@ -88,6 +88,13 @@ public static class RoxyTrainer
     /// Награда — удержать вертикаль и не упасть, любым способом.
     /// Если один шаг не помог — можно второй и третий, как человек.
     /// </summary>
+    /// <summary>Ходьба по эталонной траектории Roxy.</summary>
+    public static void TrainWalk()
+    {
+        gaitEnabled = true;
+        RunTraining(0, 150, 1);
+    }
+
     public static void TrainBalance()
     {
         balanceEnabled = true;
@@ -205,6 +212,14 @@ public static class RoxyTrainer
                 // (30 Н·с) роняет. То есть шары в 3-5 раз сильнее предела.
                 // Начинаем с лёгких медленных и наращиваем по поколениям.
                 SetBallDifficulty(gen);
+            }
+
+            if (gaitEnabled)
+            {
+                if (gait == null) gait = RoxyGait.Load(GaitPath);
+                if (gait != null && gen == 1)
+                    Line($"эталон загружен: {gait.Name}, кадров {gait.FrameCount}, " +
+                         $"суставов {gait.Joints.Length}, длина {gait.Duration:F2} с");
             }
 
             // --- построить популяцию ---
@@ -399,6 +414,18 @@ public static class RoxyTrainer
     /// ценой, включая шаг. Тогда выгодно ловить себя ногой.
     /// </summary>
     static bool balanceEnabled = false;
+
+    /// <summary>
+    /// ОБУЧЕНИЕ ХОДЬБЕ ПО ЭТАЛОНУ (этап 7).
+    ///
+    /// Траектории извлечены из родных анимаций Roxy. Сеть учится повторять
+    /// походку, ОСТАВАЯСЬ на ногах: награда за совпадение с эталоном плюс
+    /// награда за ЦМ. Силу мышц по-прежнему выбирает только сеть.
+    /// </summary>
+    static bool gaitEnabled = false;
+    static RoxyGait gait;
+    static float gaitPhase = 0f;
+    static string GaitPath = "C:/SAIRON/Roxy/Motion/O_Roxy_Walk_LOOP_RIG_Glamrock_Roxy.csv";
     static int balanceGen = 0;
     static float SquatFreq = 0.12f;   // Гц: полный цикл вниз-вверх ~8 с
 
@@ -726,6 +753,8 @@ public static class RoxyTrainer
         float heightAfterPush = h0;
         bool pushApplied = false;
         int ballsThrown = 0;
+        float gaitErrSum = 0f; int gaitCount = 0;
+        gaitPhase = 0f;
         int ballsPerTrial = Mathf.Clamp(3 + balanceGen / 10, 3, 12);
         Transform chestT = null;
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
@@ -733,6 +762,33 @@ public static class RoxyTrainer
 
         for (int i = 0; i < STEPS; i++)
         {
+            // ЭТАЛОН ХОДЬБЫ: сравниваем фактический угол сустава с траекторией.
+            // Сеть не получает готовых углов — она получает ОШИБКУ и должна
+            // сама найти, как её убрать. Силу по-прежнему выбирает сеть.
+            if (gaitEnabled && gait != null && cord != null && cord.lastMotor != null)
+            {
+                gaitPhase += DT;
+                gait.Sample(gaitPhase, out var gFwd, out var gSide);
+                // СТОЛБЦЫ CSV ИДУТ ПО АЛФАВИТУ, а не в порядке MotorJoints:
+                //   CSV:     Chest, Spine, Left Foot, Left Knee, Left leg, ...
+                //   моторы:  Left leg, Right leg, Left Knee, Right Knee, ...
+                // ЗАМЕР: сравнение по индексу давало «эталон 0.17» и не росло
+                // 30 поколений — сравнивались РАЗНЫЕ суставы (грудь с бедром).
+                // Теперь берём столбец по ИМЕНИ сустава.
+                for (int gi = 0; gi < MotorJoints.Length; gi++)
+                {
+                    int col = gait.IndexOf(MotorJoints[gi]);
+                    if (col < 0) continue;
+
+                    float actFwd = cord.lastMotor[gi] * 30f;            // угол вперёд
+                    float actSide = cord.lastMotor[MotorJoints.Length + gi] * 45f;
+                    float errF = Mathf.Abs(actFwd - gFwd[col]) / 60f;
+                    float errS = Mathf.Abs(actSide - gSide[col]) / 45f;
+                    gaitErrSum += Mathf.Min(1f, errF + errS);
+                    gaitCount++;
+                }
+            }
+
             // ШАРЫ В РЕЖИМЕ УСТОЙЧИВОСТИ: летят в куклу, пока она стоит.
             // Заказчик: «кидать в неё шары — пусть учится ловить себя ногой,
             // выставлять её». Это не толчок в грудь, а внешнее воздействие
@@ -1078,6 +1134,14 @@ public static class RoxyTrainer
             fSquat = Mathf.Min(depth, Mathf.Min(back, notFallen));
         }
 
+        // ХОДЬБА: следование эталону + не упасть.
+        float fGait = 0f;
+        if (gaitEnabled && gaitCount > 0)
+        {
+            float avgErr = gaitErrSum / gaitCount;      // 0..1
+            fGait = Mathf.Clamp01(1f - avgErr);
+        }
+
         float fit;
         if (balanceEnabled)
         {
@@ -1103,6 +1167,13 @@ public static class RoxyTrainer
             fit = 0.25f * fUpright + 0.10f * fNoTiltRate + 0.20f * fRecover
                 + 0.15f * fTime + 0.10f * fHeight + 0.08f * fComExp
                 + 0.06f * fStill + 0.06f * fPattern;
+        }
+        else if (gaitEnabled)
+        {
+            // ХОДЬБА: повторяй эталон Roxy И оставайся на ногах.
+            // Без fTime сеть «шагает» лёжа; без fGait — стоит статуей.
+            // fStill здесь НЕТ: движение не штрафуется.
+            fit = 0.45f * fGait + 0.35f * fTime + 0.20f * fUpright;
         }
         else if (squatEnabled)
         {
@@ -1148,7 +1219,10 @@ public static class RoxyTrainer
         }
 
         // записать для отладки
-        lastFitnessDetail = balanceEnabled
+        lastFitnessDetail = gaitEnabled
+            ? $"ХОДЬБА эталон {fGait:F2} время {uprightTime:F1}с верт {fUpright:F2} " +
+              $"высота_мин {100f * minHeight / h0:F0}%"
+            : balanceEnabled
             ? $"УСТОЙЧ. время {uprightTime:F1}с верт {fUpright:F2} выс {fHeight:F2} " +
               $"высота_мин {100f * minHeight / h0:F0}% наклон {avgTiltAbs:F1}° шаров {ballsThrown}"
             : pushThisTrial
