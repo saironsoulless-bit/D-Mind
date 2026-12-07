@@ -36,6 +36,25 @@ public class RoxySpinalCord : MonoBehaviour
     public int hiddenNeurons = 32;
 
     [Header("Управляемые суставы (в этом порядке — моторные команды)")]
+    // Суставы, которые ведёт КЛИП, а не сеть (гибридный режим).
+    public string[] clipDrivenJoints;
+
+    /// <summary>
+    /// БАЗОВЫЙ УГОЛ ОТ КЛИПА, к которому сеть ДОБАВЛЯЕТ коррекцию.
+    ///
+    /// ЗАМЕР (hybrid): вариант «ноги из клипа 1x + торс от сети» дал
+    /// НАСТОЯЩИЙ ШАГ — подъём стоп 7.9 см, вынос 30.7 см, вперёд 1.03 м.
+    /// Но падал на 2.4 с: сеть и клип ПЕРЕЗАПИСЫВАЛИ друг друга.
+    /// А если исключить ноги из сети — падает на 0.4 с, потому что
+    /// сеть нужна на ногах для баланса.
+    ///
+    /// РЕШЕНИЕ: не заменять, а СКЛАДЫВАТЬ. Клип даёт базу (шаг),
+    /// сеть даёт коррекцию (баланс). Как в реальном теле: CPG даёт ритм,
+    /// кора поправляет.
+    /// </summary>
+    public System.Collections.Generic.Dictionary<string, float> clipBaseAngle;
+    [Range(0f, 1f)] public float clipCorrectionGain = 0.35f;
+
     public string[] motorJoints = {
         "Left leg", "Right leg",
         "Left Knee", "Right Knee",
@@ -422,12 +441,40 @@ public class RoxySpinalCord : MonoBehaviour
         {
             if (_joints[i] == null) continue;
 
+            // ПРОПУСТИТЬ СУСТАВЫ, КОТОРЫЕ ВЕДЁТ КЛИП.
+            //
+            // ЗАМЕР (hybrid): вариант «ноги из клипа 1x + торс от сети» дал
+            // НАСТОЯЩИЙ ШАГ — подъём стоп 7.9 см, вынос 30.7 см (как в клипе
+            // 28-34), вперёд 1.03 м. Но падал на 2.4 с, потому что СЕТЬ
+            // перезаписывала ноги сразу после клипа — конфликт за суставы.
+            //
+            // Теперь можно исключить ноги из управления сети: клип ведёт
+            // ноги, сеть ведёт торс и баланс. Никакого конфликта.
+            if (clipDrivenJoints != null)
+            {
+                bool skip = false;
+                for (int cj = 0; cj < clipDrivenJoints.Length; cj++)
+                    if (motorJoints[i] == clipDrivenJoints[cj]) { skip = true; break; }
+                if (skip) continue;
+            }
+
             // выход сети [-1,1] → анатомический диапазон сустава
             float lo = _loLimit[i], hi = _hiLimit[i];
             float ang = motor[i] >= 0f
                 ? motor[i] * hi
                 : -motor[i] * lo;
             ang = Mathf.Clamp(ang, lo, hi);
+
+            // СЛОЖИТЬ С БАЗОЙ ОТ КЛИПА.
+            //
+            // ЗАМЕР (hybrid): если клип и сеть ПЕРЕЗАПИСЫВАЮТ друг друга —
+            // шаг есть, но падает (2.4 с). Если исключить ноги из сети —
+            // падает сразу (0.4 с), потому что сеть нужна для баланса.
+            //
+            // Правильно: клип даёт БАЗУ (шаг), сеть добавляет КОРРЕКЦИЮ
+            // (баланс). clipCorrectionGain управляет долей сети.
+            if (clipBaseAngle != null && clipBaseAngle.TryGetValue(motorJoints[i], out float baseAng))
+                ang = Mathf.Clamp(baseAng + ang * clipCorrectionGain, lo, hi);
 
             // СИЛА МЫШЦЫ — АНАТОМИЧЕСКИЙ ТОНУС + РЕФЛЕКС РАСТЯЖЕНИЯ.
             //
