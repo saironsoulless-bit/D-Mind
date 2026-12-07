@@ -478,6 +478,15 @@ public static class RoxyTrainer
     /// Толчок 60 Н (15 Н·с) она держит еле-еле, 120 Н (30 Н·с) роняет.
     /// То есть шары в 3-5 раз сильнее её предела — с них начинать нельзя.
     /// </summary>
+    /// <summary>Найти кость моторного сустава по имени.</summary>
+    static Transform FindMotorJoint(GameObject root, string name)
+    {
+        if (root == null) return null;
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == name) return t;
+        return null;
+    }
+
     static void SetBallDifficulty(int gen)
     {
         var root = GameObject.Find("ROXY_MASTER");
@@ -785,8 +794,29 @@ public static class RoxyTrainer
                     int col = gait.IndexOf(MotorJoints[gi]);
                     if (col < 0) continue;
 
-                    float actFwd = cord.lastMotor[gi] * 30f;            // угол вперёд
-                    float actSide = cord.lastMotor[MotorJoints.Length + gi] * 45f;
+                    // ФАКТИЧЕСКИЙ УГОЛ ИЗ ШАРНИРА, а не выход сети * 30.
+                    //
+                    // ЗАМЕР: я умножал выход на 30°, а у колена предел 131°.
+                    // Спинной мозг превращает выход в угол через СВОИ пределы
+                    // (ReadLimits), поэтому фактический угол колена мог быть
+                    // 85°, а я сравнивал максимум с 30°. Отсюда потолок 0.48:
+                    // часть суставов физически не могла совпасть с эталоном.
+                    float actFwd = 0f;
+                    var jt = FindMotorJoint(root, MotorJoints[gi]);
+                    if (jt != null)
+                    {
+                        // поворот от позы покоя вокруг оси привода
+                        var jj = jt.GetComponent<ConfigurableJoint>();
+                        if (jj != null)
+                        {
+                            var q = jj.targetRotation;
+                            q.ToAngleAxis(out float aa, out Vector3 ax2);
+                            if (aa > 180f) aa -= 360f;
+                            actFwd = aa * Mathf.Sign(Vector3.Dot(ax2, jj.axis));
+                        }
+                    }
+
+                    float actSide = 0f;
                     float errF = Mathf.Abs(actFwd - gFwd[col]) / 60f;
                     float errS = Mathf.Abs(actSide - gSide[col]) / 45f;
                     gaitErrSum += Mathf.Min(1f, errF + errS);
@@ -1198,11 +1228,17 @@ public static class RoxyTrainer
             // Стояние даёт 0.52 «бесплатно», а чтобы поднять эталон до 0.6,
             // надо рискнуть стойкой и получить меньше. Невыгодно.
             //
-            // Теперь эталон УМНОЖАЕТСЯ на устойчивость: стоять = 0.21*0.98 =
-            // 0.21, идти = до 1.0*0.98 = 0.98. Градиент только по эталону,
-            // стойка — множитель. Упала — ноль.
-            bool stood = minHeight > h0 * 0.85f;
-            fit = stood ? (fGait * Mathf.Max(0.3f, fUpright)) : 0f;
+            // ЗАМЕР (walk_vs_stand): эталон требует колено в среднем 35° и до
+            // 85°, а требование прямой стойки (minHeight > 0.85*h0) держит
+            // колени почти разогнутыми. Это ПРОТИВОРЕЧИЕ: сеть делает
+            // компромисс и упирается в эталон 0.48.
+            //
+            // Ходьба — не стойка. Человек при ходьбе не держит высоту таза
+            // 99%: он приседает на опорной ноге. Поэтому для ходьбы условие
+            // «не упасть» мягче: таз не ниже 70% высоты. Сгибать колени
+            // теперь можно, а проваливаться на пол — нет.
+            bool notFallen = minHeight > h0 * 0.70f;
+            fit = notFallen ? (fGait * Mathf.Max(0.3f, fUpright)) : 0f;
         }
         else if (squatEnabled)
         {
