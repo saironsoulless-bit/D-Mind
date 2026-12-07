@@ -50,14 +50,18 @@ public static class RoxyHybridTest
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
         if (gait == null) { Line("нет эталона"); Finish(); return; }
 
-        foreach (var (label, slow, gain) in new[] {
-            ("клип 3x + коррекция 0.0", 3f, 0.0f),
-            ("клип 3x + коррекция 0.15", 3f, 0.15f),
-            ("клип 3x + коррекция 0.35", 3f, 0.35f),
-            ("клип 3x + коррекция 0.60", 3f, 0.60f),
-            ("клип 3x + коррекция 1.0", 3f, 1.0f) })
+        // ЦЕЛЬ ЦМ ВПЕРЁД — «КОНТРОЛИРУЕМОЕ ПАДЕНИЕ».
+        // Заказчик: ходьба = падать вперёд и ловить себя ногой.
+        // Сеть обучена СТОЯТЬ (ЦМ над стопами). Сдвигаем цель вперёд,
+        // чтобы она наклонялась и шла.
+        foreach (var (label, slow, gain, comFwd) in new[] {
+            ("1x корр 0.10 ЦМ 8см", 1f, 0.10f, 0.08f),
+            ("1x корр 0.10 ЦМ 10см", 1f, 0.10f, 0.10f),
+            ("1x корр 0.05 ЦМ 10см", 1f, 0.05f, 0.10f),
+            ("1x корр 0.15 ЦМ 10см", 1f, 0.15f, 0.10f),
+            ("1x корр 0.10 ЦМ 12см", 1f, 0.10f, 0.12f) })
         {
-            var r = Probe(gait, slow, gain > 0f, gain);
+            var r = Probe(gait, slow, gain > 0f, gain, comFwd);
             Line($"--- {label} ---");
             Line($"  вперёд:       {r.fwd:F2} м");
             Line($"  высота мин:   {r.minH:F0}%");
@@ -77,7 +81,7 @@ public static class RoxyHybridTest
     }
 
     static (float fwd, float minH, float alive, float liftL, float liftR, float stepL, float stepR)
-        Probe(RoxyGait gait, float slow, bool clipLegs, float gain = 0.35f)
+        Probe(RoxyGait gait, float slow, bool clipLegs, float gain = 0.35f, float comFwd = 0f)
     {
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
@@ -111,6 +115,7 @@ public static class RoxyHybridTest
             return default;
         }
 
+        body.comTargetOffset = new Vector3(0f, 0f, comFwd);
         float h0 = RoxyEpisode.PrepareStance(rig, mus, body);
         Vector3 start = rig.pelvis.position;
 
