@@ -465,6 +465,8 @@ public class RoxySpinalCord : MonoBehaviour
                 case "hip": tone = 0.30f; break;    // боковой наклон
                 case "knee": tone = 0.20f; break;   // в норме почти молчит
                 case "torso": tone = 0.25f; break;  // держит осанку
+                case "shoulder": tone = 0.30f; break; // руки в противовес ногам
+                case "elbow": tone = 0.20f; break;
                 default: tone = 0.30f; break;
             }
 

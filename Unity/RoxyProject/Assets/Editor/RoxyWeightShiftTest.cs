@@ -30,9 +30,14 @@ public static class RoxyWeightShiftTest
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
+    // 10 СУСТАВОВ: добавлены плечи для работы рук в противовес ногам.
+    // ЗАМЕР: тесты подавали 8 суставов, а тренер обучал на 10.
+    // Спинной мозг считал SensorCount=62, тест давал 58 — мозг не совпадал
+    // по размерности, EnsureInit подменял его случайным, и тест «падал».
     static readonly string[] MotorJoints = {
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
+        "Left Shoulder", "Right Shoulder",
     };
 
     [MenuItem("Roxy/ТЕСТ 3: перенос веса")]
@@ -65,6 +70,7 @@ public static class RoxyWeightShiftTest
 
         rig.SetFrozen(true);
         mus.PrepareForStance();
+        rig.ResetPose();             // применить ширину стойки
         rig.SetFrozen(false);
         Physics.SyncTransforms();
         mus.RelaxAll();

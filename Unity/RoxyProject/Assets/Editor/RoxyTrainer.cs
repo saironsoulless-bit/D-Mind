@@ -340,9 +340,23 @@ public static class RoxyTrainer
     }
 
     // размерности (должны совпадать с RoxySpinalCord)
+    // РУКИ ДОБАВЛЕНЫ. Заказчик: «ходьба = работа рук в противовес».
+    // ЗАМЕР: руки были в сцене (Left Arm, Left Shoulder, Left Elbow),
+    // но сеть ими НЕ управляла — они держались пассивно на 0.35 силы
+    // и не помогали балансу. Человек при ходьбе машет руками
+    // ПРОТИВОФАЗНО ногам: правая рука вперёд с левой ногой.
+    // Без этого корпус закручивается и заваливается.
+    //
+    // ВАЖНО: берём ПЛЕЧО (Left Shoulder, предел ±15°), а НЕ Left Arm.
+    // ЗАМЕР (arm_probe): у Left Arm предел ±90° по X, ±90° по Y и Z —
+    // это в 3.6 раза больше бедра (±25°). После добавления Left Arm в
+    // управление стойка упала с 99% до 14%: малое ненулевое значение
+    // выхода раскачивало руку на 90° и валило тело.
+    // У плеча ±15° — соразмерно остальным суставам, и оно машет рукой.
     static readonly string[] MotorJoints = {
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
+        "Left Shoulder", "Right Shoulder",
     };
     // РАЗМЕРНОСТЬ СЕНСОРОВ ДОЛЖНА СОВПАДАТЬ С RoxySpinalCord.
     //
@@ -424,6 +438,18 @@ public static class RoxyTrainer
     /// </summary>
     static bool gaitEnabled = false;
     static RoxyGait gait;
+
+    /// <summary>
+    /// ЗАМЕДЛЕНИЕ ПОХОДКИ. Заказчик: «можно замедлить время, если ей так
+    /// легче будет учиться, сразу шустро никто ходить не умеет».
+    ///
+    /// Эталон H_Walking длится 1.0 с на полный цикл шага. Для обучения
+    /// растягиваем цикл в GaitSlowdown раз: сначала 3x (медленный шаг,
+    /// время подумать), потом сокращаем по поколениям до 1x.
+    /// Это стандартный куррикулум: сначала медленно и правильно,
+    /// потом быстро.
+    /// </summary>
+    static float GaitSlowdown = 3f;
     static readonly Dictionary<string, Quaternion> _restLocalRot = new Dictionary<string, Quaternion>();
     static float gaitPhase = 0f;
     // ЧЕЛОВЕЧЕСКАЯ походка, а не волчья: O_* лежат в OldOnNew и давали
@@ -775,6 +801,15 @@ public static class RoxyTrainer
         bool pushApplied = false;
         int ballsThrown = 0;
         float gaitErrSum = 0f; int gaitCount = 0;
+        // МЕТРИКИ ХОДЬБЫ, а не просто перемещения.
+        // Заказчик: «ходьба = голова и таз вертикально + работа ног:
+        // вынос вперёд, опора, подтягивание, вынос второй».
+        // Значит надо мерить: вертикальность головы, вертикальность таза,
+        // и ПЕРЕСТАНОВКУ стоп (а не смещение тела).
+        float headTiltSum = 0f, pelvisTiltSum = 0f, stepSum = 0f;
+        int walkN = 0;
+        Vector3 prevL = Vector3.zero, prevR = Vector3.zero;
+        bool havePrev = false;
         gaitPhase = 0f;
         int ballsPerTrial = Mathf.Clamp(3 + balanceGen / 10, 3, 12);
         Transform chestT = null;
@@ -788,7 +823,10 @@ public static class RoxyTrainer
             // сама найти, как её убрать. Силу по-прежнему выбирает сеть.
             if (gaitEnabled && gait != null && cord != null && cord.lastMotor != null)
             {
-                gaitPhase += DT;
+                // ЗАМЕДЛЕНИЕ: фаза идёт в GaitSlowdown раз медленнее,
+                // поэтому шаг получается медленный и управляемый.
+                // Заказчик: «сразу шустро никто ходить не умеет».
+                gaitPhase += DT / Mathf.Max(0.1f, GaitSlowdown);
                 // ДАТЧИК ФАЗЫ: сеть должна знать, где она в цикле походки.
                 // Без этого следовать траектории, зависящей от времени,
                 // физически невозможно (замер: эталон стоял на 0.21).
@@ -833,6 +871,40 @@ public static class RoxyTrainer
                     gaitErrSum += Mathf.Min(1f, err);
                     gaitCount++;
                 }
+            }
+
+            // МЕТРИКИ ХОДЬБЫ: вертикальность головы и таза + перестановка стоп.
+            //
+            // ЗАКАЗЧИК: «ты меряешь ходьбу просто замеряя перемещение,
+            // поэтому она никогда не ходила, она тупо падает. Ходьба =
+            // голова и таз вертикально + работа ног: вынос вперёд и опора
+            // на неё, подтягивание и вынос второй».
+            //
+            // Мерим именно это:
+            //   • вертикальность ГОЛОВЫ (не заваливается ли корпус);
+            //   • вертикальность ТАЗА (не крутится ли);
+            //   • перестановку СТОП (шаги, а не просто дрейф тела).
+            if (gaitEnabled)
+            {
+                var hd = FindMotorJoint(root, "Head");
+                var pv = rig != null ? rig.pelvis : null;
+
+                if (hd != null)
+                    headTiltSum += Vector3.Angle(hd.up, Vector3.up);
+                if (pv != null)
+                    pelvisTiltSum += Vector3.Angle(pv.up, Vector3.up);
+
+                var lfT = FindMotorJoint(root, "Left Foot");
+                var rfT = FindMotorJoint(root, "Right Foot");
+                if (lfT != null && rfT != null)
+                {
+                    if (havePrev)
+                        stepSum += (lfT.position - prevL).magnitude
+                                 + (rfT.position - prevR).magnitude;
+                    prevL = lfT.position; prevR = rfT.position;
+                    havePrev = true;
+                }
+                walkN++;
             }
 
             // ШАРЫ В РЕЖИМЕ УСТОЙЧИВОСТИ: летят в куклу, пока она стоит.
@@ -1188,6 +1260,20 @@ public static class RoxyTrainer
             fGait = Mathf.Clamp01(1f - avgErr);
         }
 
+        // ХОДЬБА КАК ХОДЬБА, А НЕ ПЕРЕМЕЩЕНИЕ.
+        // Заказчик: «ходьба = голова и таз вертикально + работа ног».
+        float fWalkHead = 0f, fWalkPelvis = 0f, fSteps = 0f;
+        if (gaitEnabled && walkN > 0)
+        {
+            float avgHead = headTiltSum / walkN;     // градусы
+            float avgPelvis = pelvisTiltSum / walkN;
+            float steps = stepSum / walkN;           // путь стоп за шаг физики
+
+            fWalkHead = Mathf.Clamp01(1f - avgHead / 30f);      // до 8° хорошо
+            fWalkPelvis = Mathf.Clamp01(1f - avgPelvis / 35f);  // до 10° хорошо
+            fSteps = Mathf.Clamp01(steps / 0.005f);             // 0.5 см/кадр = шагает
+        }
+
         float fit;
         if (balanceEnabled)
         {
@@ -1248,8 +1334,21 @@ public static class RoxyTrainer
             // 99%: он приседает на опорной ноге. Поэтому для ходьбы условие
             // «не упасть» мягче: таз не ниже 70% высоты. Сгибать колени
             // теперь можно, а проваливаться на пол — нет.
+            //
+            // ХОДЬБА = ГОЛОВА И ТАЗ ВЕРТИКАЛЬНО + РАБОТА НОГ.
+            // Заказчик: «ты меряешь ходьбу просто замеряя перемещение,
+            // поэтому она никогда не ходила, она тупо падает».
+            //
+            // Фитнес теперь состоит из того, что ДЕЛАЕТ ходьбу ходьбой:
+            //   fWalkHead   — голова не заваливается;
+            //   fWalkPelvis — таз не крутится;
+            //   fSteps      — стопы реально переставляются;
+            //   fGait       — паттерн совпадает с человеческой походкой.
+            // Всё умножается: провал любого = провал ходьбы.
             bool notFallen = minHeight > h0 * 0.70f;
-            fit = notFallen ? (fGait * Mathf.Max(0.3f, fUpright)) : 0f;
+            fit = notFallen
+                ? (fGait * fWalkHead * fWalkPelvis * fSteps)
+                : 0f;
         }
         else if (squatEnabled)
         {

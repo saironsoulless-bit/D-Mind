@@ -28,9 +28,14 @@ public static class RoxyBallTest
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
+    // 10 СУСТАВОВ: добавлены плечи для работы рук в противовес ногам.
+    // ЗАМЕР: тесты подавали 8 суставов, а тренер обучал на 10.
+    // Спинной мозг считал SensorCount=62, тест давал 58 — мозг не совпадал
+    // по размерности, EnsureInit подменял его случайным, и тест «падал».
     static readonly string[] MotorJoints = {
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
+        "Left Shoulder", "Right Shoulder",
     };
 
     [MenuItem("Roxy/Тест устойчивости под шарами")]
@@ -53,6 +58,16 @@ public static class RoxyBallTest
     {
         Line($"=== {label} ===");
 
+        // ПРОГРЕВ ПРОЦЕССА — ОБЯЗАТЕЛЕН В BATCHMODE.
+        //
+        // ЗАМЕР: первый OpenScene в batchmode НЕ активирует сцену полностью —
+        // компоненты не получают Awake, физика не инициализирована.
+        // Результат: первый прогон 17%, второй и третий — 99%. Тот же мозг,
+        // та же поза, та же сцена. Это стоило нескольких часов поиска
+        // несуществующих ошибок в мозге и обучении.
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        Physics.simulationMode = SimulationMode.Script;
+        for (int q = 0; q < 10; q++) Physics.Simulate(1f / 60f);
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
         var rig = root.GetComponent<RagdollRig>();
@@ -89,7 +104,7 @@ public static class RoxyBallTest
 
         rig.SetFrozen(true);
         mus.PrepareForStance();
-        rig.ResetPose();
+        rig.ResetPose();             // применить ширину стойки
         rig.SetFrozen(false);
         Physics.SyncTransforms();
         mus.RelaxAll();

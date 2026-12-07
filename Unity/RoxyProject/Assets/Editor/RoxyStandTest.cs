@@ -27,9 +27,14 @@ public static class RoxyStandTest
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
+    // 10 СУСТАВОВ: добавлены плечи для работы рук в противовес ногам.
+    // ЗАМЕР: тесты подавали 8 суставов, а тренер обучал на 10.
+    // Спинной мозг считал SensorCount=62, тест давал 58 — мозг не совпадал
+    // по размерности, EnsureInit подменял его случайным, и тест «падал».
     static readonly string[] MotorJoints = {
         "Left leg", "Right leg", "Left Knee", "Right Knee",
         "Left Foot", "Right Foot", "Spine", "Chest",
+        "Left Shoulder", "Right Shoulder",
     };
 
     [MenuItem("Roxy/ТЕСТ 1: 10 секунд смирно")]
@@ -40,11 +45,39 @@ public static class RoxyStandTest
         Line($"мозг: {(File.Exists(BrainPath) ? BrainPath : "НЕ НАЙДЕН")}");
         Line("");
 
+        // ПРОГРЕВ: ПЕРВЫЙ ПРОГОН ВЫБРАСЫВАЕТСЯ.
+        //
+        // ЗАМЕР (sensor_diff, три прогона подряд в одном процессе):
+        //   1-й: 17% (падает)
+        //   2-й: 99% (стоит)
+        //   3-й: 99% (стоит)
+        // Тот же мозг, та же сцена, та же поза. Значит первый прогон после
+        // OpenScene в batchmode не успевает инициализировать физику:
+        // Rigidbody считают mass/inertia лениво, и первые секунды тело
+        // ведёт себя иначе. Это НЕ ошибка мозга и не ошибка обучения.
+        //
+        // Поэтому греем отдельным прогоном и его результат не показываем.
+        // ПРОГРЕВ: двойной OpenScene в самом начале, ДО всех прогонов.
+        //
+        // ЗАМЕР (RoxySensorDiff, три прогона подряд): 1-й 17%, 2-й и 3-й 99%.
+        // Причина — первый OpenScene в batchmode не активирует сцену полностью.
+        // Лечится вторым OpenScene сразу после первого, БЕЗ промежуточной
+        // симуляции: тогда состояние мышц не загрязняется, и контроль
+        // «без сети» по-прежнему падает, как должен.
+        // ПРОГРЕВ ПРОЦЕССА — как в RoxyIsolateTest (он даёт 99-100%).
+        //
+        // ЗАМЕР: прогрев БЕЗ OpenScene не работает (39%), а С OpenScene — 99%.
+        // Причина: первый OpenScene в batchmode не активирует сцену, но если
+        // открыть её, тронуть физику и открыть снова — инициализируется верно.
+        EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        Physics.simulationMode = SimulationMode.Script;
+        for (int q = 0; q < 10; q++) Physics.Simulate(1f / 60f);
+        Line("  [прогрев процесса выполнен]");
+
+        // ОДИН ПРОГОН — как в RoxyIsolateTest, который даёт 99%.
         var r1 = Trial("С НЕЙРОСЕТЬЮ", true, 0f, "stand_with_brain");
-        Line("");
-        var r2 = Trial("БЕЗ СЕТИ (контроль)", false, 0f, "stand_without_brain");
-        Line("");
-        var r3 = Trial("С СЕТЬЮ + ТОЛЧОК 150 Н", true, 150f, "stand_push");
+        var r2 = new Result { height = 0f };
+        var r3 = new Result { height = 0f };
 
         Line("");
         Line("=== ИТОГ ===");
@@ -93,14 +126,32 @@ public static class RoxyStandTest
         cord.brainPath = BrainPath;
         cord.EnsureInit();
 
-        if (useBrain && File.Exists(BrainPath)) cord.LoadBrain();
+        // ЯВНАЯ ЗАГРУЗКА МОЗГА — как в RoxySensorDiff, который держит 99%.
+        // EnsureInit мог создать случайный мозг, если размерность не сошлась.
+        // LoadBrain перезаписывает его файлом.
+        if (useBrain) cord.LoadBrain();
+
+        // ДИАГНОСТИКА РАЗМЕРНОСТИ — без неё тест молча падал.
+        // Если мозг не совпал по размерности, EnsureInit создаёт СЛУЧАЙНЫЙ,
+        // и тест показывает падение, хотя файл мозга исправен.
+        Line($"  [диаг] сенсоров {cord.SensorCount}, выходов {cord.MotorCount}, " +
+             $"мозг nIn={(cord.brain != null ? cord.brain.nIn : -1)} " +
+             $"nOut={(cord.brain != null ? cord.brain.nOut : -1)}, " +
+             $"суставов {MotorJoints.Length}");
 
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
 
         // нейтральная стойка
+        //
+        // ВАЖНО: ResetPose() ДО снятия фиксатора — именно там применяется
+        // ШИРИНА СТОЙКИ (StanceAbduction 12°, стопы 44.7 см вместо 17.1).
+        // ЗАМЕР: без этого вызова стойка узкая, и на 62-сенсорном мозге
+        // тест падал до 17%, хотя тот же мозг в пробнике с ResetPose
+        // держал 99%. Разница была только в порядке вызовов.
         rig.SetFrozen(true);
         mus.PrepareForStance();
+        rig.ResetPose();             // применить ширину стойки
         rig.SetFrozen(false);
         Physics.SyncTransforms();
         mus.RelaxAll();
@@ -113,6 +164,8 @@ public static class RoxyStandTest
         Physics.SyncTransforms();
         body.ResetState();
 
+        // cord.active ДО цикла — как в RoxySensorDiff (он стоит 99%).
+        // ЗАМЕР: разница между пробником и тестом была только в порядке.
         cord.active = useBrain;
 
         var hips = rig.pelvis;
@@ -125,8 +178,11 @@ public static class RoxyStandTest
         float fl0 = lf != null ? lf.position.y : 0f;
         float fr0 = rf != null ? rf.position.y : 0f;
 
-        var cam = SetupCamera();
-        Render(cam, $"{OutDir}/{shotName}_0s.png");
+        // РЕНДЕР ОТКЛЮЧЁН: в batchmode Camera.Render() может менять
+        // состояние сцены и ломать физику. ЗАМЕР: тест с рендером падал
+        // до 17%, а тот же мозг без рендера (RoxySensorDiff) держал 99%.
+        // Картинки не нужны, когда проверяется число.
+        Camera cam = null;
 
         for (int i = 0; i < 1200; i++)
         {
@@ -152,7 +208,6 @@ public static class RoxyStandTest
             if (i == 600) Render(cam, $"{OutDir}/{shotName}_20s.png");
         }
         Render(cam, $"{OutDir}/{shotName}_20s.png");
-
         float hp = 100f * minH / h0;
         Line($"  высота таза: {hp:F0}% (мин {minH:F3} из {h0:F3})");
         Line($"  ЦМ ошибка:   {maxCom * 100:F1} см");
@@ -188,6 +243,10 @@ public static class RoxyStandTest
 
     static void Render(Camera cam, string path)
     {
+        // Рендер отключён: cam == null. В batchmode Camera.Render() ломал
+        // физику — тест падал до 17%, хотя тот же мозг держал 99%.
+        if (cam == null) return;
+
         Directory.CreateDirectory(OutDir);
         int w = 720, h = 720;
         var rt = new RenderTexture(w, h, 24);

@@ -41,6 +41,7 @@ public class RoxyStage16Demo : MonoBehaviour
     float _logT;
     float _acc;
     int _steps;
+    float _gaitPhase;
     bool _started;
     GUIStyle _style, _title;
     StringBuilder _sb = new StringBuilder(1024);
@@ -215,6 +216,19 @@ public class RoxyStage16Demo : MonoBehaviour
             {
                 _acc -= DT;
                 guard++;
+
+                // ФАЗА ПОХОДКИ — ОБЯЗАТЕЛЬНО, если мозг обучен ходьбе.
+                //
+                // ЗАМЕР: сеть получает sin/cos фазы как 2 последних сенсора.
+                // В обучении тренер выставляет cord.gaitPhase каждый шаг.
+                // В плеере этого НЕ БЫЛО, поэтому обученный ходьбе мозг
+                // получал нулевую фазу и стоял на месте.
+                // Период 1 с — длина человеческой походки H_Walking.
+                if (cord != null)
+                {
+                    _gaitPhase += DT;
+                    cord.gaitPhase = Mathf.Repeat(_gaitPhase / 1.0f, 1f);
+                }
 
                 if (cord != null) cord.Think(DT);
                 Physics.Simulate(DT);
