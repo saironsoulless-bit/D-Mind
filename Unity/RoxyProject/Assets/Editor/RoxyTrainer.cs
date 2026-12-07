@@ -1425,6 +1425,9 @@ public static class RoxyTrainer
         // Амплитуды объявлены ЗДЕСЬ, а не внутри блока: они нужны и в формуле
         // фитнеса (стадия «марш на месте»).
         float kneeAmp = 0f, hipAmp = 0f, footAmp = 0f;
+        // Амплитуда КАЖДОГО колена отдельно — для симметрии.
+        // ЗАМЕР: левое 11.5°, правое 1.5° — работала одна нога.
+        float kneeL = 0f, kneeR = 0f;
         if (gaitEnabled && walkN > 0)
         {
             float avgHead = headTiltSum / walkN;     // градусы
@@ -1453,6 +1456,14 @@ public static class RoxyTrainer
             if (kneeN > 0) kneeAmp /= kneeN;
             if (hipN > 0) hipAmp /= hipN;
             if (footN > 0) footAmp /= footN;
+
+            // Амплитуда каждого колена отдельно — для симметрии.
+            for (int ai = 0; ai < MotorJoints.Length; ai++)
+            {
+                float a = Mathf.Max(0f, ampMax[ai] - ampMin[ai]);
+                if (MotorJoints[ai] == "Left Knee") kneeL = a;
+                if (MotorJoints[ai] == "Right Knee") kneeR = a;
+            }
 
             float fKnee = Mathf.Clamp01(kneeAmp / 40f);
             float fHip = Mathf.Clamp01(hipAmp / 20f);
@@ -1614,11 +1625,24 @@ public static class RoxyTrainer
                 Mathf.Min(Mathf.Clamp01(hipAmp / 12f),
                           Mathf.Clamp01(footAmp / 8f)));
 
+            // СИММЕТРИЯ: ОБЕ НОГИ ДОЛЖНЫ РАБОТАТЬ.
+            //
+            // ЗАМЕР (leg_motion): левое колено 11.5°, правое 1.5° —
+            // асимметрия в 7.7 раза. Она работает ОДНОЙ ногой, вторая стоит.
+            // Попеременности при этом быть не может: чтобы ноги шли
+            // в противофазе, обе должны двигаться.
+            //
+            // Симметрия = min(левая, правая) / max(левая, правая).
+            // Работает одна нога — ноль. Работают обе одинаково — единица.
+            float fSymLegs = 0f;
+            if (kneeL > 0.5f || kneeR > 0.5f)
+                fSymLegs = Mathf.Min(kneeL, kneeR) / Mathf.Max(kneeL, kneeR);
+
             // СУММА, а не произведение: стоя попеременность равна нулю,
             // и произведение обнулило бы градиент целиком.
             fit = notFallen
-                ? (0.60f * fMarch + 0.40f * fAltern
-                   + 0.10f * fWalkHead + 0.05f * fWalkPelvis)
+                ? (0.45f * fMarch + 0.25f * fAltern + 0.20f * fSymLegs
+                   + 0.10f * fWalkHead)
                 : 0f;
         }
         else if (squatEnabled)
