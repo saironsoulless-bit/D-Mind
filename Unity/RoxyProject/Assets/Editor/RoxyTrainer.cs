@@ -785,6 +785,30 @@ public static class RoxyTrainer
         // СТАРТОВАЯ ТОЧКА для цели «пройти 5 метров».
         walkStartFwd = rig.pelvis != null ? rig.pelvis.position : Vector3.zero;
 
+        // СТАРТОВЫЙ ТОЛЧОК: СТАВИМ ЕЁ В ПОЗУ ШАГА, А НЕ СТОЙКИ.
+        //
+        // ЗАМЕР (step_test): и стойкий, и обученный мозг давали вперёд
+        // 0.04 м при высоте 99% — она ВЫБИРАЕТ СТОЯТЬ, потому что стоять
+        // безопасно, а шаг ломает стойку.
+        //
+        // Теперь эпизод начинается с фазы клипа, где одна нога поднята
+        // и вынесена. Стоять физически невозможно — надо поставить ногу.
+        if (forwardEnabled)
+        {
+            if (gait == null) gait = RoxyGait.Load(GaitPath);
+            if (gait != null)
+            {
+                RoxyEpisode.PushIntoGait(rig, mus, gait, MotorJoints,
+                                         UnityEngine.Random.value);
+                for (int pw = 0; pw < 3; pw++)
+                {
+                    Physics.Simulate(1f / 60f);
+                    Physics.SyncTransforms();
+                }
+                walkStartFwd = rig.pelvis != null ? rig.pelvis.position : Vector3.zero;
+            }
+        }
+
         // ПОСТАВИТЬ В СТОЙКУ, НО МЫШЦЫ ОСТАВИТЬ НУЛЕВЫМИ.
         //
         // ВАЖНО (причина застоя обучения): раньше здесь вызывался
@@ -1855,7 +1879,20 @@ public static class RoxyTrainer
                 upright = Mathf.Clamp01(1f - (tilt - 15f) / 45f);
             }
 
-            fit = fDist * upright;
+            // ШТРАФ ЗА СТОЯНИЕ: ПУНКТ 2 ИЗ ПЛАНА.
+            //
+            // ЗАМЕР: она выбирает стоять, потому что это безопасно.
+            // Значит стояние должно быть НЕВЫГОДНО, а не просто «ноль очков».
+            // Если за 3 секунды прошла меньше 10 см — эпизод провален.
+            // Это делает стояние ХУЖЕ любого шага.
+            float standPenalty = 1f;
+            {
+                // STEPS уже пройдено к моменту расчёта фитнеса
+                float perSec = Mathf.Abs(dist) / Mathf.Max(0.1f, STEPS * (1f / 60f));
+                if (perSec < 0.03f) standPenalty = 0.1f;   // топчется — штраф
+            }
+
+            fit = fDist * upright * standPenalty;
         }
         else
         {
