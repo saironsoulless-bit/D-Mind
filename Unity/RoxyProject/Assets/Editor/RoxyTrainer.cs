@@ -161,6 +161,34 @@ public static class RoxyTrainer
     /// Здесь каждый эпизод выбирает режим СЛУЧАЙНО (стоять или идти),
     /// и сеть учится переключаться по команде, а не по файлу.
     /// </summary>
+    /// <summary>
+    /// ЦЕЛЬ: ПРОЙТИ 5 МЕТРОВ, ОСТАВАЯСЬ ВЕРТИКАЛЬНОЙ.
+    ///
+    /// ЗАКАЗЧИК: «попробуй дать ей цель — продвинуться на 5 метров вперёд,
+    /// сохраняя вертикальное положение (с допусками наклона вперёд из той же
+    /// анимации)».
+    ///
+    /// ПОЧЕМУ ИМЕННО ТАК: за 16 раундов я перепробовал pose/ee/vel/head —
+    /// и каждая награда обманывалась стоянием. pose 0.64 при колене 0.4°,
+    /// vel 0.93 при неподвижных ногах. Сумма наград даёт «бесплатные очки»
+    /// за любую позу, и отбор выбирает статую.
+    ///
+    /// Здесь ОДНА цель: расстояние. Стоять = 0 метров = 0 очков.
+    /// Обмануть невозможно: чтобы получить очки, надо СДВИНУТЬСЯ.
+    /// Вертикальность — мягкий множитель, чтобы не падала лицом в пол.
+    /// </summary>
+    public static void TrainForward()
+    {
+        forwardEnabled = true;
+        balanceEnabled = false;
+        gaitEnabled = false;
+        squatEnabled = false;
+        leanEnabled = false;
+        pushEnabled = false;
+        MultiMode = false;
+        RunTraining(0, 120, 1);
+    }
+
     public static void TrainAll()
     {
         balanceEnabled = true;
@@ -498,6 +526,10 @@ public static class RoxyTrainer
     // ЗАКАЗЧИК: «собрать 1 спинной мозг который может всё».
     static bool MultiMode = false;
 
+    // РЕЖИМ «ПРОЙТИ 5 МЕТРОВ»: одна награда — расстояние.
+    static bool forwardEnabled = false;
+    static Vector3 walkStartFwd;
+
     // КЭШ СЦЕНЫ: открываем один раз, между эпизодами сбрасываем позу на месте.
     static GameObject _cachedRoot;
     static RagdollRig _cachedRig;
@@ -749,6 +781,9 @@ public static class RoxyTrainer
 
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
+
+        // СТАРТОВАЯ ТОЧКА для цели «пройти 5 метров».
+        walkStartFwd = rig.pelvis != null ? rig.pelvis.position : Vector3.zero;
 
         // ПОСТАВИТЬ В СТОЙКУ, НО МЫШЦЫ ОСТАВИТЬ НУЛЕВЫМИ.
         //
@@ -1796,6 +1831,34 @@ public static class RoxyTrainer
 
         float fit;
 
+        // ЦЕЛЬ «ПРОЙТИ 5 МЕТРОВ» — ОДНА НАГРАДА, НЕОБМАНЫВАЕМАЯ.
+        //
+        // ЗАМЕР (step_definition): все сложные награды давали очки за
+        // стояние: pose 0.64 при колене 0.4°, vel 0.93 при неподвижных
+        // ногах, ee 0.20 при стопах на месте.
+        //
+        // Здесь только расстояние. Стоять = 0 метров = 0 очков.
+        // Обмануть невозможно: чтобы получить очки, надо СДВИНУТЬСЯ.
+        // Вертикальность — МНОЖИТЕЛЬ (не слагаемое): упала лицом в пол —
+        // очков нет, даже если пролетела далеко.
+        if (forwardEnabled)
+        {
+            float dist = Vector3.Dot(rig.pelvis.position - walkStartFwd, Vector3.forward);
+            float fDist = Mathf.Clamp01(dist / 5.0f);
+
+            var chestFwd = FindMotorJoint(root, "Chest");
+            float upright = 1f;
+            if (chestFwd != null && rig.pelvis != null)
+            {
+                Vector3 up = chestFwd.position - rig.pelvis.position;
+                float tilt = up.sqrMagnitude > 1e-6f ? Vector3.Angle(up, Vector3.up) : 90f;
+                upright = Mathf.Clamp01(1f - (tilt - 15f) / 45f);
+            }
+
+            fit = fDist * upright;
+        }
+        else
+        {
         // МУЛЬТИРЕЖИМ: ветка выбирается по РЕЖИМУ ЭПИЗОДА, а не по флагу.
         // Один мозг должен уметь и стоять, и идти — режим решает, что делать.
         bool doBalance = MultiMode ? (episodeMode == 0) : balanceEnabled;
@@ -2052,9 +2115,13 @@ public static class RoxyTrainer
             fit -= 0.04f * totalAct;
             fit += 0.04f * fPattern;
         }
+        }   // конец else для forwardEnabled
 
         // записать для отладки
-        lastFitnessDetail = gaitEnabled
+        lastFitnessDetail = forwardEnabled
+            ? $"ЦЕЛЬ 5М: прошла {Vector3.Dot(rig.pelvis.position - walkStartFwd, Vector3.forward):F2} м " +
+              $"выс {100f * minHeight / h0:F0}%"
+            : gaitEnabled
             ? $"ХОДЬБА pose {fGait:F2} ee {fStride:F2} vel {fVel:F2} fwd {fAdvance:F2} " +
               $"head {fWalkHead:F2} | колено {kneeAmp:F0}° " +
               $"выс {100f * minHeight / h0:F0}%"
