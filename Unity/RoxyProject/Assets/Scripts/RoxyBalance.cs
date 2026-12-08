@@ -75,6 +75,8 @@ public class RoxyBalance : MonoBehaviour
     public float ankleCmdL, ankleCmdR, hipCmdL, hipCmdR;
     public float tiltFwdDeg, tiltSideDeg;
     public Transform pelvis;
+    /// <summary>Грудь — для честного замера наклона (вектор таз→грудь).</summary>
+    public Transform chest;
 
     Vector3 _prevCom;
     float _swayAcc, _swayT;
@@ -103,6 +105,8 @@ public class RoxyBalance : MonoBehaviour
         if (muscles != null) muscles.EnsureInit();
         if (leftFoot == null) leftFoot = FindBone("Left Foot");
         if (rightFoot == null) rightFoot = FindBone("Right Foot");
+        if (chest == null) chest = FindBone("Chest");
+        if (pelvis == null) pelvis = FindBone("Hips");
         if (pelvis == null) pelvis = FindBone("Hips");
     }
 
@@ -151,13 +155,36 @@ public class RoxyBalance : MonoBehaviour
         err.y = 0f;                                   // вертикаль держит опора
         comError = err.magnitude;
 
-        // наклон таза — тоже замер, считается всегда
+        // НАКЛОН — ЧЕРЕЗ ВЕКТОР ТАЗ→ГРУДЬ, А НЕ pelvis.up.
+        //
+        // БАГ (замер tilt_sensor): расхождение сенсора с реальным креном
+        // достигало 13.4° при пороге 2°. Сенсор показывал 0.1°, реально 13.3°.
+        //
+        // ПРИЧИНА 1: pelvis.up у этого скелета ПЕРЕВЁРНУТ —
+        //   (0.001, -0.982, 0.187), угол от вертикали 169.2°.
+        //   Значит Dot(up, right) ≈ 0 всегда, и крен не виден.
+        //
+        // ПРИЧИНА 2: Dot(up, right) — это СИНУС угла, а не угол.
+        //   Для 13° получается sin(13°)*57.3 = 12.9 — почти совпадает,
+        //   но знак и ось зависят от ориентации up.
+        //
+        // ТЕПЕРЬ: берём вектор таз→грудь и раскладываем через Atan2 —
+        // это ЧЕСТНЫЙ угол в плоскости, не зависящий от ориентации up.
         float tiltFwd = 0f, tiltSide = 0f;
-        if (pelvis != null)
+        if (pelvis != null && chest != null)
         {
-            Vector3 up = pelvis.up;
-            tiltFwd = Vector3.Dot(up, Vector3.forward) * Mathf.Rad2Deg;
-            tiltSide = Vector3.Dot(up, Vector3.right) * Mathf.Rad2Deg;
+            Vector3 v = chest.position - pelvis.position;
+            float upAbs = Mathf.Abs(v.y) + 1e-6f;
+            tiltSide = Mathf.Atan2(v.x, upAbs) * Mathf.Rad2Deg;
+            tiltFwd = Mathf.Atan2(v.z, upAbs) * Mathf.Rad2Deg;
+        }
+        else if (pelvis != null)
+        {
+            // запасной путь: перевёрнутый up разворачиваем
+            Vector3 up = -pelvis.up;
+            if (up.y < 0f) up = -up;
+            tiltFwd = Mathf.Asin(Mathf.Clamp(Vector3.Dot(up, Vector3.forward), -1f, 1f)) * Mathf.Rad2Deg;
+            tiltSide = Mathf.Asin(Mathf.Clamp(Vector3.Dot(up, Vector3.right), -1f, 1f)) * Mathf.Rad2Deg;
         }
         tiltFwdDeg = tiltFwd;
         tiltSideDeg = tiltSide;
