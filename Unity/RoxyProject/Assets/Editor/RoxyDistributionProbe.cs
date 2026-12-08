@@ -8,20 +8,20 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// РАСПРЕДЕЛЕНИЯ comError и sumSq НА ТЕКУЩЕЙ СТОЙКЕ.
+/// Р РђРЎРџР Р•Р”Р•Р›Р•РќРРЇ comError Рё sumSq РќРђ РўР•РљРЈР©Р•Р™ РЎРўРћР™РљР•.
 ///
-/// Зачем: перед добавлением новых наград (шаг, мяч) надо знать, в каком
-/// диапазоне живут старые, чтобы новая награда не заглушила бонус за ЦМ.
+/// Р—Р°С‡РµРј: РїРµСЂРµРґ РґРѕР±Р°РІР»РµРЅРёРµРј РЅРѕРІС‹С… РЅР°РіСЂР°Рґ (С€Р°Рі, РјСЏС‡) РЅР°РґРѕ Р·РЅР°С‚СЊ, РІ РєР°РєРѕРј
+/// РґРёР°РїР°Р·РѕРЅРµ Р¶РёРІСѓС‚ СЃС‚Р°СЂС‹Рµ, С‡С‚РѕР±С‹ РЅРѕРІР°СЏ РЅР°РіСЂР°РґР° РЅРµ Р·Р°РіР»СѓС€РёР»Р° Р±РѕРЅСѓСЃ Р·Р° Р¦Рњ.
 ///
-/// Снимаем на рабочем мозге в режиме инференса (не обучения), 60 секунд:
-///   • comError — расстояние от проекции ЦМ до середины стоп;
-///   • sumSq    — сумма квадратов угловых скоростей всех тел;
-///   • comBonus = 0.30 * exp(-15 * comError);
-///   • quietPenalty = -0.005 * sumSq;
-///   • отношение |quietPenalty| / comBonus.
+/// РЎРЅРёРјР°РµРј РЅР° СЂР°Р±РѕС‡РµРј РјРѕР·РіРµ РІ СЂРµР¶РёРјРµ РёРЅС„РµСЂРµРЅСЃР° (РЅРµ РѕР±СѓС‡РµРЅРёСЏ), 60 СЃРµРєСѓРЅРґ:
+///   вЂў comError вЂ” СЂР°СЃСЃС‚РѕСЏРЅРёРµ РѕС‚ РїСЂРѕРµРєС†РёРё Р¦Рњ РґРѕ СЃРµСЂРµРґРёРЅС‹ СЃС‚РѕРї;
+///   вЂў sumSq    вЂ” СЃСѓРјРјР° РєРІР°РґСЂР°С‚РѕРІ СѓРіР»РѕРІС‹С… СЃРєРѕСЂРѕСЃС‚РµР№ РІСЃРµС… С‚РµР»;
+///   вЂў comBonus = 0.30 * exp(-15 * comError);
+///   вЂў quietPenalty = -0.005 * sumSq;
+///   вЂў РѕС‚РЅРѕС€РµРЅРёРµ |quietPenalty| / comBonus.
 ///
-/// Считаем медиану, 90-й перцентиль, максимум. По ним видно, адекватен ли
-/// коэффициент 15 и не душит ли штраф за дрожь.
+/// РЎС‡РёС‚Р°РµРј РјРµРґРёР°РЅСѓ, 90-Р№ РїРµСЂС†РµРЅС‚РёР»СЊ, РјР°РєСЃРёРјСѓРј. РџРѕ РЅРёРј РІРёРґРЅРѕ, Р°РґРµРєРІР°С‚РµРЅ Р»Рё
+/// РєРѕСЌС„С„РёС†РёРµРЅС‚ 15 Рё РЅРµ РґСѓС€РёС‚ Р»Рё С€С‚СЂР°С„ Р·Р° РґСЂРѕР¶СЊ.
 /// </summary>
 public static class RoxyDistributionProbe
 {
@@ -37,11 +37,11 @@ public static class RoxyDistributionProbe
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
 
-    [MenuItem("Roxy/Распределения comError и sumSq")]
+    [MenuItem("Roxy/Р Р°СЃРїСЂРµРґРµР»РµРЅРёСЏ comError Рё sumSq")]
     public static void Run()
     {
         R.Clear();
-        Line($"# РАСПРЕДЕЛЕНИЯ comError И sumSq  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р РђРЎРџР Р•Р”Р•Р›Р•РќРРЇ comError Р sumSq  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -53,6 +53,9 @@ public static class RoxyDistributionProbe
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -85,7 +88,7 @@ public static class RoxyDistributionProbe
         var penalties = new List<float>();
         var csv = new StringBuilder("t,comError,sumSq,comBonus,quietPenalty,ratio\n");
 
-        const int STEPS = 3600;   // 60 секунд
+        const int STEPS = 3600;   // 60 СЃРµРєСѓРЅРґ
 
         for (int i = 0; i < STEPS; i++)
         {
@@ -94,7 +97,7 @@ public static class RoxyDistributionProbe
             Physics.SyncTransforms();
             body.Step(1f / 60f);
 
-            if (i < 60) continue;   // прогрев
+            if (i < 60) continue;   // РїСЂРѕРіСЂРµРІ
 
             float comErr = body.comError;
 
@@ -115,8 +118,8 @@ public static class RoxyDistributionProbe
                 csv.AppendLine($"{i / 60f:F3},{comErr:F5},{sumSq:F5},{comBonus:F5},{quietPenalty:F5},{ratio:F5}");
         }
 
-        Report(Line, "comError (м)", comErrs);
-        Report(Line, "sumSq (рад²/с²)", sumSqs);
+        Report(Line, "comError (Рј)", comErrs);
+        Report(Line, "sumSq (СЂР°РґВІ/СЃВІ)", sumSqs);
         Report(Line, "comBonus", comBonuses);
         Report(Line, "quietPenalty", penalties);
 
@@ -127,27 +130,27 @@ public static class RoxyDistributionProbe
         float ratioP90 = Percentile(penalties.Select(Mathf.Abs).ToList(), 0.9f) / Mathf.Max(1e-6f, Percentile(comBonuses, 0.1f));
 
         Line("");
-        Line("=== ВЕРДИКТ ПО КОЭФФИЦИЕНТАМ ===");
-        Line($"  медиана comError: {medCom * 100:F2} см");
-        Line($"  exp(-15 * медиана) = {Mathf.Exp(-15f * medCom):F3}");
-        Line($"  бонус при медиане: {medBonus:F3}");
+        Line("=== Р’Р•Р Р”РРљРў РџРћ РљРћР­Р¤Р¤РР¦РР•РќРўРђРњ ===");
+        Line($"  РјРµРґРёР°РЅР° comError: {medCom * 100:F2} СЃРј");
+        Line($"  exp(-15 * РјРµРґРёР°РЅР°) = {Mathf.Exp(-15f * medCom):F3}");
+        Line($"  Р±РѕРЅСѓСЃ РїСЂРё РјРµРґРёР°РЅРµ: {medBonus:F3}");
 
-        // подобрать k так, чтобы exp(-k*median) = 0.6
+        // РїРѕРґРѕР±СЂР°С‚СЊ k С‚Р°Рє, С‡С‚РѕР±С‹ exp(-k*median) = 0.6
         float kIdeal = medCom > 1e-5f ? -Mathf.Log(0.6f) / medCom : 15f;
-        Line($"  для exp(-k*медиана)=0.6 нужно k = {kIdeal:F1} (сейчас 15)");
+        Line($"  РґР»СЏ exp(-k*РјРµРґРёР°РЅР°)=0.6 РЅСѓР¶РЅРѕ k = {kIdeal:F1} (СЃРµР№С‡Р°СЃ 15)");
 
         Line("");
-        Line($"  медиана |quietPenalty| / comBonus: {ratioMed * 100:F1}%");
-        Line($"  по 90-му перцентилю: {ratioP90 * 100:F1}%");
-        Line("  (рабочий коридор 1-13%)");
+        Line($"  РјРµРґРёР°РЅР° |quietPenalty| / comBonus: {ratioMed * 100:F1}%");
+        Line($"  РїРѕ 90-РјСѓ РїРµСЂС†РµРЅС‚РёР»СЋ: {ratioP90 * 100:F1}%");
+        Line("  (СЂР°Р±РѕС‡РёР№ РєРѕСЂРёРґРѕСЂ 1-13%)");
 
         Line("");
         if (ratioMed > 0.13f)
-            Line("  ВНИМАНИЕ: штраф за дрожь душит движение — при добавлении шага");
+            Line("  Р’РќРРњРђРќРР•: С€С‚СЂР°С„ Р·Р° РґСЂРѕР¶СЊ РґСѓС€РёС‚ РґРІРёР¶РµРЅРёРµ вЂ” РїСЂРё РґРѕР±Р°РІР»РµРЅРёРё С€Р°РіР°");
         else if (ratioMed < 0.01f)
-            Line("  ВНИМАНИЕ: штраф за дрожь слишком слаб — возможна дрожь");
+            Line("  Р’РќРРњРђРќРР•: С€С‚СЂР°С„ Р·Р° РґСЂРѕР¶СЊ СЃР»РёС€РєРѕРј СЃР»Р°Р± вЂ” РІРѕР·РјРѕР¶РЅР° РґСЂРѕР¶СЊ");
         else
-            Line("  штраф в рабочем коридоре, можно добавлять мяч");
+            Line("  С€С‚СЂР°С„ РІ СЂР°Р±РѕС‡РµРј РєРѕСЂРёРґРѕСЂРµ, РјРѕР¶РЅРѕ РґРѕР±Р°РІР»СЏС‚СЊ РјСЏС‡");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
@@ -158,8 +161,8 @@ public static class RoxyDistributionProbe
     static void Report(Action<string> Line, string name, List<float> v)
     {
         if (v.Count == 0) return;
-        Line($"{name,-18}: медиана {Median(v):F4}, среднее {v.Average():F4}, " +
-             $"90% {Percentile(v, 0.9f):F4}, макс {v.Max():F4}");
+        Line($"{name,-18}: РјРµРґРёР°РЅР° {Median(v):F4}, СЃСЂРµРґРЅРµРµ {v.Average():F4}, " +
+             $"90% {Percentile(v, 0.9f):F4}, РјР°РєСЃ {v.Max():F4}");
     }
 
     static float Median(List<float> v)

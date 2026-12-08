@@ -6,18 +6,18 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ЧТО ЛОМАЕТ СТОЙКУ: УГЛЫ ИЛИ СИЛА.
+/// Р§РўРћ Р›РћРњРђР•Рў РЎРўРћР™РљРЈ: РЈР“Р›Р« РР›Р РЎРР›Рђ.
 ///
-/// Замер stand_test: с сетью 12%, а с сетью + толчок 99%. Значит сеть
-/// иногда попадает в хорошую ветку, иногда в плохую — шум.
+/// Р—Р°РјРµСЂ stand_test: СЃ СЃРµС‚СЊСЋ 12%, Р° СЃ СЃРµС‚СЊСЋ + С‚РѕР»С‡РѕРє 99%. Р—РЅР°С‡РёС‚ СЃРµС‚СЊ
+/// РёРЅРѕРіРґР° РїРѕРїР°РґР°РµС‚ РІ С…РѕСЂРѕС€СѓСЋ РІРµС‚РєСѓ, РёРЅРѕРіРґР° РІ РїР»РѕС…СѓСЋ вЂ” С€СѓРј.
 ///
-/// Замер activation: при ПОСТОЯННОЙ активации 0.6-1.0 и цели «поза покоя»
-/// она стоит 99% стабильно. Значит сила достаточна.
+/// Р—Р°РјРµСЂ activation: РїСЂРё РџРћРЎРўРћРЇРќРќРћР™ Р°РєС‚РёРІР°С†РёРё 0.6-1.0 Рё С†РµР»Рё В«РїРѕР·Р° РїРѕРєРѕСЏВ»
+/// РѕРЅР° СЃС‚РѕРёС‚ 99% СЃС‚Р°Р±РёР»СЊРЅРѕ. Р—РЅР°С‡РёС‚ СЃРёР»Р° РґРѕСЃС‚Р°С‚РѕС‡РЅР°.
 ///
-/// Гипотеза: сеть ломает стойку тем, что задаёт БОЛЬШИЕ УГЛЫ. Для стояния
-/// нужны малые коррекции, а не полный диапазон сустава.
+/// Р“РёРїРѕС‚РµР·Р°: СЃРµС‚СЊ Р»РѕРјР°РµС‚ СЃС‚РѕР№РєСѓ С‚РµРј, С‡С‚Рѕ Р·Р°РґР°С‘С‚ Р‘РћР›Р¬РЁРР• РЈР“Р›Р«. Р”Р»СЏ СЃС‚РѕСЏРЅРёСЏ
+/// РЅСѓР¶РЅС‹ РјР°Р»С‹Рµ РєРѕСЂСЂРµРєС†РёРё, Р° РЅРµ РїРѕР»РЅС‹Р№ РґРёР°РїР°Р·РѕРЅ СЃСѓСЃС‚Р°РІР°.
 ///
-/// Проверяем: постоянная сила 0.9 + углы, масштабированные на k.
+/// РџСЂРѕРІРµСЂСЏРµРј: РїРѕСЃС‚РѕСЏРЅРЅР°СЏ СЃРёР»Р° 0.9 + СѓРіР»С‹, РјР°СЃС€С‚Р°Р±РёСЂРѕРІР°РЅРЅС‹Рµ РЅР° k.
 /// </summary>
 public static class RoxyAngleProbe
 {
@@ -26,13 +26,13 @@ public static class RoxyAngleProbe
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
-    [MenuItem("Roxy/Масштаб углов")]
+    [MenuItem("Roxy/РњР°СЃС€С‚Р°Р± СѓРіР»РѕРІ")]
     public static void Run()
     {
         R.Clear();
-        Line($"# МАСШТАБ УГЛОВ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РњРђРЎРЁРўРђР‘ РЈР“Р›РћР’  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
-        Line("сила | масштаб угла | высота | ЦМ | вердикт");
+        Line("СЃРёР»Р° | РјР°СЃС€С‚Р°Р± СѓРіР»Р° | РІС‹СЃРѕС‚Р° | Р¦Рњ | РІРµСЂРґРёРєС‚");
         Line("-----|--------------|--------|-----|--------");
 
         foreach (float force in new[] { 0.7f, 0.9f, 1.0f })
@@ -40,8 +40,8 @@ public static class RoxyAngleProbe
             foreach (float k in new[] { 0f, 0.05f, 0.1f, 0.2f, 0.4f, 1.0f })
             {
                 var (h, com) = RunOne(force, k);
-                string v = h > 85f ? "СТОИТ" : (h > 50f ? "просела" : "упала");
-                Line($"{force,4:F1} | {k,12:F2} | {h,5:F0}% | {com,4:F1} см | {v}");
+                string v = h > 85f ? "РЎРўРћРРў" : (h > 50f ? "РїСЂРѕСЃРµР»Р°" : "СѓРїР°Р»Р°");
+                Line($"{force,4:F1} | {k,12:F2} | {h,5:F0}% | {com,4:F1} СЃРј | {v}");
             }
         }
 
@@ -58,6 +58,9 @@ public static class RoxyAngleProbe
         var mus = root.GetComponent<RoxyMuscles>();
         var body = root.GetComponent<RoxyBalance>();
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
 
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
@@ -75,7 +78,7 @@ public static class RoxyAngleProbe
         float minH = h0;
         float comSum = 0f;
 
-        // синусоидальный «угол» — имитация выхода сети, амплитуда по k
+        // СЃРёРЅСѓСЃРѕРёРґР°Р»СЊРЅС‹Р№ В«СѓРіРѕР»В» вЂ” РёРјРёС‚Р°С†РёСЏ РІС‹С…РѕРґР° СЃРµС‚Рё, Р°РјРїР»РёС‚СѓРґР° РїРѕ k
         for (int i = 0; i < 600; i++)
         {
             float t = i / 60f;
@@ -85,7 +88,7 @@ public static class RoxyAngleProbe
                 var j = m.joint;
                 if (j == null) { idx++; continue; }
 
-                // псевдо-выход сети: медленная волна, разная для суставов
+                // РїСЃРµРІРґРѕ-РІС‹С…РѕРґ СЃРµС‚Рё: РјРµРґР»РµРЅРЅР°СЏ РІРѕР»РЅР°, СЂР°Р·РЅР°СЏ РґР»СЏ СЃСѓСЃС‚Р°РІРѕРІ
                 float wave = Mathf.Sin(t * 2f + idx * 0.7f) * angleScale;
 
                 j.rotationDriveMode = RotationDriveMode.Slerp;
@@ -95,7 +98,7 @@ public static class RoxyAngleProbe
                 d.maximumForce = RoxyMuscles.ForceFor(m.group) * force;
                 j.slerpDrive = d;
 
-                // диапазон сустава
+                // РґРёР°РїР°Р·РѕРЅ СЃСѓСЃС‚Р°РІР°
                 float lo = j.lowAngularXLimit.limit;
                 float hi = j.highAngularXLimit.limit;
                 if (m.bone.Contains("Knee") || m.bone.Contains("Elbow"))

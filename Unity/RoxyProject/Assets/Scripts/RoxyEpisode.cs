@@ -99,11 +99,26 @@ public static class RoxyEpisode
         rig.ResetPose();
         Physics.SyncTransforms();
 
+        // ПРОГРЕВ: 5 шагов, чтобы тела «уселись» на пол.
         for (int w = 0; w < 5; w++)
         {
             Physics.Simulate(1f / 60f);
             Physics.SyncTransforms();
         }
+
+        // ОБНУЛИТЬ СКОРОСТИ И ВЕРНУТЬ ПОЗУ ПОСЛЕ ПРОГРЕВА.
+        //
+        // ЗАМЕР (diff_probe): h0 был 0.867 / 0.871 / 0.867 — РАЗНЫЙ.
+        // Значит стартовая поза не восстанавливалась точно: прогрев
+        // «сдвигал» тела, и следующий эпизод стартовал из другой позы.
+        // Отсюда разброс времени падения 2.2 / 2.4 / 3.2 с.
+        //
+        // Теперь: прогрев -> обнулить скорости -> ВЕРНУТЬ ПОЗУ -> замерить.
+        foreach (var rb in rig.bodies)
+            if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+
+        rig.ResetPose();              // вернуть позу ПОСЛЕ прогрева
+        Physics.SyncTransforms();
 
         foreach (var rb in rig.bodies)
             if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }

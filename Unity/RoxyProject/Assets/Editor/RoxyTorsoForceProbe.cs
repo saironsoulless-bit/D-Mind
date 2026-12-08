@@ -6,16 +6,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ДОХОДИТ ЛИ СИЛА ДО ТОРСА — прямой замер в шарнирах.
+/// Р”РћРҐРћР”РРў Р›Р РЎРР›Рђ Р”Рћ РўРћР РЎРђ вЂ” РїСЂСЏРјРѕР№ Р·Р°РјРµСЂ РІ С€Р°СЂРЅРёСЂР°С….
 ///
-/// СКРИНШОТ ЗАКАЗЧИКА показал:
-///   Напряжение: Шея 0.0%   Голова 0.0%
-///   Spine 24.1° (предел ±10° — ПРОБОЙ)
-///   «не выглядит как управляемая спина»
+/// РЎРљР РРќРЁРћРў Р—РђРљРђР—Р§РРљРђ РїРѕРєР°Р·Р°Р»:
+///   РќР°РїСЂСЏР¶РµРЅРёРµ: РЁРµСЏ 0.0%   Р“РѕР»РѕРІР° 0.0%
+///   Spine 24.1В° (РїСЂРµРґРµР» В±10В° вЂ” РџР РћР‘РћР™)
+///   В«РЅРµ РІС‹РіР»СЏРґРёС‚ РєР°Рє СѓРїСЂР°РІР»СЏРµРјР°СЏ СЃРїРёРЅР°В»
 ///
-/// Значит сеть выдаёт команды, но в шарнир торса сила не приходит,
-/// ЛИБО приходит нулевая. Проверяем напрямую: после Think() читаем
-/// slerpDrive.positionSpring и maximumForce у каждого сустава.
+/// Р—РЅР°С‡РёС‚ СЃРµС‚СЊ РІС‹РґР°С‘С‚ РєРѕРјР°РЅРґС‹, РЅРѕ РІ С€Р°СЂРЅРёСЂ С‚РѕСЂСЃР° СЃРёР»Р° РЅРµ РїСЂРёС…РѕРґРёС‚,
+/// Р›РР‘Рћ РїСЂРёС…РѕРґРёС‚ РЅСѓР»РµРІР°СЏ. РџСЂРѕРІРµСЂСЏРµРј РЅР°РїСЂСЏРјСѓСЋ: РїРѕСЃР»Рµ Think() С‡РёС‚Р°РµРј
+/// slerpDrive.positionSpring Рё maximumForce Сѓ РєР°Р¶РґРѕРіРѕ СЃСѓСЃС‚Р°РІР°.
 /// </summary>
 public static class RoxyTorsoForceProbe
 {
@@ -24,14 +24,14 @@ public static class RoxyTorsoForceProbe
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
-    [MenuItem("Roxy/Доходит ли сила до торса")]
+    [MenuItem("Roxy/Р”РѕС…РѕРґРёС‚ Р»Рё СЃРёР»Р° РґРѕ С‚РѕСЂСЃР°")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ДОХОДИТ ЛИ СИЛА ДО ТОРСА  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р”РћРҐРћР”РРў Р›Р РЎРР›Рђ Р”Рћ РўРћР РЎРђ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
-        // прогрев
+        // РїСЂРѕРіСЂРµРІ
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
         for (int q = 0; q < 10; q++) Physics.Simulate(1f / 60f);
@@ -45,6 +45,9 @@ public static class RoxyTorsoForceProbe
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = new[]
@@ -57,12 +60,12 @@ public static class RoxyTorsoForceProbe
         cord.EnsureInit();
         cord.LoadBrain();
 
-        Line($"сенсоров {cord.SensorCount}, выходов {cord.MotorCount}, " +
-             $"мозг {(cord.brain != null ? cord.brain.nIn + "x" + cord.brain.nOut : "НЕТ")}");
+        Line($"СЃРµРЅСЃРѕСЂРѕРІ {cord.SensorCount}, РІС‹С…РѕРґРѕРІ {cord.MotorCount}, " +
+             $"РјРѕР·Рі {(cord.brain != null ? cord.brain.nIn + "x" + cord.brain.nOut : "РќР•Рў")}");
 
         if (cord.brain == null || cord.brain.nIn != cord.SensorCount)
         {
-            Line("!!! МОЗГ НЕ СОВПАЛ ПО РАЗМЕРНОСТИ — будет случайный");
+            Line("!!! РњРћР—Р“ РќР• РЎРћР’РџРђР› РџРћ Р РђР—РњР•Р РќРћРЎРўР вЂ” Р±СѓРґРµС‚ СЃР»СѓС‡Р°Р№РЅС‹Р№");
             Finish(); return;
         }
 
@@ -86,8 +89,8 @@ public static class RoxyTorsoForceProbe
         cord.active = true;
 
         Line("");
-        Line("=== ПОСЛЕ Think(): что реально в шарнирах ===");
-        Line($"{"сустав",-14} | {"выход сети",11} | {"spring",8} | {"maxForce",9} | {"target°",8} | группа");
+        Line("=== РџРћРЎР›Р• Think(): С‡С‚Рѕ СЂРµР°Р»СЊРЅРѕ РІ С€Р°СЂРЅРёСЂР°С… ===");
+        Line($"{"СЃСѓСЃС‚Р°РІ",-14} | {"РІС‹С…РѕРґ СЃРµС‚Рё",11} | {"spring",8} | {"maxForce",9} | {"targetВ°",8} | РіСЂСѓРїРїР°");
         Line("---------------|-------------|----------|-----------|----------|--------");
 
         for (int step = 0; step < 3; step++)
@@ -106,9 +109,9 @@ public static class RoxyTorsoForceProbe
             Transform t = null;
             foreach (var x in root.GetComponentsInChildren<Transform>(true))
                 if (x.name == names[i]) { t = x; break; }
-            if (t == null) { Line($"{names[i],-14} | НЕ НАЙДЕН"); continue; }
+            if (t == null) { Line($"{names[i],-14} | РќР• РќРђР™Р”Р•Рќ"); continue; }
             var j = t.GetComponent<ConfigurableJoint>();
-            if (j == null) { Line($"{names[i],-14} | нет шарнира"); continue; }
+            if (j == null) { Line($"{names[i],-14} | РЅРµС‚ С€Р°СЂРЅРёСЂР°"); continue; }
 
             string grp = "-";
             foreach (var m in mus.All) if (m.bone == names[i]) { grp = m.group; break; }
@@ -125,9 +128,9 @@ public static class RoxyTorsoForceProbe
         }
 
         Line("");
-        Line("=== ВЕРДИКТ ===");
-        Line("Если у Spine/Chest/Neck/Head maximumForce = 0 — сила до них НЕ доходит,");
-        Line("и «болтающаяся спина» именно от этого, а не от обучения.");
+        Line("=== Р’Р•Р Р”РРљРў ===");
+        Line("Р•СЃР»Рё Сѓ Spine/Chest/Neck/Head maximumForce = 0 вЂ” СЃРёР»Р° РґРѕ РЅРёС… РќР• РґРѕС…РѕРґРёС‚,");
+        Line("Рё В«Р±РѕР»С‚Р°СЋС‰Р°СЏСЃСЏ СЃРїРёРЅР°В» РёРјРµРЅРЅРѕ РѕС‚ СЌС‚РѕРіРѕ, Р° РЅРµ РѕС‚ РѕР±СѓС‡РµРЅРёСЏ.");
 
         Finish();
     }

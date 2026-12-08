@@ -6,17 +6,17 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ПРОВЕРКА: НЕ АРТЕФАКТ ЛИ ФИТНЕС 0.997.
+/// РџР РћР’Р•Р РљРђ: РќР• РђР РўР•Р¤РђРљРў Р›Р Р¤РРўРќР•РЎ 0.997.
 ///
-/// Обучение дало 0.997 с первого поколения — все компоненты идеальны.
-/// Это подозрительно: либо детерминизм вылечил всё, либо поза покоя
-/// «залипла» и кукла просто стоит в захваченной позе без реальной работы.
+/// РћР±СѓС‡РµРЅРёРµ РґР°Р»Рѕ 0.997 СЃ РїРµСЂРІРѕРіРѕ РїРѕРєРѕР»РµРЅРёСЏ вЂ” РІСЃРµ РєРѕРјРїРѕРЅРµРЅС‚С‹ РёРґРµР°Р»СЊРЅС‹.
+/// Р­С‚Рѕ РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ: Р»РёР±Рѕ РґРµС‚РµСЂРјРёРЅРёР·Рј РІС‹Р»РµС‡РёР» РІСЃС‘, Р»РёР±Рѕ РїРѕР·Р° РїРѕРєРѕСЏ
+/// В«Р·Р°Р»РёРїР»Р°В» Рё РєСѓРєР»Р° РїСЂРѕСЃС‚Рѕ СЃС‚РѕРёС‚ РІ Р·Р°С…РІР°С‡РµРЅРЅРѕР№ РїРѕР·Рµ Р±РµР· СЂРµР°Р»СЊРЅРѕР№ СЂР°Р±РѕС‚С‹.
 ///
-/// Проверяем:
-///   1. реально ли сеть что-то делает (меняются ли выходы)
-///   2. падает ли она БЕЗ сети (контроль)
-///   3. стоит ли она, если подтолкнуть
-///   4. какие силы реально подаются
+/// РџСЂРѕРІРµСЂСЏРµРј:
+///   1. СЂРµР°Р»СЊРЅРѕ Р»Рё СЃРµС‚СЊ С‡С‚Рѕ-С‚Рѕ РґРµР»Р°РµС‚ (РјРµРЅСЏСЋС‚СЃСЏ Р»Рё РІС‹С…РѕРґС‹)
+///   2. РїР°РґР°РµС‚ Р»Рё РѕРЅР° Р‘Р•Р— СЃРµС‚Рё (РєРѕРЅС‚СЂРѕР»СЊ)
+///   3. СЃС‚РѕРёС‚ Р»Рё РѕРЅР°, РµСЃР»Рё РїРѕРґС‚РѕР»РєРЅСѓС‚СЊ
+///   4. РєР°РєРёРµ СЃРёР»С‹ СЂРµР°Р»СЊРЅРѕ РїРѕРґР°СЋС‚СЃСЏ
 /// </summary>
 public static class RoxyFitnessVerify
 {
@@ -30,28 +30,28 @@ public static class RoxyFitnessVerify
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
 
-    [MenuItem("Roxy/Проверка фитнеса")]
+    [MenuItem("Roxy/РџСЂРѕРІРµСЂРєР° С„РёС‚РЅРµСЃР°")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ПРОВЕРКА ФИТНЕСА  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РџР РћР’Р•Р РљРђ Р¤РРўРќР•РЎРђ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
 
         var brainPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
-        Line($"мозг: {(File.Exists(brainPath) ? "есть" : "НЕТ")}");
+        Line($"РјРѕР·Рі: {(File.Exists(brainPath) ? "РµСЃС‚СЊ" : "РќР•Рў")}");
 
-        // --- 1. С СЕТЬЮ ---
+        // --- 1. РЎ РЎР•РўР¬Р® ---
         Line("");
-        Line("=== 1. С НЕЙРОСЕТЬЮ (10 с) ===");
+        Line("=== 1. РЎ РќР•Р™Р РћРЎР•РўР¬Р® (10 СЃ) ===");
         RunTrial(true, 0f);
 
-        // --- 2. БЕЗ СЕТИ (контроль) ---
+        // --- 2. Р‘Р•Р— РЎР•РўР (РєРѕРЅС‚СЂРѕР»СЊ) ---
         Line("");
-        Line("=== 2. БЕЗ СЕТИ (контроль, должна упасть) ===");
+        Line("=== 2. Р‘Р•Р— РЎР•РўР (РєРѕРЅС‚СЂРѕР»СЊ, РґРѕР»Р¶РЅР° СѓРїР°СЃС‚СЊ) ===");
         RunTrial(false, 0f);
 
-        // --- 3. С СЕТЬЮ + ТОЛЧОК ---
+        // --- 3. РЎ РЎР•РўР¬Р® + РўРћР›Р§РћРљ ---
         Line("");
-        Line("=== 3. С СЕТЬЮ + ТОЛЧОК 200 Н вбок ===");
+        Line("=== 3. РЎ РЎР•РўР¬Р® + РўРћР›Р§РћРљ 200 Рќ РІР±РѕРє ===");
         RunTrial(true, 200f);
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
@@ -72,6 +72,9 @@ public static class RoxyFitnessVerify
         if (cord == null) cord = root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -102,7 +105,7 @@ public static class RoxyFitnessVerify
         float minH = h0;
         float maxCom = 0f, maxTilt = 0f;
 
-        // статистика по выходам сети
+        // СЃС‚Р°С‚РёСЃС‚РёРєР° РїРѕ РІС‹С…РѕРґР°Рј СЃРµС‚Рё
         float outMin = 999f, outMax = -999f;
         float forceSum = 0f; int forceN = 0;
 
@@ -134,7 +137,7 @@ public static class RoxyFitnessVerify
                     outMin = Mathf.Min(outMin, v);
                     outMax = Mathf.Max(outMax, v);
                 }
-                // сумма реальных сил приводов
+                // СЃСѓРјРјР° СЂРµР°Р»СЊРЅС‹С… СЃРёР» РїСЂРёРІРѕРґРѕРІ
                 foreach (var m in mus.All)
                 {
                     forceSum += m.joint.slerpDrive.maximumForce;
@@ -144,13 +147,13 @@ public static class RoxyFitnessVerify
         }
 
         float hPct = 100f * minH / h0;
-        Line($"  высота: {hPct:F0}%   ЦМ макс: {maxCom * 100:F1} см   наклон макс: {maxTilt:F1}°");
+        Line($"  РІС‹СЃРѕС‚Р°: {hPct:F0}%   Р¦Рњ РјР°РєСЃ: {maxCom * 100:F1} СЃРј   РЅР°РєР»РѕРЅ РјР°РєСЃ: {maxTilt:F1}В°");
         if (useBrain)
         {
-            Line($"  выходы сети: от {outMin:F2} до {outMax:F2} (диапазон {outMax - outMin:F2})");
-            Line($"  средняя сила привода: {(forceN > 0 ? forceSum / forceN : 0f):F0} Н·м");
+            Line($"  РІС‹С…РѕРґС‹ СЃРµС‚Рё: РѕС‚ {outMin:F2} РґРѕ {outMax:F2} (РґРёР°РїР°Р·РѕРЅ {outMax - outMin:F2})");
+            Line($"  СЃСЂРµРґРЅСЏСЏ СЃРёР»Р° РїСЂРёРІРѕРґР°: {(forceN > 0 ? forceSum / forceN : 0f):F0} РќВ·Рј");
         }
-        Line($"  ВЕРДИКТ: {(hPct > 85f ? "СТОИТ" : "УПАЛА")}");
+        Line($"  Р’Р•Р Р”РРљРў: {(hPct > 85f ? "РЎРўРћРРў" : "РЈРџРђР›Рђ")}");
     }
 
     static Transform Find(GameObject root, string n)

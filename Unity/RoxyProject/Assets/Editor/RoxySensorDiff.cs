@@ -6,16 +6,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ПОШАГОВОЕ СРАВНЕНИЕ: почему 62-сенсорный мозг падает, а 58-сенсорный стоит.
+/// РџРћРЁРђР“РћР’РћР• РЎР РђР’РќР•РќРР•: РїРѕС‡РµРјСѓ 62-СЃРµРЅСЃРѕСЂРЅС‹Р№ РјРѕР·Рі РїР°РґР°РµС‚, Р° 58-СЃРµРЅСЃРѕСЂРЅС‹Р№ СЃС‚РѕРёС‚.
 ///
-/// Тёплый старт проверен: расхождение 0.000000 на синтетическом входе.
-/// Значит проблема НЕ в весах, а в том, ЧТО реально приходит с датчиков.
+/// РўС‘РїР»С‹Р№ СЃС‚Р°СЂС‚ РїСЂРѕРІРµСЂРµРЅ: СЂР°СЃС…РѕР¶РґРµРЅРёРµ 0.000000 РЅР° СЃРёРЅС‚РµС‚РёС‡РµСЃРєРѕРј РІС…РѕРґРµ.
+/// Р—РЅР°С‡РёС‚ РїСЂРѕР±Р»РµРјР° РќР• РІ РІРµСЃР°С…, Р° РІ С‚РѕРј, Р§РўРћ СЂРµР°Р»СЊРЅРѕ РїСЂРёС…РѕРґРёС‚ СЃ РґР°С‚С‡РёРєРѕРІ.
 ///
-/// Печатаем первые 20 шагов симуляции для обоих мозгов:
-///   • высоту таза;
-///   • первые 12 сенсоров (общие);
-///   • сенсоры осязания и фазы — где может быть сдвиг.
-/// Если сенсоры расходятся — видно, на каком индексе.
+/// РџРµС‡Р°С‚Р°РµРј РїРµСЂРІС‹Рµ 20 С€Р°РіРѕРІ СЃРёРјСѓР»СЏС†РёРё РґР»СЏ РѕР±РѕРёС… РјРѕР·РіРѕРІ:
+///   вЂў РІС‹СЃРѕС‚Сѓ С‚Р°Р·Р°;
+///   вЂў РїРµСЂРІС‹Рµ 12 СЃРµРЅСЃРѕСЂРѕРІ (РѕР±С‰РёРµ);
+///   вЂў СЃРµРЅСЃРѕСЂС‹ РѕСЃСЏР·Р°РЅРёСЏ Рё С„Р°Р·С‹ вЂ” РіРґРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ СЃРґРІРёРі.
+/// Р•СЃР»Рё СЃРµРЅСЃРѕСЂС‹ СЂР°СЃС…РѕРґСЏС‚СЃСЏ вЂ” РІРёРґРЅРѕ, РЅР° РєР°РєРѕРј РёРЅРґРµРєСЃРµ.
 /// </summary>
 public static class RoxySensorDiff
 {
@@ -30,19 +30,19 @@ public static class RoxySensorDiff
         "Left Shoulder", "Right Shoulder",
     };
 
-    [MenuItem("Roxy/Сравнение сенсоров 58 vs 62")]
+    [MenuItem("Roxy/РЎСЂР°РІРЅРµРЅРёРµ СЃРµРЅСЃРѕСЂРѕРІ 58 vs 62")]
     public static void Run()
     {
         R.Clear();
-        Line($"# СРАВНЕНИЕ СЕНСОРОВ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РЎР РђР’РќР•РќРР• РЎР•РќРЎРћР РћР’  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
-        // ПРОГОН В ТОМ ЖЕ ПОРЯДКЕ, ЧТО В ТЕСТЕ: сначала без сети,
-        // потом с сетью. Если третий прогон падает — дело в состоянии сцены,
-        // которое остаётся от предыдущего прогона.
-        Probe("1-й: без сети", "C:/SAIRON/Roxy/Brain/roxy_brain.json", 10);
-        Probe("2-й: с сетью", "C:/SAIRON/Roxy/Brain/roxy_brain.json", 10);
-        Probe("3-й: с сетью", "C:/SAIRON/Roxy/Brain/roxy_brain.json", 10);
+        // РџР РћР“РћРќ Р’ РўРћРњ Р–Р• РџРћР РЇР”РљР•, Р§РўРћ Р’ РўР•РЎРўР•: СЃРЅР°С‡Р°Р»Р° Р±РµР· СЃРµС‚Рё,
+        // РїРѕС‚РѕРј СЃ СЃРµС‚СЊСЋ. Р•СЃР»Рё С‚СЂРµС‚РёР№ РїСЂРѕРіРѕРЅ РїР°РґР°РµС‚ вЂ” РґРµР»Рѕ РІ СЃРѕСЃС‚РѕСЏРЅРёРё СЃС†РµРЅС‹,
+        // РєРѕС‚РѕСЂРѕРµ РѕСЃС‚Р°С‘С‚СЃСЏ РѕС‚ РїСЂРµРґС‹РґСѓС‰РµРіРѕ РїСЂРѕРіРѕРЅР°.
+        Probe("1-Р№: Р±РµР· СЃРµС‚Рё", "C:/SAIRON/Roxy/Brain/roxy_brain.json", 10);
+        Probe("2-Р№: СЃ СЃРµС‚СЊСЋ", "C:/SAIRON/Roxy/Brain/roxy_brain.json", 10);
+        Probe("3-Р№: СЃ СЃРµС‚СЊСЋ", "C:/SAIRON/Roxy/Brain/roxy_brain.json", 10);
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
@@ -51,7 +51,7 @@ public static class RoxySensorDiff
 
     static void Probe(string label, string brainPath, int jointCount)
     {
-        Line($"=== {label} ({jointCount} суставов) ===");
+        Line($"=== {label} ({jointCount} СЃСѓСЃС‚Р°РІРѕРІ) ===");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
@@ -62,9 +62,12 @@ public static class RoxySensorDiff
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
 
-        // ВАЖНО: список суставов зависит от размера мозга!
+        // Р’РђР–РќРћ: СЃРїРёСЃРѕРє СЃСѓСЃС‚Р°РІРѕРІ Р·Р°РІРёСЃРёС‚ РѕС‚ СЂР°Р·РјРµСЂР° РјРѕР·РіР°!
         var joints = new string[jointCount];
         Array.Copy(MotorJoints, joints, Mathf.Min(jointCount, MotorJoints.Length));
 
@@ -74,13 +77,13 @@ public static class RoxySensorDiff
         cord.EnsureInit();
         cord.LoadBrain();
 
-        Line($"  SensorCount={cord.SensorCount}, мозг nIn={(cord.brain != null ? cord.brain.nIn : -1)} " +
+        Line($"  SensorCount={cord.SensorCount}, РјРѕР·Рі nIn={(cord.brain != null ? cord.brain.nIn : -1)} " +
              $"nOut={(cord.brain != null ? cord.brain.nOut : -1)}");
         Line($"  MotorCount={cord.MotorCount}");
 
         if (cord.brain == null || cord.brain.nIn != cord.SensorCount)
         {
-            Line("  МОЗГ НЕ СОВПАЛ ПО РАЗМЕРНОСТИ — будет случайный!");
+            Line("  РњРћР—Р“ РќР• РЎРћР’РџРђР› РџРћ Р РђР—РњР•Р РќРћРЎРўР вЂ” Р±СѓРґРµС‚ СЃР»СѓС‡Р°Р№РЅС‹Р№!");
             Line("");
             return;
         }
@@ -118,19 +121,19 @@ public static class RoxySensorDiff
                 float pct = 100f * rig.pelvis.position.y / h0;
                 var s = cord.lastSensors;
                 var o = cord.lastMotor;
-                Line($"  шаг {i,3}: таз {pct,5:F0}%");
+                Line($"  С€Р°Рі {i,3}: С‚Р°Р· {pct,5:F0}%");
                 if (s != null)
                 {
-                    var sb = new StringBuilder("    сенсоры 0..11: ");
+                    var sb = new StringBuilder("    СЃРµРЅСЃРѕСЂС‹ 0..11: ");
                     for (int q = 0; q < Mathf.Min(12, s.Length); q++) sb.Append($"{s[q],5:F2}");
                     Line(sb.ToString());
-                    sb = new StringBuilder($"    сенсоры {s.Length - 8}..{s.Length - 1}: ");
+                    sb = new StringBuilder($"    СЃРµРЅСЃРѕСЂС‹ {s.Length - 8}..{s.Length - 1}: ");
                     for (int q = Mathf.Max(0, s.Length - 8); q < s.Length; q++) sb.Append($"{s[q],5:F2}");
                     Line(sb.ToString());
                 }
                 if (o != null)
                 {
-                    var sb = new StringBuilder("    выходы 0..7: ");
+                    var sb = new StringBuilder("    РІС‹С…РѕРґС‹ 0..7: ");
                     for (int q = 0; q < Mathf.Min(8, o.Length); q++) sb.Append($"{o[q],6:F2}");
                     Line(sb.ToString());
                 }
@@ -138,7 +141,7 @@ public static class RoxySensorDiff
         }
 
         float endPct = 100f * rig.pelvis.position.y / h0;
-        Line($"  ИТОГ: конечная высота {endPct:F0}%");
+        Line($"  РРўРћР“: РєРѕРЅРµС‡РЅР°СЏ РІС‹СЃРѕС‚Р° {endPct:F0}%");
         Line("");
     }
 }

@@ -6,19 +6,19 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ПОЧЕМУ ПАДАЕТ НА 0.4 С ПРИ ПОДАЧЕ УГЛОВ ИЗ КЛИПА.
+/// РџРћР§Р•РњРЈ РџРђР”РђР•Рў РќРђ 0.4 РЎ РџР Р РџРћР”РђР§Р• РЈР“Р›РћР’ РР— РљР›РРџРђ.
 ///
-/// ЗАМЕР (feasibility): все три варианта (1x, 3x, 6x) падают на 0.4 с.
-/// Значит дело не в скорости, а в ФИЗИКЕ.
+/// Р—РђРњР•Р  (feasibility): РІСЃРµ С‚СЂРё РІР°СЂРёР°РЅС‚Р° (1x, 3x, 6x) РїР°РґР°СЋС‚ РЅР° 0.4 СЃ.
+/// Р—РЅР°С‡РёС‚ РґРµР»Рѕ РЅРµ РІ СЃРєРѕСЂРѕСЃС‚Рё, Р° РІ Р¤РР—РРљР•.
 ///
-/// Гипотезы:
-///   1. Мышцы слабые — не держат вес 105 кг
-///   2. Стопы не прижаты к полу — нет опоры
-///   3. Клип требует позы, недостижимой с этими предельми
-///   4. Момент в суставе слишком мал (сила x рычаг)
+/// Р“РёРїРѕС‚РµР·С‹:
+///   1. РњС‹С€С†С‹ СЃР»Р°Р±С‹Рµ вЂ” РЅРµ РґРµСЂР¶Р°С‚ РІРµСЃ 105 РєРі
+///   2. РЎС‚РѕРїС‹ РЅРµ РїСЂРёР¶Р°С‚С‹ Рє РїРѕР»Сѓ вЂ” РЅРµС‚ РѕРїРѕСЂС‹
+///   3. РљР»РёРї С‚СЂРµР±СѓРµС‚ РїРѕР·С‹, РЅРµРґРѕСЃС‚РёР¶РёРјРѕР№ СЃ СЌС‚РёРјРё РїСЂРµРґРµР»СЊРјРё
+///   4. РњРѕРјРµРЅС‚ РІ СЃСѓСЃС‚Р°РІРµ СЃР»РёС€РєРѕРј РјР°Р» (СЃРёР»Р° x СЂС‹С‡Р°Рі)
 ///
-/// Меряем ПОШАГОВО первые 0.5 секунды: высота, наклон, момент в каждом
-/// суставе, контакт стоп с полом.
+/// РњРµСЂСЏРµРј РџРћРЁРђР“РћР’Рћ РїРµСЂРІС‹Рµ 0.5 СЃРµРєСѓРЅРґС‹: РІС‹СЃРѕС‚Р°, РЅР°РєР»РѕРЅ, РјРѕРјРµРЅС‚ РІ РєР°Р¶РґРѕРј
+/// СЃСѓСЃС‚Р°РІРµ, РєРѕРЅС‚Р°РєС‚ СЃС‚РѕРї СЃ РїРѕР»РѕРј.
 /// </summary>
 public static class RoxyWhyFall
 {
@@ -34,15 +34,15 @@ public static class RoxyWhyFall
         "Left Toe", "Right Toe",
     };
 
-    [MenuItem("Roxy/Почему падает на клипе")]
+    [MenuItem("Roxy/РџРѕС‡РµРјСѓ РїР°РґР°РµС‚ РЅР° РєР»РёРїРµ")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ПОЧЕМУ ПАДАЕТ НА КЛИПЕ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РџРћР§Р•РњРЈ РџРђР”РђР•Рў РќРђ РљР›РРџР•  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
-        if (gait == null) { Line("нет эталона"); Finish(); return; }
+        if (gait == null) { Line("РЅРµС‚ СЌС‚Р°Р»РѕРЅР°"); Finish(); return; }
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
@@ -54,21 +54,24 @@ public static class RoxyWhyFall
         var mus = root.GetComponent<RoxyMuscles>();
         var body = root.GetComponent<RoxyBalance>();
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
 
         float h0 = RoxyEpisode.PrepareStance(rig, mus, body);
-        Line($"высота таза в стойке: {h0:F3} м");
+        Line($"РІС‹СЃРѕС‚Р° С‚Р°Р·Р° РІ СЃС‚РѕР№РєРµ: {h0:F3} Рј");
 
-        // вес
+        // РІРµСЃ
         float totalMass = 0f;
         foreach (var rb in rig.bodies) if (rb != null) totalMass += rb.mass;
-        Line($"общая масса: {totalMass:F1} кг, вес {totalMass * 9.81f:F0} Н");
+        Line($"РѕР±С‰Р°СЏ РјР°СЃСЃР°: {totalMass:F1} РєРі, РІРµСЃ {totalMass * 9.81f:F0} Рќ");
         Line("");
 
         var fl = RoxyEpisode.Find(root, "Left Foot");
         var fr = RoxyEpisode.Find(root, "Right Foot");
         var chest = RoxyEpisode.Find(root, "Chest");
 
-        Line($"{"t",5} | {"таз%",5} | {"наклон",7} | {"Лстопа Y",9} | {"Пстопа Y",9} | {"контакт Л",9} | {"контакт П",9}");
+        Line($"{"t",5} | {"С‚Р°Р·%",5} | {"РЅР°РєР»РѕРЅ",7} | {"Р›СЃС‚РѕРїР° Y",9} | {"РџСЃС‚РѕРїР° Y",9} | {"РєРѕРЅС‚Р°РєС‚ Р›",9} | {"РєРѕРЅС‚Р°РєС‚ Рџ",9}");
         Line("------|-------|---------|-----------|-----------|-----------|----------");
 
         float phase = 0f;
@@ -76,7 +79,7 @@ public static class RoxyWhyFall
         float prevH = h0;
         float fallStep = -1f;
 
-        for (int i = 0; i < 60; i++)   // 1 секунда
+        for (int i = 0; i < 60; i++)   // 1 СЃРµРєСѓРЅРґР°
         {
             phase += DT / 3f;
             float phi = Mathf.Repeat(phase / gait.Duration, 1f);
@@ -99,9 +102,9 @@ public static class RoxyWhyFall
             float h = rig.pelvis.position.y;
             float tilt = Vector3.Angle(chest.position - rig.pelvis.position, Vector3.up);
 
-            // контакт: расстояние стопы до пола
-            string cL = fl.position.y < 0.14f ? "ЕСТЬ" : "нет";
-            string cR = fr.position.y < 0.14f ? "ЕСТЬ" : "нет";
+            // РєРѕРЅС‚Р°РєС‚: СЂР°СЃСЃС‚РѕСЏРЅРёРµ СЃС‚РѕРїС‹ РґРѕ РїРѕР»Р°
+            string cL = fl.position.y < 0.14f ? "Р•РЎРўР¬" : "РЅРµС‚";
+            string cR = fr.position.y < 0.14f ? "Р•РЎРўР¬" : "РЅРµС‚";
 
             if (i % 3 == 0)
                 Line($"{i * DT,5:F2} | {100f * h / h0,5:F0} | {tilt,7:F1} | " +
@@ -112,12 +115,12 @@ public static class RoxyWhyFall
         }
 
         Line("");
-        Line($"падение на: {(fallStep < 0 ? "нет" : fallStep.ToString("F2") + " с")}");
+        Line($"РїР°РґРµРЅРёРµ РЅР°: {(fallStep < 0 ? "РЅРµС‚" : fallStep.ToString("F2") + " СЃ")}");
         Line("");
 
-        // ГИПОТЕЗА 1: сила мышц
-        Line("=== СИЛА МЫШЦ ПРОТИВ НАГРУЗКИ ===");
-        Line($"{"сустав",-14} | {"maxForce",9} | {"надо держать",13}");
+        // Р“РРџРћРўР•Р—Рђ 1: СЃРёР»Р° РјС‹С€С†
+        Line("=== РЎРР›Рђ РњР«РЁР¦ РџР РћРўРР’ РќРђР“Р РЈР—РљР ===");
+        Line($"{"СЃСѓСЃС‚Р°РІ",-14} | {"maxForce",9} | {"РЅР°РґРѕ РґРµСЂР¶Р°С‚СЊ",13}");
         Line("---------------|-----------|--------------");
         foreach (var nm in new[] { "Left leg", "Left Knee", "Left Foot", "Spine", "Chest" })
         {
@@ -134,10 +137,10 @@ public static class RoxyWhyFall
         }
 
         Line("");
-        Line("=== ВЫВОД ===");
-        Line("Если контакта стоп нет — она висит в воздухе и падает.");
-        Line("Если контакт есть, но силы мало — мышцы не держат вес.");
-        Line("Если всё в порядке, а падает — пределы шарниров не пускают позу.");
+        Line("=== Р’Р«Р’РћР” ===");
+        Line("Р•СЃР»Рё РєРѕРЅС‚Р°РєС‚Р° СЃС‚РѕРї РЅРµС‚ вЂ” РѕРЅР° РІРёСЃРёС‚ РІ РІРѕР·РґСѓС…Рµ Рё РїР°РґР°РµС‚.");
+        Line("Р•СЃР»Рё РєРѕРЅС‚Р°РєС‚ РµСЃС‚СЊ, РЅРѕ СЃРёР»С‹ РјР°Р»Рѕ вЂ” РјС‹С€С†С‹ РЅРµ РґРµСЂР¶Р°С‚ РІРµСЃ.");
+        Line("Р•СЃР»Рё РІСЃС‘ РІ РїРѕСЂСЏРґРєРµ, Р° РїР°РґР°РµС‚ вЂ” РїСЂРµРґРµР»С‹ С€Р°СЂРЅРёСЂРѕРІ РЅРµ РїСѓСЃРєР°СЋС‚ РїРѕР·Сѓ.");
 
         Finish();
     }

@@ -6,17 +6,17 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// СГОРБЛЕННОСТЬ: насколько голова вынесена вперёд относительно таза.
+/// РЎР“РћР Р‘Р›Р•РќРќРћРЎРўР¬: РЅР°СЃРєРѕР»СЊРєРѕ РіРѕР»РѕРІР° РІС‹РЅРµСЃРµРЅР° РІРїРµСЂС‘Рґ РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ С‚Р°Р·Р°.
 ///
-/// Заказчик: «она всегда наклонена вперёд, мерь по положению головы —
-/// она сгорбленная».
+/// Р—Р°РєР°Р·С‡РёРє: В«РѕРЅР° РІСЃРµРіРґР° РЅР°РєР»РѕРЅРµРЅР° РІРїРµСЂС‘Рґ, РјРµСЂСЊ РїРѕ РїРѕР»РѕР¶РµРЅРёСЋ РіРѕР»РѕРІС‹ вЂ”
+/// РѕРЅР° СЃРіРѕСЂР±Р»РµРЅРЅР°СЏВ».
 ///
-/// Мой прежний показатель наклона (up таза) этого НЕ видит: таз может
-/// стоять вертикально, а спина и шея вынести голову вперёд — это и есть
-/// сгорбленность. Человек стоит с головой НАД тазом.
+/// РњРѕР№ РїСЂРµР¶РЅРёР№ РїРѕРєР°Р·Р°С‚РµР»СЊ РЅР°РєР»РѕРЅР° (up С‚Р°Р·Р°) СЌС‚РѕРіРѕ РќР• РІРёРґРёС‚: С‚Р°Р· РјРѕР¶РµС‚
+/// СЃС‚РѕСЏС‚СЊ РІРµСЂС‚РёРєР°Р»СЊРЅРѕ, Р° СЃРїРёРЅР° Рё С€РµСЏ РІС‹РЅРµСЃС‚Рё РіРѕР»РѕРІСѓ РІРїРµСЂС‘Рґ вЂ” СЌС‚Рѕ Рё РµСЃС‚СЊ
+/// СЃРіРѕСЂР±Р»РµРЅРЅРѕСЃС‚СЊ. Р§РµР»РѕРІРµРє СЃС‚РѕРёС‚ СЃ РіРѕР»РѕРІРѕР№ РќРђР” С‚Р°Р·РѕРј.
 ///
-/// Меряем: горизонтальное смещение головы от таза, вперёд и вбок.
-/// Норма для прямой осанки: 0 ± 3 см. Сгорбленность: голова впереди.
+/// РњРµСЂСЏРµРј: РіРѕСЂРёР·РѕРЅС‚Р°Р»СЊРЅРѕРµ СЃРјРµС‰РµРЅРёРµ РіРѕР»РѕРІС‹ РѕС‚ С‚Р°Р·Р°, РІРїРµСЂС‘Рґ Рё РІР±РѕРє.
+/// РќРѕСЂРјР° РґР»СЏ РїСЂСЏРјРѕР№ РѕСЃР°РЅРєРё: 0 В± 3 СЃРј. РЎРіРѕСЂР±Р»РµРЅРЅРѕСЃС‚СЊ: РіРѕР»РѕРІР° РІРїРµСЂРµРґРё.
 /// </summary>
 public static class RoxyHunchProbe
 {
@@ -31,11 +31,11 @@ public static class RoxyHunchProbe
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
 
-    [MenuItem("Roxy/Проверка сгорбленности")]
+    [MenuItem("Roxy/РџСЂРѕРІРµСЂРєР° СЃРіРѕСЂР±Р»РµРЅРЅРѕСЃС‚Рё")]
     public static void Run()
     {
         R.Clear();
-        Line($"# СГОРБЛЕННОСТЬ: ГОЛОВА ОТНОСИТЕЛЬНО ТАЗА  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РЎР“РћР Р‘Р›Р•РќРќРћРЎРўР¬: Р“РћР›РћР’Рђ РћРўРќРћРЎРРўР•Р›Р¬РќРћ РўРђР—Рђ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -49,6 +49,9 @@ public static class RoxyHunchProbe
         if (cord == null) cord = root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -63,14 +66,14 @@ public static class RoxyHunchProbe
         var chest = Find(root, "Chest");
         var spine = Find(root, "Spine");
 
-        // ---- до симуляции: как выставлена поза ----
+        // ---- РґРѕ СЃРёРјСѓР»СЏС†РёРё: РєР°Рє РІС‹СЃС‚Р°РІР»РµРЅР° РїРѕР·Р° ----
         rig.SetFrozen(true);
         mus.PrepareForStance();
         Physics.SyncTransforms();
-        Line("=== ПОЗА ПОКОЯ (до симуляции) ===");
+        Line("=== РџРћР—Рђ РџРћРљРћРЇ (РґРѕ СЃРёРјСѓР»СЏС†РёРё) ===");
         Report(Line, rig, head, chest, spine);
 
-        // ---- после 20 с стойки ----
+        // ---- РїРѕСЃР»Рµ 20 СЃ СЃС‚РѕР№РєРё ----
         rig.SetFrozen(false);
         Physics.SyncTransforms();
         mus.RelaxAll();
@@ -101,15 +104,15 @@ public static class RoxyHunchProbe
         }
 
         Line("");
-        Line("=== ПОСЛЕ 20 С СТОЙКИ ===");
+        Line("=== РџРћРЎР›Р• 20 РЎ РЎРўРћР™РљР ===");
         Report(Line, rig, head, chest, spine);
 
         float avgFwd = n > 0 ? sumFwd / n : 0f;
         Line("");
-        Line("=== ИТОГ ===");
-        Line($"  голова впереди таза: среднее {avgFwd * 100:F1} см, максимум {maxFwd * 100:F1} см");
-        Line($"  {(avgFwd > 0.03f ? "СГОРБЛЕННАЯ — голова вынесена вперёд" : "осанка прямая")}");
-        Line($"  норма: |смещение| < 3 см");
+        Line("=== РРўРћР“ ===");
+        Line($"  РіРѕР»РѕРІР° РІРїРµСЂРµРґРё С‚Р°Р·Р°: СЃСЂРµРґРЅРµРµ {avgFwd * 100:F1} СЃРј, РјР°РєСЃРёРјСѓРј {maxFwd * 100:F1} СЃРј");
+        Line($"  {(avgFwd > 0.03f ? "РЎР“РћР Р‘Р›Р•РќРќРђРЇ вЂ” РіРѕР»РѕРІР° РІС‹РЅРµСЃРµРЅР° РІРїРµСЂС‘Рґ" : "РѕСЃР°РЅРєР° РїСЂСЏРјР°СЏ")}");
+        Line($"  РЅРѕСЂРјР°: |СЃРјРµС‰РµРЅРёРµ| < 3 СЃРј");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
@@ -118,7 +121,7 @@ public static class RoxyHunchProbe
 
     static void Report(Action<string> Line, RagdollRig rig, Transform head, Transform chest, Transform spine)
     {
-        if (rig.pelvis == null) { Line("  таз не найден"); return; }
+        if (rig.pelvis == null) { Line("  С‚Р°Р· РЅРµ РЅР°Р№РґРµРЅ"); return; }
         Vector3 hip = rig.pelvis.position;
 
         void One(string name, Transform t)
@@ -128,7 +131,7 @@ public static class RoxyHunchProbe
             float fwd = Vector3.Dot(d, Vector3.forward) * 100f;
             float side = Vector3.Dot(d, Vector3.right) * 100f;
             float up = d.y * 100f;
-            Line($"  {name,-8}: вперёд {fwd,6:F1} см, вбок {side,6:F1} см, вверх {up,6:F1} см");
+            Line($"  {name,-8}: РІРїРµСЂС‘Рґ {fwd,6:F1} СЃРј, РІР±РѕРє {side,6:F1} СЃРј, РІРІРµСЂС… {up,6:F1} СЃРј");
         }
 
         One("Spine", spine);

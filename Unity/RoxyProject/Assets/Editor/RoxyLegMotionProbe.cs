@@ -6,19 +6,19 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ДВИГАЕТ ЛИ ОНА НОГАМИ: амплитуда углов суставов за прогон.
+/// Р”Р’РР“РђР•Рў Р›Р РћРќРђ РќРћР“РђРњР: Р°РјРїР»РёС‚СѓРґР° СѓРіР»РѕРІ СЃСѓСЃС‚Р°РІРѕРІ Р·Р° РїСЂРѕРіРѕРЅ.
 ///
-/// ЗАМЕР (walk_trace): обученный мозг стоит 100%, наклон 2.8°, ЦМ 1.2 см,
-/// но вперёд прошёл 2 см за 14 секунд — то есть СТОИТ, а не ходит.
-/// При этом метрики показывали эталон 0.92, шаги 0.67.
+/// Р—РђРњР•Р  (walk_trace): РѕР±СѓС‡РµРЅРЅС‹Р№ РјРѕР·Рі СЃС‚РѕРёС‚ 100%, РЅР°РєР»РѕРЅ 2.8В°, Р¦Рњ 1.2 СЃРј,
+/// РЅРѕ РІРїРµСЂС‘Рґ РїСЂРѕС€С‘Р» 2 СЃРј Р·Р° 14 СЃРµРєСѓРЅРґ вЂ” С‚Рѕ РµСЃС‚СЊ РЎРўРћРРў, Р° РЅРµ С…РѕРґРёС‚.
+/// РџСЂРё СЌС‚РѕРј РјРµС‚СЂРёРєРё РїРѕРєР°Р·С‹РІР°Р»Рё СЌС‚Р°Р»РѕРЅ 0.92, С€Р°РіРё 0.67.
 ///
-/// Значит метрики обманывают: fSteps меряет путь стоп с порогом 0.5 см/кадр,
-/// а стоя ровно стопа почти не двигается — 0.67 это микро-дрожание,
-/// а не шаг. Надо мерить АМПЛИТУДУ: насколько градусов реально ходит
-/// каждый сустав за прогон.
+/// Р—РЅР°С‡РёС‚ РјРµС‚СЂРёРєРё РѕР±РјР°РЅС‹РІР°СЋС‚: fSteps РјРµСЂСЏРµС‚ РїСѓС‚СЊ СЃС‚РѕРї СЃ РїРѕСЂРѕРіРѕРј 0.5 СЃРј/РєР°РґСЂ,
+/// Р° СЃС‚РѕСЏ СЂРѕРІРЅРѕ СЃС‚РѕРїР° РїРѕС‡С‚Рё РЅРµ РґРІРёРіР°РµС‚СЃСЏ вЂ” 0.67 СЌС‚Рѕ РјРёРєСЂРѕ-РґСЂРѕР¶Р°РЅРёРµ,
+/// Р° РЅРµ С€Р°Рі. РќР°РґРѕ РјРµСЂРёС‚СЊ РђРњРџР›РРўРЈР”РЈ: РЅР°СЃРєРѕР»СЊРєРѕ РіСЂР°РґСѓСЃРѕРІ СЂРµР°Р»СЊРЅРѕ С…РѕРґРёС‚
+/// РєР°Р¶РґС‹Р№ СЃСѓСЃС‚Р°РІ Р·Р° РїСЂРѕРіРѕРЅ.
 ///
-/// Критерий настоящего шага: колено должно пройти больше 20°,
-/// бедро больше 10°, стопа больше 8°.
+/// РљСЂРёС‚РµСЂРёР№ РЅР°СЃС‚РѕСЏС‰РµРіРѕ С€Р°РіР°: РєРѕР»РµРЅРѕ РґРѕР»Р¶РЅРѕ РїСЂРѕР№С‚Рё Р±РѕР»СЊС€Рµ 20В°,
+/// Р±РµРґСЂРѕ Р±РѕР»СЊС€Рµ 10В°, СЃС‚РѕРїР° Р±РѕР»СЊС€Рµ 8В°.
 /// </summary>
 public static class RoxyLegMotionProbe
 {
@@ -34,20 +34,20 @@ public static class RoxyLegMotionProbe
         "Neck", "Head",
     };
 
-    [MenuItem("Roxy/Двигает ли она ногами")]
+    [MenuItem("Roxy/Р”РІРёРіР°РµС‚ Р»Рё РѕРЅР° РЅРѕРіР°РјРё")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ДВИГАЕТ ЛИ ОНА НОГАМИ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р”Р’РР“РђР•Рў Р›Р РћРќРђ РќРћР“РђРњР  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
-        // ПРОГРЕВ ПРОЦЕССА
+        // РџР РћР“Р Р•Р’ РџР РћР¦Р•РЎРЎРђ
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
         for (int q = 0; q < 10; q++) Physics.Simulate(1f / 60f);
 
-        Compare("рабочий (стойка)", "C:/SAIRON/Roxy/Brain/roxy_62_stand.json");
-        Compare("обученный (ходьба)", "C:/SAIRON/Roxy/Brain/roxy_trained.json");
+        Compare("СЂР°Р±РѕС‡РёР№ (СЃС‚РѕР№РєР°)", "C:/SAIRON/Roxy/Brain/roxy_62_stand.json");
+        Compare("РѕР±СѓС‡РµРЅРЅС‹Р№ (С…РѕРґСЊР±Р°)", "C:/SAIRON/Roxy/Brain/roxy_trained.json");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
@@ -67,6 +67,9 @@ public static class RoxyLegMotionProbe
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -76,7 +79,7 @@ public static class RoxyLegMotionProbe
 
         if (cord.brain == null || cord.brain.nIn != cord.SensorCount)
         {
-            Line($"  мозг не подошёл: {(cord.brain != null ? cord.brain.nIn : -1)} vs {cord.SensorCount}");
+            Line($"  РјРѕР·Рі РЅРµ РїРѕРґРѕС€С‘Р»: {(cord.brain != null ? cord.brain.nIn : -1)} vs {cord.SensorCount}");
             Line("");
             return;
         }
@@ -100,7 +103,7 @@ public static class RoxyLegMotionProbe
         body.ResetState();
         cord.active = true;
 
-        // запоминаем позу покоя суставов
+        // Р·Р°РїРѕРјРёРЅР°РµРј РїРѕР·Сѓ РїРѕРєРѕСЏ СЃСѓСЃС‚Р°РІРѕРІ
         var rest = new System.Collections.Generic.Dictionary<string, Quaternion>();
         var joints = new System.Collections.Generic.Dictionary<string, ConfigurableJoint>();
         foreach (var mn in MotorJoints)
@@ -122,9 +125,9 @@ public static class RoxyLegMotionProbe
         float phase = 0f;
         int fallStep = -1;
 
-        for (int i = 0; i < 900; i++)   // 15 секунд
+        for (int i = 0; i < 900; i++)   // 15 СЃРµРєСѓРЅРґ
         {
-            phase += 1f / 60f / 3f;     // замедление 3x, как в обучении
+            phase += 1f / 60f / 3f;     // Р·Р°РјРµРґР»РµРЅРёРµ 3x, РєР°Рє РІ РѕР±СѓС‡РµРЅРёРё
             if (cord != null) cord.gaitPhase = Mathf.Repeat(phase / 1.0f, 1f);
 
             cord.Think(1f / 60f);
@@ -132,13 +135,13 @@ public static class RoxyLegMotionProbe
             Physics.SyncTransforms();
             body.Step(1f / 60f);
 
-            // ФИКСИРУЕМ МОМЕНТ ПАДЕНИЯ — обучение видит только 10 с,
-            // а падение может быть на 11-й. Тогда «высота 98%» в логе
-            // означает лишь «за первые 10 секунд не упала».
+            // Р¤РРљРЎРР РЈР•Рњ РњРћРњР•РќРў РџРђР”Р•РќРРЇ вЂ” РѕР±СѓС‡РµРЅРёРµ РІРёРґРёС‚ С‚РѕР»СЊРєРѕ 10 СЃ,
+            // Р° РїР°РґРµРЅРёРµ РјРѕР¶РµС‚ Р±С‹С‚СЊ РЅР° 11-Р№. РўРѕРіРґР° В«РІС‹СЃРѕС‚Р° 98%В» РІ Р»РѕРіРµ
+            // РѕР·РЅР°С‡Р°РµС‚ Р»РёС€СЊ В«Р·Р° РїРµСЂРІС‹Рµ 10 СЃРµРєСѓРЅРґ РЅРµ СѓРїР°Р»Р°В».
             if (i > 0 && rig.pelvis.position.y < h0 * 0.70f && fallStep < 0)
             {
                 fallStep = i;
-                Line($"  !!! УПАЛА на {i / 60f:F1} с (высота {100f * rig.pelvis.position.y / h0:F0}%)");
+                Line($"  !!! РЈРџРђР›Рђ РЅР° {i / 60f:F1} СЃ (РІС‹СЃРѕС‚Р° {100f * rig.pelvis.position.y / h0:F0}%)");
             }
 
             if (i < 10) continue;
@@ -164,9 +167,9 @@ public static class RoxyLegMotionProbe
         float fwd = Vector3.Dot(rig.pelvis.position - hip0, Vector3.forward);
         float pct = 100f * rig.pelvis.position.y / h0;
 
-        Line($"  прошла вперёд: {fwd * 100:F1} см, конечная высота {pct:F0}%");
+        Line($"  РїСЂРѕС€Р»Р° РІРїРµСЂС‘Рґ: {fwd * 100:F1} СЃРј, РєРѕРЅРµС‡РЅР°СЏ РІС‹СЃРѕС‚Р° {pct:F0}%");
         Line("");
-        Line($"  {"сустав",-14} | {"амплитуда",10} | вердикт");
+        Line($"  {"СЃСѓСЃС‚Р°РІ",-14} | {"Р°РјРїР»РёС‚СѓРґР°",10} | РІРµСЂРґРёРєС‚");
         Line("  ---------------|------------|--------");
 
         int movingJoints = 0;
@@ -175,16 +178,16 @@ public static class RoxyLegMotionProbe
             if (!maxAng.ContainsKey(mn)) continue;
             float amp = maxAng[mn] - minAng[mn];
             string verdict;
-            if (mn.Contains("Knee") && amp > 20f) { verdict = "ШАГАЕТ"; movingJoints++; }
-            else if ((mn.Contains("leg")) && amp > 10f) { verdict = "ШАГАЕТ"; movingJoints++; }
-            else if (mn.Contains("Foot") && amp > 8f) { verdict = "ШАГАЕТ"; movingJoints++; }
-            else verdict = "стоит";
+            if (mn.Contains("Knee") && amp > 20f) { verdict = "РЁРђР“РђР•Рў"; movingJoints++; }
+            else if ((mn.Contains("leg")) && amp > 10f) { verdict = "РЁРђР“РђР•Рў"; movingJoints++; }
+            else if (mn.Contains("Foot") && amp > 8f) { verdict = "РЁРђР“РђР•Рў"; movingJoints++; }
+            else verdict = "СЃС‚РѕРёС‚";
 
-            Line($"  {mn,-14} | {amp,8:F1}° | {verdict}");
+            Line($"  {mn,-14} | {amp,8:F1}В° | {verdict}");
         }
 
         Line("");
-        Line($"  ДВИГАЕТ НОГАМИ: {(movingJoints >= 4 ? "ДА" : $"НЕТ (только {movingJoints} суставов)")}");
+        Line($"  Р”Р’РР“РђР•Рў РќРћР“РђРњР: {(movingJoints >= 4 ? "Р”Рђ" : $"РќР•Рў (С‚РѕР»СЊРєРѕ {movingJoints} СЃСѓСЃС‚Р°РІРѕРІ)")}");
         Line("");
     }
 }

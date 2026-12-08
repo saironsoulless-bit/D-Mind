@@ -6,22 +6,22 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ПРИСЕД: полный цикл вниз и вверх, без падения на колени.
+/// РџР РРЎР•Р”: РїРѕР»РЅС‹Р№ С†РёРєР» РІРЅРёР· Рё РІРІРµСЂС…, Р±РµР· РїР°РґРµРЅРёСЏ РЅР° РєРѕР»РµРЅРё.
 ///
-/// ЗАКАЗЧИК: «пусть сделает из положения стоя полный присед и вернётся
-/// обратно, причём не упала на колени и встала, а именно полный спектр
-/// работы мышц — держат и при движении вниз, и при движении вверх».
+/// Р—РђРљРђР—Р§РРљ: В«РїСѓСЃС‚СЊ СЃРґРµР»Р°РµС‚ РёР· РїРѕР»РѕР¶РµРЅРёСЏ СЃС‚РѕСЏ РїРѕР»РЅС‹Р№ РїСЂРёСЃРµРґ Рё РІРµСЂРЅС‘С‚СЃСЏ
+/// РѕР±СЂР°С‚РЅРѕ, РїСЂРёС‡С‘Рј РЅРµ СѓРїР°Р»Р° РЅР° РєРѕР»РµРЅРё Рё РІСЃС‚Р°Р»Р°, Р° РёРјРµРЅРЅРѕ РїРѕР»РЅС‹Р№ СЃРїРµРєС‚СЂ
+/// СЂР°Р±РѕС‚С‹ РјС‹С€С† вЂ” РґРµСЂР¶Р°С‚ Рё РїСЂРё РґРІРёР¶РµРЅРёРё РІРЅРёР·, Рё РїСЂРё РґРІРёР¶РµРЅРёРё РІРІРµСЂС…В».
 ///
-/// ЗАМЕР (knee_bend) подтвердил, что механика есть:
-///   цель -80° -> колено 83°, таз опускается 0.877 -> 0.702
-/// То есть присесть она МОЖЕТ физически. Вопрос — удержит ли равновесие.
+/// Р—РђРњР•Р  (knee_bend) РїРѕРґС‚РІРµСЂРґРёР», С‡С‚Рѕ РјРµС…Р°РЅРёРєР° РµСЃС‚СЊ:
+///   С†РµР»СЊ -80В° -> РєРѕР»РµРЅРѕ 83В°, С‚Р°Р· РѕРїСѓСЃРєР°РµС‚СЃСЏ 0.877 -> 0.702
+/// РўРѕ РµСЃС‚СЊ РїСЂРёСЃРµСЃС‚СЊ РѕРЅР° РњРћР–Р•Рў С„РёР·РёС‡РµСЃРєРё. Р’РѕРїСЂРѕСЃ вЂ” СѓРґРµСЂР¶РёС‚ Р»Рё СЂР°РІРЅРѕРІРµСЃРёРµ.
 ///
-/// Проверяем три фазы:
-///   1. ВНИЗ: опускание таза до целевой глубины;
-///   2. ДЕРЖАТЬ: удержание в нижней точке 1 секунду;
-///   3. ВВЕРХ: возврат в стойку.
-/// Критерии: таз опустился и вернулся, колени гнулись, кукла не упала,
-/// стопы не отрывались.
+/// РџСЂРѕРІРµСЂСЏРµРј С‚СЂРё С„Р°Р·С‹:
+///   1. Р’РќРР—: РѕРїСѓСЃРєР°РЅРёРµ С‚Р°Р·Р° РґРѕ С†РµР»РµРІРѕР№ РіР»СѓР±РёРЅС‹;
+///   2. Р”Р•Р Р–РђРўР¬: СѓРґРµСЂР¶Р°РЅРёРµ РІ РЅРёР¶РЅРµР№ С‚РѕС‡РєРµ 1 СЃРµРєСѓРЅРґСѓ;
+///   3. Р’Р’Р•Р РҐ: РІРѕР·РІСЂР°С‚ РІ СЃС‚РѕР№РєСѓ.
+/// РљСЂРёС‚РµСЂРёРё: С‚Р°Р· РѕРїСѓСЃС‚РёР»СЃСЏ Рё РІРµСЂРЅСѓР»СЃСЏ, РєРѕР»РµРЅРё РіРЅСѓР»РёСЃСЊ, РєСѓРєР»Р° РЅРµ СѓРїР°Р»Р°,
+/// СЃС‚РѕРїС‹ РЅРµ РѕС‚СЂС‹РІР°Р»РёСЃСЊ.
 /// </summary>
 public static class RoxySquatTest
 {
@@ -36,13 +36,13 @@ public static class RoxySquatTest
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
 
-    [MenuItem("Roxy/Тест приседа")]
+    [MenuItem("Roxy/РўРµСЃС‚ РїСЂРёСЃРµРґР°")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ТЕСТ ПРИСЕДА  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РўР•РЎРў РџР РРЎР•Р”Рђ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
-        Line("Три фазы: вниз, удержание, вверх. Кукла не должна упасть.");
+        Line("РўСЂРё С„Р°Р·С‹: РІРЅРёР·, СѓРґРµСЂР¶Р°РЅРёРµ, РІРІРµСЂС…. РљСѓРєР»Р° РЅРµ РґРѕР»Р¶РЅР° СѓРїР°СЃС‚СЊ.");
         Line("");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -54,6 +54,9 @@ public static class RoxySquatTest
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -85,9 +88,9 @@ public static class RoxySquatTest
         var rf = Find(root, "Right Foot");
         float lf0 = lf.position.y, rf0 = rf.position.y;
 
-        Line($"исходно: таз {h0:F3} м, стопа L {lf0:F3}, R {rf0:F3}");
+        Line($"РёСЃС…РѕРґРЅРѕ: С‚Р°Р· {h0:F3} Рј, СЃС‚РѕРїР° L {lf0:F3}, R {rf0:F3}");
         Line("");
-        Line($"{"фаза",-12} | {"таз Y",7} | {"таз %",6} | {"колено L",9} | {"колено R",9} | {"стопа L",8} | {"стопа R",8} | вердикт");
+        Line($"{"С„Р°Р·Р°",-12} | {"С‚Р°Р· Y",7} | {"С‚Р°Р· %",6} | {"РєРѕР»РµРЅРѕ L",9} | {"РєРѕР»РµРЅРѕ R",9} | {"СЃС‚РѕРїР° L",8} | {"СЃС‚РѕРїР° R",8} | РІРµСЂРґРёРєС‚");
         Line("-------------|--------|-------|-----------|-----------|----------|----------|--------");
 
         float minH = h0, maxKneeL = 0f, maxKneeR = 0f, maxFootL = 0f, maxFootR = 0f;
@@ -95,15 +98,15 @@ public static class RoxySquatTest
         var rk = Find(root, "Right Knee");
         Quaternion lk0 = lk.localRotation, rk0 = rk.localRotation;
 
-        // ---- ФАЗА 1: ВНИЗ (2 с) ----
+        // ---- Р¤РђР—Рђ 1: Р’РќРР— (2 СЃ) ----
         for (int i = 0; i < 120; i++)
         {
             float t = i / 120f;
-            // плавно наращиваем сгиб колен и наклон
+            // РїР»Р°РІРЅРѕ РЅР°СЂР°С‰РёРІР°РµРј СЃРіРёР± РєРѕР»РµРЅ Рё РЅР°РєР»РѕРЅ
             mus.SetTarget("Left Knee", -80f * t);
             mus.SetTarget("Right Knee", -80f * t);
             cord.Think(1f / 60f);
-            // возвращаем команду сети на колени — она должна удержать
+            // РІРѕР·РІСЂР°С‰Р°РµРј РєРѕРјР°РЅРґСѓ СЃРµС‚Рё РЅР° РєРѕР»РµРЅРё вЂ” РѕРЅР° РґРѕР»Р¶РЅР° СѓРґРµСЂР¶Р°С‚СЊ
             mus.SetTarget("Left Knee", -80f * t);
             mus.SetTarget("Right Knee", -80f * t);
             Physics.Simulate(1f / 60f);
@@ -116,9 +119,9 @@ public static class RoxySquatTest
             maxFootL = Mathf.Max(maxFootL, Mathf.Abs(lf.position.y - lf0));
             maxFootR = Mathf.Max(maxFootR, Mathf.Abs(rf.position.y - rf0));
         }
-        Report(Line, "вниз", rig, h0, lk, rk, lk0, rk0, lf, rf, lf0, rf0);
+        Report(Line, "РІРЅРёР·", rig, h0, lk, rk, lk0, rk0, lf, rf, lf0, rf0);
 
-        // ---- ФАЗА 2: ДЕРЖАТЬ (1 с) ----
+        // ---- Р¤РђР—Рђ 2: Р”Р•Р Р–РђРўР¬ (1 СЃ) ----
         for (int i = 0; i < 60; i++)
         {
             mus.SetTarget("Left Knee", -80f);
@@ -134,9 +137,9 @@ public static class RoxySquatTest
             maxFootL = Mathf.Max(maxFootL, Mathf.Abs(lf.position.y - lf0));
             maxFootR = Mathf.Max(maxFootR, Mathf.Abs(rf.position.y - rf0));
         }
-        Report(Line, "держим", rig, h0, lk, rk, lk0, rk0, lf, rf, lf0, rf0);
+        Report(Line, "РґРµСЂР¶РёРј", rig, h0, lk, rk, lk0, rk0, lf, rf, lf0, rf0);
 
-        // ---- ФАЗА 3: ВВЕРХ (2 с) ----
+        // ---- Р¤РђР—Рђ 3: Р’Р’Р•Р РҐ (2 СЃ) ----
         for (int i = 0; i < 120; i++)
         {
             float t = 1f - i / 120f;
@@ -153,29 +156,29 @@ public static class RoxySquatTest
             maxFootL = Mathf.Max(maxFootL, Mathf.Abs(lf.position.y - lf0));
             maxFootR = Mathf.Max(maxFootR, Mathf.Abs(rf.position.y - rf0));
         }
-        Report(Line, "вверх", rig, h0, lk, rk, lk0, rk0, lf, rf, lf0, rf0);
+        Report(Line, "РІРІРµСЂС…", rig, h0, lk, rk, lk0, rk0, lf, rf, lf0, rf0);
 
         float finalH = rig.pelvis.position.y;
         float minPct = 100f * minH / h0;
         float finalPct = 100f * finalH / h0;
 
         Line("");
-        Line("=== ИТОГ ===");
-        Line($"  минимальная высота таза: {minPct:F0}% (присел)");
-        Line($"  конечная высота таза:    {finalPct:F0}% (встал)");
-        Line($"  максимальный сгиб колена: L {maxKneeL:F0}°, R {maxKneeR:F0}°");
-        Line($"  отрыв стоп: L {maxFootL * 100:F1} см, R {maxFootR * 100:F1} см");
+        Line("=== РРўРћР“ ===");
+        Line($"  РјРёРЅРёРјР°Р»СЊРЅР°СЏ РІС‹СЃРѕС‚Р° С‚Р°Р·Р°: {minPct:F0}% (РїСЂРёСЃРµР»)");
+        Line($"  РєРѕРЅРµС‡РЅР°СЏ РІС‹СЃРѕС‚Р° С‚Р°Р·Р°:    {finalPct:F0}% (РІСЃС‚Р°Р»)");
+        Line($"  РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СЃРіРёР± РєРѕР»РµРЅР°: L {maxKneeL:F0}В°, R {maxKneeR:F0}В°");
+        Line($"  РѕС‚СЂС‹РІ СЃС‚РѕРї: L {maxFootL * 100:F1} СЃРј, R {maxFootR * 100:F1} СЃРј");
         Line("");
-        Line($"  ПРИСЕЛ:    {(minPct < 85f ? "ДА" : "НЕТ")} — таз опускался ниже 85%");
-        Line($"  ВСТАЛ:     {(finalPct > 90f ? "ДА" : "НЕТ")} — вернулся выше 90%");
-        Line($"  КОЛЕНИ:    {(maxKneeL > 40f && maxKneeR > 40f ? "ДА" : "НЕТ")} — гнулись больше 40°");
-        Line($"  НЕ УПАЛ:   {(minPct > 55f ? "ДА" : "НЕТ")} — таз не провалился ниже 55%");
-        Line($"  СТОПЫ:     {(maxFootL < 0.05f && maxFootR < 0.05f ? "ДА" : "НЕТ")} — не отрывались больше 5 см");
+        Line($"  РџР РРЎР•Р›:    {(minPct < 85f ? "Р”Рђ" : "РќР•Рў")} вЂ” С‚Р°Р· РѕРїСѓСЃРєР°Р»СЃСЏ РЅРёР¶Рµ 85%");
+        Line($"  Р’РЎРўРђР›:     {(finalPct > 90f ? "Р”Рђ" : "РќР•Рў")} вЂ” РІРµСЂРЅСѓР»СЃСЏ РІС‹С€Рµ 90%");
+        Line($"  РљРћР›Р•РќР:    {(maxKneeL > 40f && maxKneeR > 40f ? "Р”Рђ" : "РќР•Рў")} вЂ” РіРЅСѓР»РёСЃСЊ Р±РѕР»СЊС€Рµ 40В°");
+        Line($"  РќР• РЈРџРђР›:   {(minPct > 55f ? "Р”Рђ" : "РќР•Рў")} вЂ” С‚Р°Р· РЅРµ РїСЂРѕРІР°Р»РёР»СЃСЏ РЅРёР¶Рµ 55%");
+        Line($"  РЎРўРћРџР«:     {(maxFootL < 0.05f && maxFootR < 0.05f ? "Р”Рђ" : "РќР•Рў")} вЂ” РЅРµ РѕС‚СЂС‹РІР°Р»РёСЃСЊ Р±РѕР»СЊС€Рµ 5 СЃРј");
 
         bool pass = minPct < 85f && finalPct > 90f && maxKneeL > 40f && maxKneeR > 40f
                     && minPct > 55f && maxFootL < 0.05f && maxFootR < 0.05f;
         Line("");
-        Line(pass ? "ТЕСТ ПРИСЕДА ПРОЙДЕН" : "ТЕСТ ПРИСЕДА НЕ ПРОЙДЕН");
+        Line(pass ? "РўР•РЎРў РџР РРЎР•Р”Рђ РџР РћР™Р”Р•Рќ" : "РўР•РЎРў РџР РРЎР•Р”Рђ РќР• РџР РћР™Р”Р•Рќ");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());

@@ -7,19 +7,19 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ПРОФИЛИРОВАНИЕ ОЦЕНКИ: что занимает время в Evaluate().
+/// РџР РћР¤РР›РР РћР’РђРќРР• РћР¦Р•РќРљР: С‡С‚Рѕ Р·Р°РЅРёРјР°РµС‚ РІСЂРµРјСЏ РІ Evaluate().
 /// </summary>
 public static class RoxyTrainerProfile
 {
     const string OutLog = "C:/SAIRON/Roxy/Docs/trainer_profile.log";
 
-    [MenuItem("Roxy/Профиль обучения")]
+    [MenuItem("Roxy/РџСЂРѕС„РёР»СЊ РѕР±СѓС‡РµРЅРёСЏ")]
     public static void Run()
     {
         var R = new StringBuilder();
         void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
-        Line($"# ПРОФИЛЬ ОБУЧЕНИЯ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РџР РћР¤РР›Р¬ РћР‘РЈР§Р•РќРРЇ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
 
         EditorSceneManager.OpenScene("Assets/Scenes/Stage15_Ragdoll.unity", OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
@@ -29,6 +29,9 @@ public static class RoxyTrainerProfile
         var skin = root.GetComponent<RoxySkin>();
         if (skin == null) skin = root.AddComponent<RoxySkin>();
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
 
         Physics.simulationMode = SimulationMode.Script;
@@ -41,7 +44,7 @@ public static class RoxyTrainerProfile
 
         const int N = 300;
 
-        // --- только физика ---
+        // --- С‚РѕР»СЊРєРѕ С„РёР·РёРєР° ---
         var sw = Stopwatch.StartNew();
         for (int i = 0; i < N; i++)
         {
@@ -50,9 +53,9 @@ public static class RoxyTrainerProfile
         }
         sw.Stop();
         double tPhysics = sw.Elapsed.TotalMilliseconds / N;
-        Line($"  физика:            {tPhysics:F2} мс/шаг");
+        Line($"  С„РёР·РёРєР°:            {tPhysics:F2} РјСЃ/С€Р°Рі");
 
-        // --- физика + сенсоры баланса ---
+        // --- С„РёР·РёРєР° + СЃРµРЅСЃРѕСЂС‹ Р±Р°Р»Р°РЅСЃР° ---
         sw.Restart();
         for (int i = 0; i < N; i++)
         {
@@ -62,9 +65,9 @@ public static class RoxyTrainerProfile
         }
         sw.Stop();
         double tBalance = sw.Elapsed.TotalMilliseconds / N;
-        Line($"  + сенсоры ЦМ:      {tBalance:F2} мс/шаг (дельта {tBalance - tPhysics:F2})");
+        Line($"  + СЃРµРЅСЃРѕСЂС‹ Р¦Рњ:      {tBalance:F2} РјСЃ/С€Р°Рі (РґРµР»СЊС‚Р° {tBalance - tPhysics:F2})");
 
-        // --- физика + сенсоры + кожа ---
+        // --- С„РёР·РёРєР° + СЃРµРЅСЃРѕСЂС‹ + РєРѕР¶Р° ---
         sw.Restart();
         for (int i = 0; i < N; i++)
         {
@@ -75,13 +78,13 @@ public static class RoxyTrainerProfile
         }
         sw.Stop();
         double tSkin = sw.Elapsed.TotalMilliseconds / N;
-        Line($"  + кожа:            {tSkin:F2} мс/шаг (дельта {tSkin - tBalance:F2})");
+        Line($"  + РєРѕР¶Р°:            {tSkin:F2} РјСЃ/С€Р°Рі (РґРµР»СЊС‚Р° {tSkin - tBalance:F2})");
 
         Line("");
-        Line($"  ИТОГО на 600 шагов: {tSkin * 600 / 1000:F2} с");
-        Line($"  на 16000 оценок:    {tSkin * 600 * 16000 / 1000 / 3600:F1} часов");
+        Line($"  РРўРћР“Рћ РЅР° 600 С€Р°РіРѕРІ: {tSkin * 600 / 1000:F2} СЃ");
+        Line($"  РЅР° 16000 РѕС†РµРЅРѕРє:    {tSkin * 600 * 16000 / 1000 / 3600:F1} С‡Р°СЃРѕРІ");
         Line("");
-        Line($"  доля кожи: {(tSkin - tBalance) / tSkin * 100:F0}%");
+        Line($"  РґРѕР»СЏ РєРѕР¶Рё: {(tSkin - tBalance) / tSkin * 100:F0}%");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());

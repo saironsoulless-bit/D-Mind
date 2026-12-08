@@ -6,18 +6,18 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ЗАМЕР ЧЕТЫРЁХ МЕТРИК, КАК ПРОСИЛ ЗАКАЗЧИК:
-///   • амплитуда коленей
-///   • comError (ошибка ЦМ)
-///   • forward speed (скорость вперёд, м/с)
-///   • phase (фаза походки и её прогресс)
+/// Р—РђРњР•Р  Р§Р•РўР«Р РЃРҐ РњР•РўР РРљ, РљРђРљ РџР РћРЎРР› Р—РђРљРђР—Р§РРљ:
+///   вЂў Р°РјРїР»РёС‚СѓРґР° РєРѕР»РµРЅРµР№
+///   вЂў comError (РѕС€РёР±РєР° Р¦Рњ)
+///   вЂў forward speed (СЃРєРѕСЂРѕСЃС‚СЊ РІРїРµСЂС‘Рґ, Рј/СЃ)
+///   вЂў phase (С„Р°Р·Р° РїРѕС…РѕРґРєРё Рё РµС‘ РїСЂРѕРіСЂРµСЃСЃ)
 ///
-/// ЗАКАЗЧИК: «я видел твои отчёты где что-то говорится про шаги, ни 1
-/// я в плеере не увидел». Значит мои цифры не отражали реальность.
-/// Здесь — четыре честных числа, по которым видно, есть шаг или нет.
+/// Р—РђРљРђР—Р§РРљ: В«СЏ РІРёРґРµР» С‚РІРѕРё РѕС‚С‡С‘С‚С‹ РіРґРµ С‡С‚Рѕ-С‚Рѕ РіРѕРІРѕСЂРёС‚СЃСЏ РїСЂРѕ С€Р°РіРё, РЅРё 1
+/// СЏ РІ РїР»РµРµСЂРµ РЅРµ СѓРІРёРґРµР»В». Р—РЅР°С‡РёС‚ РјРѕРё С†РёС„СЂС‹ РЅРµ РѕС‚СЂР°Р¶Р°Р»Рё СЂРµР°Р»СЊРЅРѕСЃС‚СЊ.
+/// Р—РґРµСЃСЊ вЂ” С‡РµС‚С‹СЂРµ С‡РµСЃС‚РЅС‹С… С‡РёСЃР»Р°, РїРѕ РєРѕС‚РѕСЂС‹Рј РІРёРґРЅРѕ, РµСЃС‚СЊ С€Р°Рі РёР»Рё РЅРµС‚.
 ///
-/// ФАЗА ВАЖНА: если phase не проходит полный круг 0->1, значит мозг
-/// вообще не знает, где он в цикле шага, и шага быть не может.
+/// Р¤РђР—Рђ Р’РђР–РќРђ: РµСЃР»Рё phase РЅРµ РїСЂРѕС…РѕРґРёС‚ РїРѕР»РЅС‹Р№ РєСЂСѓРі 0->1, Р·РЅР°С‡РёС‚ РјРѕР·Рі
+/// РІРѕРѕР±С‰Рµ РЅРµ Р·РЅР°РµС‚, РіРґРµ РѕРЅ РІ С†РёРєР»Рµ С€Р°РіР°, Рё С€Р°РіР° Р±С‹С‚СЊ РЅРµ РјРѕР¶РµС‚.
 /// </summary>
 public static class RoxyMetricsProbe
 {
@@ -32,14 +32,14 @@ public static class RoxyMetricsProbe
         "Left Shoulder", "Right Shoulder", "Neck", "Head", "Left Toe", "Right Toe",
     };
 
-    [MenuItem("Roxy/Четыре метрики")]
+    [MenuItem("Roxy/Р§РµС‚С‹СЂРµ РјРµС‚СЂРёРєРё")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ЧЕТЫРЕ МЕТРИКИ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р§Р•РўР«Р Р• РњР•РўР РРљР  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
-        // прогрев процесса
+        // РїСЂРѕРіСЂРµРІ РїСЂРѕС†РµСЃСЃР°
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
         for (int q = 0; q < 10; q++) Physics.Simulate(1f / 60f);
@@ -53,6 +53,9 @@ public static class RoxyMetricsProbe
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -60,19 +63,19 @@ public static class RoxyMetricsProbe
         cord.EnsureInit();
         cord.LoadBrain();
 
-        Line($"сенсоров {cord.SensorCount}, выходов {cord.MotorCount}, " +
-             $"мозг {(cord.brain != null ? cord.brain.nIn + "x" + cord.brain.nOut : "НЕТ")}");
+        Line($"СЃРµРЅСЃРѕСЂРѕРІ {cord.SensorCount}, РІС‹С…РѕРґРѕРІ {cord.MotorCount}, " +
+             $"РјРѕР·Рі {(cord.brain != null ? cord.brain.nIn + "x" + cord.brain.nOut : "РќР•Рў")}");
 
         if (cord.brain == null || cord.brain.nIn != cord.SensorCount)
         {
-            Line("!!! РАЗМЕРНОСТЬ НЕ СОВПАЛА — мозг случайный");
+            Line("!!! Р РђР—РњР•Р РќРћРЎРўР¬ РќР• РЎРћР’РџРђР›Рђ вЂ” РјРѕР·Рі СЃР»СѓС‡Р°Р№РЅС‹Р№");
             Finish(); return;
         }
 
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
 
-        // ТОЧНО КАК В ТЕСТЕ: прогрев физики 5 шагов ДО старта
+        // РўРћР§РќРћ РљРђРљ Р’ РўР•РЎРўР•: РїСЂРѕРіСЂРµРІ С„РёР·РёРєРё 5 С€Р°РіРѕРІ Р”Рћ СЃС‚Р°СЂС‚Р°
         rig.SetFrozen(true);
         mus.PrepareForStance();
         rig.ResetPose();
@@ -87,7 +90,7 @@ public static class RoxyMetricsProbe
             if (rb != null) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
         Physics.SyncTransforms();
 
-        // поза покоя для амплитуды
+        // РїРѕР·Р° РїРѕРєРѕСЏ РґР»СЏ Р°РјРїР»РёС‚СѓРґС‹
         var rest = new System.Collections.Generic.Dictionary<string, Quaternion>();
         foreach (var mn in MotorJoints)
         {
@@ -117,13 +120,13 @@ public static class RoxyMetricsProbe
         float fallTime = -1f;
 
         Line("");
-        Line($"{"t",3} | {"таз%",5} | {"Лколено",8} | {"Пколено",8} | {"ЦМсм",6} | {"вперёд м/с",10} | {"phase",6}");
+        Line($"{"t",3} | {"С‚Р°Р·%",5} | {"Р›РєРѕР»РµРЅРѕ",8} | {"РџРєРѕР»РµРЅРѕ",8} | {"Р¦РњСЃРј",6} | {"РІРїРµСЂС‘Рґ Рј/СЃ",10} | {"phase",6}");
         Line("----|-------|----------|----------|--------|------------|-------");
 
         float prevFwd = 0f;
-        for (int i = 0; i < 1200; i++)   // 20 секунд
+        for (int i = 0; i < 1200; i++)   // 20 СЃРµРєСѓРЅРґ
         {
-            // фаза — как в тренере
+            // С„Р°Р·Р° вЂ” РєР°Рє РІ С‚СЂРµРЅРµСЂРµ
             gaitPhase += DT / GaitSlowdown;
             cord.gaitPhase = Mathf.Repeat(gaitPhase / 1f, 1f);
             float phase = cord.gaitPhase;
@@ -138,7 +141,7 @@ public static class RoxyMetricsProbe
             Physics.SyncTransforms();
             body.Step(DT);
 
-            // амплитуда коленей
+            // Р°РјРїР»РёС‚СѓРґР° РєРѕР»РµРЅРµР№
             foreach (var mn in MotorJoints)
             {
                 var t = Find(root, mn);
@@ -153,7 +156,7 @@ public static class RoxyMetricsProbe
                 if (a > maxAng[mn]) maxAng[mn] = a;
             }
 
-            // ЦМ
+            // Р¦Рњ
             float comErr = body.comError;
             minComErr = n == 0 ? comErr : Mathf.Min(minComErr, comErr);
             maxComErr = Mathf.Max(maxComErr, comErr);
@@ -182,19 +185,19 @@ public static class RoxyMetricsProbe
         float endFwd = Vector3.Dot(rig.pelvis.position - startPos, Vector3.forward);
 
         Line("");
-        Line("=== ИТОГ ===");
-        Line($"амплитуда ЛЕВОГО колена:  {maxAng["Left Knee"] - minAng["Left Knee"]:F1}°");
-        Line($"амплитуда ПРАВОГО колена: {maxAng["Right Knee"] - minAng["Right Knee"]:F1}°");
-        Line($"comError: мин {minComErr * 100:F2} см, макс {maxComErr * 100:F2} см, среднее {sumComErr / n * 100:F2} см");
-        Line($"forward: {endFwd:F3} м за 20 с, средняя скорость {endFwd / 20f:F3} м/с");
-        Line($"phase: прошла {minPhase:F2}..{maxPhase:F2}, полных кругов {phaseWraps}");
-        Line($"высота: {endPct:F0}% от старта");
-        Line($"падение: {(fallTime < 0 ? "не упала" : fallTime.ToString("F1") + " с")}");
+        Line("=== РРўРћР“ ===");
+        Line($"Р°РјРїР»РёС‚СѓРґР° Р›Р•Р’РћР“Рћ РєРѕР»РµРЅР°:  {maxAng["Left Knee"] - minAng["Left Knee"]:F1}В°");
+        Line($"Р°РјРїР»РёС‚СѓРґР° РџР РђР’РћР“Рћ РєРѕР»РµРЅР°: {maxAng["Right Knee"] - minAng["Right Knee"]:F1}В°");
+        Line($"comError: РјРёРЅ {minComErr * 100:F2} СЃРј, РјР°РєСЃ {maxComErr * 100:F2} СЃРј, СЃСЂРµРґРЅРµРµ {sumComErr / n * 100:F2} СЃРј");
+        Line($"forward: {endFwd:F3} Рј Р·Р° 20 СЃ, СЃСЂРµРґРЅСЏСЏ СЃРєРѕСЂРѕСЃС‚СЊ {endFwd / 20f:F3} Рј/СЃ");
+        Line($"phase: РїСЂРѕС€Р»Р° {minPhase:F2}..{maxPhase:F2}, РїРѕР»РЅС‹С… РєСЂСѓРіРѕРІ {phaseWraps}");
+        Line($"РІС‹СЃРѕС‚Р°: {endPct:F0}% РѕС‚ СЃС‚Р°СЂС‚Р°");
+        Line($"РїР°РґРµРЅРёРµ: {(fallTime < 0 ? "РЅРµ СѓРїР°Р»Р°" : fallTime.ToString("F1") + " СЃ")}");
         Line("");
-        Line("=== ЧТО ЭТО ЗНАЧИТ ===");
-        Line($"  phase кругов: {phaseWraps} — если 0, мозг не знает цикл шага");
-        Line($"  скорость: {endFwd / 20f:F3} м/с — у человека 1.4 м/с");
-        Line($"  колено: {maxAng["Left Knee"] - minAng["Left Knee"]:F0}° — у человека 60° в шаге");
+        Line("=== Р§РўРћ Р­РўРћ Р—РќРђР§РРў ===");
+        Line($"  phase РєСЂСѓРіРѕРІ: {phaseWraps} вЂ” РµСЃР»Рё 0, РјРѕР·Рі РЅРµ Р·РЅР°РµС‚ С†РёРєР» С€Р°РіР°");
+        Line($"  СЃРєРѕСЂРѕСЃС‚СЊ: {endFwd / 20f:F3} Рј/СЃ вЂ” Сѓ С‡РµР»РѕРІРµРєР° 1.4 Рј/СЃ");
+        Line($"  РєРѕР»РµРЅРѕ: {maxAng["Left Knee"] - minAng["Left Knee"]:F0}В° вЂ” Сѓ С‡РµР»РѕРІРµРєР° 60В° РІ С€Р°РіРµ");
 
         Finish();
     }

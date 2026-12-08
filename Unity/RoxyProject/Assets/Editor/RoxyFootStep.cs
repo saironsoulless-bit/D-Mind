@@ -7,13 +7,13 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ВЫНОС СТОПЫ: появился ли шаг после перевода клипа в secondary.
+/// Р’Р«РќРћРЎ РЎРўРћРџР«: РїРѕСЏРІРёР»СЃСЏ Р»Рё С€Р°Рі РїРѕСЃР»Рµ РїРµСЂРµРІРѕРґР° РєР»РёРїР° РІ secondary.
 ///
-/// ЗАМЕР (clip_reach): primary бедра ВЕРТИКАЛЬНА — крутит носок.
-/// secondary ГОРИЗОНТАЛЬНА — выносит ногу вперёд.
+/// Р—РђРњР•Р  (clip_reach): primary Р±РµРґСЂР° Р’Р•Р РўРРљРђР›Р¬РќРђ вЂ” РєСЂСѓС‚РёС‚ РЅРѕСЃРѕРє.
+/// secondary Р“РћР РР—РћРќРўРђР›Р¬РќРђ вЂ” РІС‹РЅРѕСЃРёС‚ РЅРѕРіСѓ РІРїРµСЂС‘Рґ.
 ///
-/// Теперь клип подаётся в secondary, а сеть в primary (как обучена).
-/// Проверяем: выносится ли стопа вперёд и насколько.
+/// РўРµРїРµСЂСЊ РєР»РёРї РїРѕРґР°С‘С‚СЃСЏ РІ secondary, Р° СЃРµС‚СЊ РІ primary (РєР°Рє РѕР±СѓС‡РµРЅР°).
+/// РџСЂРѕРІРµСЂСЏРµРј: РІС‹РЅРѕСЃРёС‚СЃСЏ Р»Рё СЃС‚РѕРїР° РІРїРµСЂС‘Рґ Рё РЅР°СЃРєРѕР»СЊРєРѕ.
 /// </summary>
 public static class RoxyFootStep
 {
@@ -33,11 +33,11 @@ public static class RoxyFootStep
         "Left Foot", "Right Foot",
     };
 
-    [MenuItem("Roxy/Вынос стопы")]
+    [MenuItem("Roxy/Р’С‹РЅРѕСЃ СЃС‚РѕРїС‹")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ВЫНОС СТОПЫ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р’Р«РќРћРЎ РЎРўРћРџР«  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
         float gain = 0.06f;
@@ -48,7 +48,7 @@ public static class RoxyFootStep
                     CultureInfo.InvariantCulture, out gain);
 
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
-        if (gait == null) { Line("нет эталона"); Finish(); return; }
+        if (gait == null) { Line("РЅРµС‚ СЌС‚Р°Р»РѕРЅР°"); Finish(); return; }
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
@@ -64,6 +64,9 @@ public static class RoxyFootStep
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = AllJoints;
@@ -80,7 +83,7 @@ public static class RoxyFootStep
 
         Line($"gain={gain:F3}, h0={h0:F3}");
         Line("");
-        Line($"{"t",4} | {"таз%",5} | {"вперёд",8} | {"накл",6} | {"Л Z",7} | {"Л Y",7} | {"П Z",7} | {"П Y",7}");
+        Line($"{"t",4} | {"С‚Р°Р·%",5} | {"РІРїРµСЂС‘Рґ",8} | {"РЅР°РєР»",6} | {"Р› Z",7} | {"Р› Y",7} | {"Рџ Z",7} | {"Рџ Y",7}");
         Line("-----|-------|----------|--------|---------|---------|---------|--------");
 
         cord.clipBaseAngle = new System.Collections.Generic.Dictionary<string, float>();
@@ -125,11 +128,11 @@ public static class RoxyFootStep
         }
 
         Line("");
-        Line("=== ВЫНОС СТОП ===");
-        Line($"  ЛЕВАЯ:  {minFlZ * 100:F1} .. {maxFlZ * 100:F1} см (размах {(maxFlZ - minFlZ) * 100:F1})");
-        Line($"  ПРАВАЯ: {minFrZ * 100:F1} .. {maxFrZ * 100:F1} см (размах {(maxFrZ - minFrZ) * 100:F1})");
-        Line($"  высота мин: {100f * minH / h0:F0}%");
-        Line($"  ЭТАЛОН: размах 28-34 см");
+        Line("=== Р’Р«РќРћРЎ РЎРўРћРџ ===");
+        Line($"  Р›Р•Р’РђРЇ:  {minFlZ * 100:F1} .. {maxFlZ * 100:F1} СЃРј (СЂР°Р·РјР°С… {(maxFlZ - minFlZ) * 100:F1})");
+        Line($"  РџР РђР’РђРЇ: {minFrZ * 100:F1} .. {maxFrZ * 100:F1} СЃРј (СЂР°Р·РјР°С… {(maxFrZ - minFrZ) * 100:F1})");
+        Line($"  РІС‹СЃРѕС‚Р° РјРёРЅ: {100f * minH / h0:F0}%");
+        Line($"  Р­РўРђР›РћРќ: СЂР°Р·РјР°С… 28-34 СЃРј");
 
         Finish();
     }

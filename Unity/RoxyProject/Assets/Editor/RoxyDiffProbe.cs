@@ -6,16 +6,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ПОЧЕМУ ТЮНЕР ДАЁТ 9.7 С, А ТЕСТ 2.2 С ПРИ ОДНИХ ПАРАМЕТРАХ.
+/// РџРћР§Р•РњРЈ РўР®РќР•Р  Р”РђРЃРў 9.7 РЎ, Рђ РўР•РЎРў 2.2 РЎ РџР Р РћР”РќРРҐ РџРђР РђРњР•РўР РђРҐ.
 ///
-/// Оба запускаются в batchmode, оба делают PrepareStance, оба крутят
-/// 900 шагов. Но результаты разные. Значит есть скрытая разница.
+/// РћР±Р° Р·Р°РїСѓСЃРєР°СЋС‚СЃСЏ РІ batchmode, РѕР±Р° РґРµР»Р°СЋС‚ PrepareStance, РѕР±Р° РєСЂСѓС‚СЏС‚
+/// 900 С€Р°РіРѕРІ. РќРѕ СЂРµР·СѓР»СЊС‚Р°С‚С‹ СЂР°Р·РЅС‹Рµ. Р—РЅР°С‡РёС‚ РµСЃС‚СЊ СЃРєСЂС‹С‚Р°СЏ СЂР°Р·РЅРёС†Р°.
 ///
-/// ЭТОТ ТЕСТ ЗАПУСКАЕТ ОБА ВАРИАНТА В ОДНОМ ПРОЦЕССЕ ПОДРЯД и печатает
-/// пошагово: высоту, время падения. Так видно, где именно расходится.
+/// Р­РўРћРў РўР•РЎРў Р—РђРџРЈРЎРљРђР•Рў РћР‘Рђ Р’РђР РРђРќРўРђ Р’ РћР”РќРћРњ РџР РћР¦Р•РЎРЎР• РџРћР”Р РЇР” Рё РїРµС‡Р°С‚Р°РµС‚
+/// РїРѕС€Р°РіРѕРІРѕ: РІС‹СЃРѕС‚Сѓ, РІСЂРµРјСЏ РїР°РґРµРЅРёСЏ. РўР°Рє РІРёРґРЅРѕ, РіРґРµ РёРјРµРЅРЅРѕ СЂР°СЃС…РѕРґРёС‚СЃСЏ.
 ///
-/// Гипотеза: состояние ОСТАЁТСЯ от предыдущего прогона в том же процессе
-/// (статические поля спинного мозга, кэш мышц, пределы).
+/// Р“РёРїРѕС‚РµР·Р°: СЃРѕСЃС‚РѕСЏРЅРёРµ РћРЎРўРђРЃРўРЎРЇ РѕС‚ РїСЂРµРґС‹РґСѓС‰РµРіРѕ РїСЂРѕРіРѕРЅР° РІ С‚РѕРј Р¶Рµ РїСЂРѕС†РµСЃСЃРµ
+/// (СЃС‚Р°С‚РёС‡РµСЃРєРёРµ РїРѕР»СЏ СЃРїРёРЅРЅРѕРіРѕ РјРѕР·РіР°, РєСЌС€ РјС‹С€С†, РїСЂРµРґРµР»С‹).
 /// </summary>
 public static class RoxyDiffProbe
 {
@@ -35,40 +35,40 @@ public static class RoxyDiffProbe
         "Left Foot", "Right Foot",
     };
 
-    [MenuItem("Roxy/Диагностика расхождения")]
+    [MenuItem("Roxy/Р”РёР°РіРЅРѕСЃС‚РёРєР° СЂР°СЃС…РѕР¶РґРµРЅРёСЏ")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ДИАГНОСТИКА РАСХОЖДЕНИЯ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р”РРђР“РќРћРЎРўРРљРђ Р РђРЎРҐРћР–Р”Р•РќРРЇ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
-        if (gait == null) { Line("нет эталона"); Finish(); return; }
+        if (gait == null) { Line("РЅРµС‚ СЌС‚Р°Р»РѕРЅР°"); Finish(); return; }
 
         const float gain = 0.3872f;
         const float comZ = 0.0860f;
 
-        // ПРОГОН 1
-        Line("=== ПРОГОН 1 ===");
+        // РџР РћР“РћРќ 1
+        Line("=== РџР РћР“РћРќ 1 ===");
         var r1 = Run(gait, gain, comZ, "1");
-        Line($"  итог: {r1}");
+        Line($"  РёС‚РѕРі: {r1}");
         Line("");
 
-        Line("=== ПРОГОН 2 ===");
+        Line("=== РџР РћР“РћРќ 2 ===");
         var r2 = Run(gait, gain, comZ, "2");
-        Line($"  итог: {r2}");
+        Line($"  РёС‚РѕРі: {r2}");
         Line("");
-        Line("=== ПРОГОН 3 ===");
+        Line("=== РџР РћР“РћРќ 3 ===");
         var r3 = Run(gait, gain, comZ, "3");
-        Line($"  итог: {r3}");
+        Line($"  РёС‚РѕРі: {r3}");
         Line("");
-        Line("=== ВЫВОД ===");
-        Line($"  прогон 1: {r1.alive:F2} с");
-        Line($"  прогон 2: {r2.alive:F2} с");
-        Line($"  прогон 3: {r3.alive:F2} с");
+        Line("=== Р’Р«Р’РћР” ===");
+        Line($"  РїСЂРѕРіРѕРЅ 1: {r1.alive:F2} СЃ");
+        Line($"  РїСЂРѕРіРѕРЅ 2: {r2.alive:F2} СЃ");
+        Line($"  РїСЂРѕРіРѕРЅ 3: {r3.alive:F2} СЃ");
         float d12 = Mathf.Abs(r1.alive - r2.alive), d23 = Mathf.Abs(r2.alive - r3.alive);
-        if (d12 > 0.2f || d23 > 0.2f) Line($"  РАЗБРОС ОСТАЛСЯ: {d12:F2} / {d23:F2} с");
-        else Line("  РАЗБРОСА НЕТ — обнуление скоростей помогло!");
+        if (d12 > 0.2f || d23 > 0.2f) Line($"  Р РђР—Р‘Р РћРЎ РћРЎРўРђР›РЎРЇ: {d12:F2} / {d23:F2} СЃ");
+        else Line("  Р РђР—Р‘Р РћРЎРђ РќР•Рў вЂ” РѕР±РЅСѓР»РµРЅРёРµ СЃРєРѕСЂРѕСЃС‚РµР№ РїРѕРјРѕРіР»Рѕ!");
 
         Finish();
     }
@@ -77,14 +77,14 @@ public static class RoxyDiffProbe
     {
         public float alive, fwd, step, lift;
         public override string ToString() =>
-            $"t={alive:F1}с fwd={fwd:F2}м вынос={step:F0}см подъём={lift:F0}см";
+            $"t={alive:F1}СЃ fwd={fwd:F2}Рј РІС‹РЅРѕСЃ={step:F0}СЃРј РїРѕРґСЉС‘Рј={lift:F0}СЃРј";
     }
 
     static Res Run(RoxyGait gait, float gain, float comZ, string tag)
     {
-        // ПОЛНЫЙ СБРОС ФИЗИКИ ПЕРЕД ПРОГОНОМ.
-        // ЗАМЕР (diff_probe): 2.2 -> 2.7 -> 4.4 с при ОДНОМ коде.
-        // Значит Unity Physics накапливает состояние между прогонами.
+        // РџРћР›РќР«Р™ РЎР‘Р РћРЎ Р¤РР—РРљР РџР•Р Р•Р” РџР РћР“РћРќРћРњ.
+        // Р—РђРњР•Р  (diff_probe): 2.2 -> 2.7 -> 4.4 СЃ РїСЂРё РћР”РќРћРњ РєРѕРґРµ.
+        // Р—РЅР°С‡РёС‚ Unity Physics РЅР°РєР°РїР»РёРІР°РµС‚ СЃРѕСЃС‚РѕСЏРЅРёРµ РјРµР¶РґСѓ РїСЂРѕРіРѕРЅР°РјРё.
         Physics.autoSimulation = false;
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
@@ -105,6 +105,9 @@ public static class RoxyDiffProbe
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = AllJoints;
@@ -116,12 +119,12 @@ public static class RoxyDiffProbe
 
         if (cord.brain == null || cord.brain.nIn != cord.SensorCount)
         {
-            Line($"  [{tag}] РАЗМЕРНОСТЬ: {(cord.brain != null ? cord.brain.nIn : -1)} vs {cord.SensorCount}");
+            Line($"  [{tag}] Р РђР—РњР•Р РќРћРЎРўР¬: {(cord.brain != null ? cord.brain.nIn : -1)} vs {cord.SensorCount}");
             return default;
         }
 
         float h0 = RoxyEpisode.PrepareStance(rig, mus, body);
-        Line($"  [{tag}] h0 = {h0:F3} м, сенсоров {cord.SensorCount}");
+        Line($"  [{tag}] h0 = {h0:F3} Рј, СЃРµРЅСЃРѕСЂРѕРІ {cord.SensorCount}");
 
         Vector3 start = rig.pelvis.position;
         var fl = RoxyEpisode.Find(root, "Left Foot");
@@ -160,7 +163,7 @@ public static class RoxyDiffProbe
             if (!fell && h < h0 * 0.70f)
             {
                 fell = true;
-                Line($"  [{tag}] ПАДЕНИЕ на {i * DT:F2} с (высота {100f * h / h0:F0}%)");
+                Line($"  [{tag}] РџРђР”Р•РќРР• РЅР° {i * DT:F2} СЃ (РІС‹СЃРѕС‚Р° {100f * h / h0:F0}%)");
             }
             if (!fell) alive = (i + 1) * DT;
 

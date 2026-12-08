@@ -6,12 +6,12 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ТОЧНЫЙ ТЕСТ: ОДИН прогон, копия логики RoxySensorDiff, но с замером
-/// на 20 секунд. Если здесь 99% — значит RoxyStandTest делает что-то ещё,
-/// чего нет в пробнике. Если 17% — значит разница в самом прогоне.
+/// РўРћР§РќР«Р™ РўР•РЎРў: РћР”РРќ РїСЂРѕРіРѕРЅ, РєРѕРїРёСЏ Р»РѕРіРёРєРё RoxySensorDiff, РЅРѕ СЃ Р·Р°РјРµСЂРѕРј
+/// РЅР° 20 СЃРµРєСѓРЅРґ. Р•СЃР»Рё Р·РґРµСЃСЊ 99% вЂ” Р·РЅР°С‡РёС‚ RoxyStandTest РґРµР»Р°РµС‚ С‡С‚Рѕ-С‚Рѕ РµС‰С‘,
+/// С‡РµРіРѕ РЅРµС‚ РІ РїСЂРѕР±РЅРёРєРµ. Р•СЃР»Рё 17% вЂ” Р·РЅР°С‡РёС‚ СЂР°Р·РЅРёС†Р° РІ СЃР°РјРѕРј РїСЂРѕРіРѕРЅРµ.
 ///
-/// Этот скрипт НАМЕРЕННО повторяет RoxySensorDiff строчка в строчку,
-/// чтобы изолировать причину.
+/// Р­С‚РѕС‚ СЃРєСЂРёРїС‚ РќРђРњР•Р Р•РќРќРћ РїРѕРІС‚РѕСЂСЏРµС‚ RoxySensorDiff СЃС‚СЂРѕС‡РєР° РІ СЃС‚СЂРѕС‡РєСѓ,
+/// С‡С‚РѕР±С‹ РёР·РѕР»РёСЂРѕРІР°С‚СЊ РїСЂРёС‡РёРЅСѓ.
 /// </summary>
 public static class RoxyIsolateTest
 {
@@ -26,21 +26,21 @@ public static class RoxyIsolateTest
         "Left Shoulder", "Right Shoulder",
     };
 
-    [MenuItem("Roxy/Изолирующий тест стойки")]
+    [MenuItem("Roxy/РР·РѕР»РёСЂСѓСЋС‰РёР№ С‚РµСЃС‚ СЃС‚РѕР№РєРё")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ИЗОЛИРУЮЩИЙ ТЕСТ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РР—РћР›РР РЈР®Р©РР™ РўР•РЎРў  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
-        // ПРОГРЕВ ПРОЦЕССА: первый OpenScene в batchmode не активирует
-        // сцену полностью. ЗАМЕР: 1-й прогон 17%, 2-й и 3-й — 99%.
+        // РџР РћР“Р Р•Р’ РџР РћР¦Р•РЎРЎРђ: РїРµСЂРІС‹Р№ OpenScene РІ batchmode РЅРµ Р°РєС‚РёРІРёСЂСѓРµС‚
+        // СЃС†РµРЅСѓ РїРѕР»РЅРѕСЃС‚СЊСЋ. Р—РђРњР•Р : 1-Р№ РїСЂРѕРіРѕРЅ 17%, 2-Р№ Рё 3-Р№ вЂ” 99%.
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
         for (int q = 0; q < 10; q++) Physics.Simulate(1f / 60f);
-        Line("  [прогрев процесса выполнен]");
+        Line("  [РїСЂРѕРіСЂРµРІ РїСЂРѕС†РµСЃСЃР° РІС‹РїРѕР»РЅРµРЅ]");
 
-        // === ТОЧНАЯ КОПИЯ RoxySensorDiff.Probe ===
+        // === РўРћР§РќРђРЇ РљРћРџРРЇ RoxySensorDiff.Probe ===
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
         var rig = root.GetComponent<RagdollRig>();
@@ -50,6 +50,9 @@ public static class RoxyIsolateTest
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -57,21 +60,21 @@ public static class RoxyIsolateTest
         cord.EnsureInit();
         cord.LoadBrain();
 
-        Line($"сенсоров {cord.SensorCount}, выходов {cord.MotorCount}, " +
-             $"мозг {cord.brain?.nIn}x{cord.brain?.nOut}, суставов {MotorJoints.Length}");
+        Line($"СЃРµРЅСЃРѕСЂРѕРІ {cord.SensorCount}, РІС‹С…РѕРґРѕРІ {cord.MotorCount}, " +
+             $"РјРѕР·Рі {cord.brain?.nIn}x{cord.brain?.nOut}, СЃСѓСЃС‚Р°РІРѕРІ {MotorJoints.Length}");
 
-        // ДИАГНОСТИКА ПЛЕЧ: что реально в их шарнирах
+        // Р”РРђР“РќРћРЎРўРРљРђ РџР›Р•Р§: С‡С‚Рѕ СЂРµР°Р»СЊРЅРѕ РІ РёС… С€Р°СЂРЅРёСЂР°С…
         foreach (var nm in new[] { "Left Shoulder", "Right Shoulder" })
         {
             Transform tt = null;
             foreach (var x in root.GetComponentsInChildren<Transform>(true))
                 if (x.name == nm) { tt = x; break; }
-            if (tt == null) { Line($"  {nm}: НЕ НАЙДЕН"); continue; }
+            if (tt == null) { Line($"  {nm}: РќР• РќРђР™Р”Р•Рќ"); continue; }
             var jj = tt.GetComponent<ConfigurableJoint>();
-            if (jj == null) { Line($"  {nm}: нет шарнира"); continue; }
+            if (jj == null) { Line($"  {nm}: РЅРµС‚ С€Р°СЂРЅРёСЂР°"); continue; }
             var q = jj.targetRotation;
             q.ToAngleAxis(out float aa, out Vector3 ax);
-            Line($"  {nm}: target={aa:F1}° ось({ax.x:F2},{ax.y:F2},{ax.z:F2}) " +
+            Line($"  {nm}: target={aa:F1}В° РѕСЃСЊ({ax.x:F2},{ax.y:F2},{ax.z:F2}) " +
                  $"spring={jj.slerpDrive.positionSpring:F0} maxF={jj.slerpDrive.maximumForce:F0}");
         }
 
@@ -98,7 +101,7 @@ public static class RoxyIsolateTest
         float minH = h0;
 
         Line("");
-        Line($"{"t",3} | {"высота",8} | {"наклон",7}");
+        Line($"{"t",3} | {"РІС‹СЃРѕС‚Р°",8} | {"РЅР°РєР»РѕРЅ",7}");
         Line("----|----------|--------");
 
         for (int i = 0; i < 1200; i++)
@@ -114,14 +117,14 @@ public static class RoxyIsolateTest
             {
                 float pct = 100f * rig.pelvis.position.y / h0;
                 float tilt = Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
-                Line($"{i / 60f,3:F0} | {pct,6:F0}% | {tilt,5:F1}°");
+                Line($"{i / 60f,3:F0} | {pct,6:F0}% | {tilt,5:F1}В°");
             }
         }
 
         float endPct = 100f * rig.pelvis.position.y / h0;
         float minPct = 100f * minH / h0;
         Line("");
-        Line($"ИТОГ: конечная {endPct:F0}%, минимальная {minPct:F0}%");
+        Line($"РРўРћР“: РєРѕРЅРµС‡РЅР°СЏ {endPct:F0}%, РјРёРЅРёРјР°Р»СЊРЅР°СЏ {minPct:F0}%");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());

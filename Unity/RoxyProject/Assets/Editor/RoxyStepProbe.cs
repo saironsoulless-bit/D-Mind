@@ -6,14 +6,14 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ВЛИЯЕТ ЛИ body.Step() НА ФИЗИКУ.
+/// Р’Р›РРЇР•Рў Р›Р body.Step() РќРђ Р¤РР—РРљРЈ.
 ///
-/// Противоречие в замерах:
-///   activation (БЕЗ body.Step): актив 1.0 → стоит 100%
-///   angle_scale (С body.Step):  сила 1.0, угол 0 → падает 11%
+/// РџСЂРѕС‚РёРІРѕСЂРµС‡РёРµ РІ Р·Р°РјРµСЂР°С…:
+///   activation (Р‘Р•Р— body.Step): Р°РєС‚РёРІ 1.0 в†’ СЃС‚РѕРёС‚ 100%
+///   angle_scale (РЎ body.Step):  СЃРёР»Р° 1.0, СѓРіРѕР» 0 в†’ РїР°РґР°РµС‚ 11%
 ///
-/// Если RoxyBalance.Step() меняет физику — все замеры с ним неверны.
-/// Он должен только ЧИТАТЬ (enabledBalance = false), но проверим числом.
+/// Р•СЃР»Рё RoxyBalance.Step() РјРµРЅСЏРµС‚ С„РёР·РёРєСѓ вЂ” РІСЃРµ Р·Р°РјРµСЂС‹ СЃ РЅРёРј РЅРµРІРµСЂРЅС‹.
+/// РћРЅ РґРѕР»Р¶РµРЅ С‚РѕР»СЊРєРѕ Р§РРўРђРўР¬ (enabledBalance = false), РЅРѕ РїСЂРѕРІРµСЂРёРј С‡РёСЃР»РѕРј.
 /// </summary>
 public static class RoxyStepProbe
 {
@@ -22,13 +22,13 @@ public static class RoxyStepProbe
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
-    [MenuItem("Roxy/Влияет ли body.Step")]
+    [MenuItem("Roxy/Р’Р»РёСЏРµС‚ Р»Рё body.Step")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ВЛИЯНИЕ body.Step()  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р’Р›РРЇРќРР• body.Step()  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
-        Line("body.Step | попытки            | разброс");
+        Line("body.Step | РїРѕРїС‹С‚РєРё            | СЂР°Р·Р±СЂРѕСЃ");
         Line("----------|--------------------|--------");
 
         foreach (bool useStep in new[] { false, true })
@@ -37,18 +37,21 @@ public static class RoxyStepProbe
             for (int k = 0; k < 3; k++) res[k] = RunOne(useStep);
             float sp = Mathf.Max(res[0], Mathf.Max(res[1], res[2]))
                      - Mathf.Min(res[0], Mathf.Min(res[1], res[2]));
-            Line($"{(useStep ? "ВЫЗЫВАЕТСЯ" : "нет"),-9} | {res[0],5:F0}% {res[1],5:F0}% {res[2],5:F0}% | {sp,5:F1}%");
+            Line($"{(useStep ? "Р’Р«Р—Р«Р’РђР•РўРЎРЇ" : "РЅРµС‚"),-9} | {res[0],5:F0}% {res[1],5:F0}% {res[2],5:F0}% | {sp,5:F1}%");
         }
 
-        // отдельно: что именно делает Step
+        // РѕС‚РґРµР»СЊРЅРѕ: С‡С‚Рѕ РёРјРµРЅРЅРѕ РґРµР»Р°РµС‚ Step
         Line("");
-        Line("=== ЧТО МЕНЯЕТ Step ===");
+        Line("=== Р§РўРћ РњР•РќРЇР•Рў Step ===");
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
         var rig = root.GetComponent<RagdollRig>();
         var mus = root.GetComponent<RoxyMuscles>();
         var body = root.GetComponent<RoxyBalance>();
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
 
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
@@ -58,15 +61,15 @@ public static class RoxyStepProbe
         var hips = rig.pelvis;
         var rb = hips.GetComponent<Rigidbody>();
         Vector3 v0 = rb.linearVelocity;
-        Line($"  до Step: enabledBalance={body.enabledBalance} useDirectTorque={body.useDirectTorque}");
-        Line($"  до Step: скорость таза {v0.magnitude:F4}, сил на теле {CountForces(rig)}");
+        Line($"  РґРѕ Step: enabledBalance={body.enabledBalance} useDirectTorque={body.useDirectTorque}");
+        Line($"  РґРѕ Step: СЃРєРѕСЂРѕСЃС‚СЊ С‚Р°Р·Р° {v0.magnitude:F4}, СЃРёР» РЅР° С‚РµР»Рµ {CountForces(rig)}");
 
         body.Step(1f / 60f);
         Physics.SyncTransforms();
 
         Vector3 v1 = rb.linearVelocity;
-        Line($"  после Step: скорость таза {v1.magnitude:F4}, сил на теле {CountForces(rig)}");
-        Line($"  {(Mathf.Abs(v1.magnitude - v0.magnitude) > 0.001f ? "STEP МЕНЯЕТ ФИЗИКУ — это баг!" : "Step только читает — ок")}");
+        Line($"  РїРѕСЃР»Рµ Step: СЃРєРѕСЂРѕСЃС‚СЊ С‚Р°Р·Р° {v1.magnitude:F4}, СЃРёР» РЅР° С‚РµР»Рµ {CountForces(rig)}");
+        Line($"  {(Mathf.Abs(v1.magnitude - v0.magnitude) > 0.001f ? "STEP РњР•РќРЇР•Рў Р¤РР—РРљРЈ вЂ” СЌС‚Рѕ Р±Р°Рі!" : "Step С‚РѕР»СЊРєРѕ С‡РёС‚Р°РµС‚ вЂ” РѕРє")}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
@@ -89,6 +92,9 @@ public static class RoxyStepProbe
         var mus = root.GetComponent<RoxyMuscles>();
         var body = root.GetComponent<RoxyBalance>();
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
 
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
@@ -117,7 +123,7 @@ public static class RoxyStepProbe
                 d.positionDamper = RoxyMuscles.DamperFor(m.group);
                 d.maximumForce = RoxyMuscles.ForceFor(m.group);
                 j.slerpDrive = d;
-                j.targetRotation = Quaternion.identity;   // поза покоя
+                j.targetRotation = Quaternion.identity;   // РїРѕР·Р° РїРѕРєРѕСЏ
             }
             Physics.Simulate(1f / 60f);
             Physics.SyncTransforms();

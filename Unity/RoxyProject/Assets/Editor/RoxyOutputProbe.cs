@@ -6,13 +6,13 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ЧТО ВЫДАЁТ СЕТЬ: углы и СИЛА.
+/// Р§РўРћ Р’Р«Р”РђРЃРў РЎР•РўР¬: СѓРіР»С‹ Рё РЎРР›Рђ.
 ///
-/// Замер muscle_audit: все 8 суставов имеют активацию РОВНО 50%.
-/// Это значит выходы силы = 0 (activation = (0+1)/2 = 0.5), то есть сеть
-/// НЕ управляет силой. Она стоит на равномерных 50% по всем 46 мышцам.
+/// Р—Р°РјРµСЂ muscle_audit: РІСЃРµ 8 СЃСѓСЃС‚Р°РІРѕРІ РёРјРµСЋС‚ Р°РєС‚РёРІР°С†РёСЋ Р РћР’РќРћ 50%.
+/// Р­С‚Рѕ Р·РЅР°С‡РёС‚ РІС‹С…РѕРґС‹ СЃРёР»С‹ = 0 (activation = (0+1)/2 = 0.5), С‚Рѕ РµСЃС‚СЊ СЃРµС‚СЊ
+/// РќР• СѓРїСЂР°РІР»СЏРµС‚ СЃРёР»РѕР№. РћРЅР° СЃС‚РѕРёС‚ РЅР° СЂР°РІРЅРѕРјРµСЂРЅС‹С… 50% РїРѕ РІСЃРµРј 46 РјС‹С€С†Р°Рј.
 ///
-/// Проверяем сырые выходы сети: первая половина — углы, вторая — сила.
+/// РџСЂРѕРІРµСЂСЏРµРј СЃС‹СЂС‹Рµ РІС‹С…РѕРґС‹ СЃРµС‚Рё: РїРµСЂРІР°СЏ РїРѕР»РѕРІРёРЅР° вЂ” СѓРіР»С‹, РІС‚РѕСЂР°СЏ вЂ” СЃРёР»Р°.
 /// </summary>
 public static class RoxyOutputProbe
 {
@@ -27,11 +27,11 @@ public static class RoxyOutputProbe
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
 
-    [MenuItem("Roxy/Выходы сети")]
+    [MenuItem("Roxy/Р’С‹С…РѕРґС‹ СЃРµС‚Рё")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ВЫХОДЫ СЕТИ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р’Р«РҐРћР”Р« РЎР•РўР  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
@@ -44,6 +44,9 @@ public static class RoxyOutputProbe
         if (cord == null) cord = root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -69,9 +72,9 @@ public static class RoxyOutputProbe
         cord.active = true;
 
         Line("");
-        Line($"входов {cord.SensorCount}, выходов {cord.MotorCount}");
+        Line($"РІС…РѕРґРѕРІ {cord.SensorCount}, РІС‹С…РѕРґРѕРІ {cord.MotorCount}");
         Line("");
-        Line("=== СЫРЫЕ ВЫХОДЫ ЧЕРЕЗ 3 С СТОЙКИ ===");
+        Line("=== РЎР«Р Р«Р• Р’Р«РҐРћР”Р« Р§Р•Р Р•Р— 3 РЎ РЎРўРћР™РљР ===");
 
         for (int i = 0; i < 180; i++)
         {
@@ -82,7 +85,7 @@ public static class RoxyOutputProbe
         }
 
         var m = cord.lastMotor;
-        Line($"{"сустав",-12} | {"угол (сырой)",14} | {"сила (сырой)",13} | активация%");
+        Line($"{"СЃСѓСЃС‚Р°РІ",-12} | {"СѓРіРѕР» (СЃС‹СЂРѕР№)",14} | {"СЃРёР»Р° (СЃС‹СЂРѕР№)",13} | Р°РєС‚РёРІР°С†РёСЏ%");
         Line("-------------|----------------|---------------|----------");
         for (int i = 0; i < MotorJoints.Length; i++)
         {
@@ -104,13 +107,13 @@ public static class RoxyOutputProbe
             }
         }
         Line("");
-        Line($"диапазон углов: {angMin:F3} .. {angMax:F3}  (размах {angMax - angMin:F3})");
-        Line($"диапазон силы:  {fMin:F3} .. {fMax:F3}  (размах {fMax - fMin:F3})");
+        Line($"РґРёР°РїР°Р·РѕРЅ СѓРіР»РѕРІ: {angMin:F3} .. {angMax:F3}  (СЂР°Р·РјР°С… {angMax - angMin:F3})");
+        Line($"РґРёР°РїР°Р·РѕРЅ СЃРёР»С‹:  {fMin:F3} .. {fMax:F3}  (СЂР°Р·РјР°С… {fMax - fMin:F3})");
         Line("");
         if (Mathf.Abs(fMax - fMin) < 0.05f)
-            Line("СЕТЬ НЕ УПРАВЛЯЕТ СИЛОЙ — все выходы одинаковые");
+            Line("РЎР•РўР¬ РќР• РЈРџР РђР’Р›РЇР•Рў РЎРР›РћР™ вЂ” РІСЃРµ РІС‹С…РѕРґС‹ РѕРґРёРЅР°РєРѕРІС‹Рµ");
         if (Mathf.Abs(angMax - angMin) < 0.05f)
-            Line("СЕТЬ НЕ УПРАВЛЯЕТ УГЛАМИ — все выходы одинаковые");
+            Line("РЎР•РўР¬ РќР• РЈРџР РђР’Р›РЇР•Рў РЈР“Р›РђРњР вЂ” РІСЃРµ РІС‹С…РѕРґС‹ РѕРґРёРЅР°РєРѕРІС‹Рµ");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());

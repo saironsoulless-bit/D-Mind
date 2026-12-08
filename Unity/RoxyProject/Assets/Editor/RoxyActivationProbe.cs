@@ -7,17 +7,17 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// СКОЛЬКО СИЛЫ НУЖНО, ЧТОБЫ СТОЯТЬ.
+/// РЎРљРћР›Р¬РљРћ РЎРР›Р« РќРЈР–РќРћ, Р§РўРћР‘Р« РЎРўРћРЇРўР¬.
 ///
-/// Проблема: обучение застряло. Лучший в поколении 0.21-0.37, хотя одна
-/// случайная особь дала рекорд 0.914. Значит сигнал шумный.
+/// РџСЂРѕР±Р»РµРјР°: РѕР±СѓС‡РµРЅРёРµ Р·Р°СЃС‚СЂСЏР»Рѕ. Р›СѓС‡С€РёР№ РІ РїРѕРєРѕР»РµРЅРёРё 0.21-0.37, С…РѕС‚СЏ РѕРґРЅР°
+/// СЃР»СѓС‡Р°Р№РЅР°СЏ РѕСЃРѕР±СЊ РґР°Р»Р° СЂРµРєРѕСЂРґ 0.914. Р—РЅР°С‡РёС‚ СЃРёРіРЅР°Р» С€СѓРјРЅС‹Р№.
 ///
-/// Ключевая гипотеза: сила мышц при активации 0.5 НЕ достаточна, чтобы
-/// держать стойку. Тогда сеть должна попасть в узкий коридор высоких
-/// активаций, и случайный поиск почти всегда промахивается.
+/// РљР»СЋС‡РµРІР°СЏ РіРёРїРѕС‚РµР·Р°: СЃРёР»Р° РјС‹С€С† РїСЂРё Р°РєС‚РёРІР°С†РёРё 0.5 РќР• РґРѕСЃС‚Р°С‚РѕС‡РЅР°, С‡С‚РѕР±С‹
+/// РґРµСЂР¶Р°С‚СЊ СЃС‚РѕР№РєСѓ. РўРѕРіРґР° СЃРµС‚СЊ РґРѕР»Р¶РЅР° РїРѕРїР°СЃС‚СЊ РІ СѓР·РєРёР№ РєРѕСЂРёРґРѕСЂ РІС‹СЃРѕРєРёС…
+/// Р°РєС‚РёРІР°С†РёР№, Рё СЃР»СѓС‡Р°Р№РЅС‹Р№ РїРѕРёСЃРє РїРѕС‡С‚Рё РІСЃРµРіРґР° РїСЂРѕРјР°С…РёРІР°РµС‚СЃСЏ.
 ///
-/// Замер: перебираем активацию 0..1 с шагом 0.1, держим цель = поза покоя,
-/// и смотрим, какая высота таза получается через 10 секунд.
+/// Р—Р°РјРµСЂ: РїРµСЂРµР±РёСЂР°РµРј Р°РєС‚РёРІР°С†РёСЋ 0..1 СЃ С€Р°РіРѕРј 0.1, РґРµСЂР¶РёРј С†РµР»СЊ = РїРѕР·Р° РїРѕРєРѕСЏ,
+/// Рё СЃРјРѕС‚СЂРёРј, РєР°РєР°СЏ РІС‹СЃРѕС‚Р° С‚Р°Р·Р° РїРѕР»СѓС‡Р°РµС‚СЃСЏ С‡РµСЂРµР· 10 СЃРµРєСѓРЅРґ.
 /// </summary>
 public static class RoxyActivationProbe
 {
@@ -26,21 +26,21 @@ public static class RoxyActivationProbe
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
-    [MenuItem("Roxy/Сколько силы нужно чтобы стоять")]
+    [MenuItem("Roxy/РЎРєРѕР»СЊРєРѕ СЃРёР»С‹ РЅСѓР¶РЅРѕ С‡С‚РѕР±С‹ СЃС‚РѕСЏС‚СЊ")]
     public static void Run()
     {
         R.Clear();
-        Line($"# СИЛА МЫШЦ ДЛЯ СТОЙКИ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РЎРР›Рђ РњР«РЁР¦ Р”Р›РЇ РЎРўРћР™РљР  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
-        Line("актив | высота таза | ЦМ ошибка | наклон | стопы | вердикт");
+        Line("Р°РєС‚РёРІ | РІС‹СЃРѕС‚Р° С‚Р°Р·Р° | Р¦Рњ РѕС€РёР±РєР° | РЅР°РєР»РѕРЅ | СЃС‚РѕРїС‹ | РІРµСЂРґРёРєС‚");
         Line("------|-------------|-----------|--------|-------|--------");
 
         foreach (float act in new[] { 0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f,
                                       0.6f, 0.7f, 0.8f, 0.9f, 1.0f })
         {
             var (h, com, tilt, feet) = RunOne(act);
-            string verdict = h > 85f ? "СТОИТ" : (h > 50f ? "просела" : "упала");
-            Line($"{act,5:F1} | {h,10:F0}% | {com,8:F1} см | {tilt,5:F1}° | {feet,4:F1} см | {verdict}");
+            string verdict = h > 85f ? "РЎРўРћРРў" : (h > 50f ? "РїСЂРѕСЃРµР»Р°" : "СѓРїР°Р»Р°");
+            Line($"{act,5:F1} | {h,10:F0}% | {com,8:F1} СЃРј | {tilt,5:F1}В° | {feet,4:F1} СЃРј | {verdict}");
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
@@ -56,11 +56,14 @@ public static class RoxyActivationProbe
         var mus = root.GetComponent<RoxyMuscles>();
         var body = root.GetComponent<RoxyBalance>();
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
 
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
 
-        // поставить в стойку
+        // РїРѕСЃС‚Р°РІРёС‚СЊ РІ СЃС‚РѕР№РєСѓ
         rig.SetFrozen(true);
         mus.PrepareForStance();
         rig.SetFrozen(false);
@@ -81,7 +84,7 @@ public static class RoxyActivationProbe
 
         for (int i = 0; i < 600; i++)
         {
-            // ВСЕ мышцы: цель = поза покоя, сила = activation
+            // Р’РЎР• РјС‹С€С†С‹: С†РµР»СЊ = РїРѕР·Р° РїРѕРєРѕСЏ, СЃРёР»Р° = activation
             foreach (var m in mus.All) ApplyHold(m, activation);
 
             Physics.Simulate(1f / 60f);
@@ -99,7 +102,7 @@ public static class RoxyActivationProbe
         return (100f * minH / h0, comSum / 600f * 100f, tiltSum / 600f, footMax * 100f);
     }
 
-    /// <summary>Держать позу покоя с заданной силой.</summary>
+    /// <summary>Р”РµСЂР¶Р°С‚СЊ РїРѕР·Сѓ РїРѕРєРѕСЏ СЃ Р·Р°РґР°РЅРЅРѕР№ СЃРёР»РѕР№.</summary>
     static void ApplyHold(RoxyMuscles.Muscle m, float activation)
     {
         var j = m.joint;
@@ -112,7 +115,7 @@ public static class RoxyActivationProbe
         d.maximumForce = RoxyMuscles.ForceFor(m.group) * activation;
         j.slerpDrive = d;
 
-        j.targetRotation = Quaternion.identity;   // поза покоя
+        j.targetRotation = Quaternion.identity;   // РїРѕР·Р° РїРѕРєРѕСЏ
     }
 
     static Transform Find(GameObject root, string n)

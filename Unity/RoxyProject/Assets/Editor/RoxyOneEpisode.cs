@@ -7,19 +7,19 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ОДИН ЭПИЗОД В ЧИСТОМ ПРОЦЕССЕ — параметры из командной строки.
+/// РћР”РРќ Р­РџРР—РћР” Р’ Р§РРЎРўРћРњ РџР РћР¦Р•РЎРЎР• вЂ” РїР°СЂР°РјРµС‚СЂС‹ РёР· РєРѕРјР°РЅРґРЅРѕР№ СЃС‚СЂРѕРєРё.
 ///
-/// ЗАМЕР (diff_probe): в ОДНОМ процессе три прогона дали 2.2, 2.7, 4.4 с —
-/// Unity накапливает состояние между OpenScene. А в ТРЁХ РАЗНЫХ процессах
-/// результат ровно 2.03 с КАЖДЫЙ РАЗ. Детерминизм есть только в чистом
-/// процессе.
+/// Р—РђРњР•Р  (diff_probe): РІ РћР”РќРћРњ РїСЂРѕС†РµСЃСЃРµ С‚СЂРё РїСЂРѕРіРѕРЅР° РґР°Р»Рё 2.2, 2.7, 4.4 СЃ вЂ”
+/// Unity РЅР°РєР°РїР»РёРІР°РµС‚ СЃРѕСЃС‚РѕСЏРЅРёРµ РјРµР¶РґСѓ OpenScene. Рђ РІ РўР РЃРҐ Р РђР—РќР«РҐ РїСЂРѕС†РµСЃСЃР°С…
+/// СЂРµР·СѓР»СЊС‚Р°С‚ СЂРѕРІРЅРѕ 2.03 СЃ РљРђР–Р”Р«Р™ Р РђР—. Р”РµС‚РµСЂРјРёРЅРёР·Рј РµСЃС‚СЊ С‚РѕР»СЊРєРѕ РІ С‡РёСЃС‚РѕРј
+/// РїСЂРѕС†РµСЃСЃРµ.
 ///
-/// Поэтому тюнер на 480 эпизодов в одном процессе ВРАЛ (9.7 с вместо 2.0).
-/// Здесь — один эпизод на запуск Unity. Медленно, но ЧЕСТНО.
+/// РџРѕСЌС‚РѕРјСѓ С‚СЋРЅРµСЂ РЅР° 480 СЌРїРёР·РѕРґРѕРІ РІ РѕРґРЅРѕРј РїСЂРѕС†РµСЃСЃРµ Р’Р РђР› (9.7 СЃ РІРјРµСЃС‚Рѕ 2.0).
+/// Р—РґРµСЃСЊ вЂ” РѕРґРёРЅ СЌРїРёР·РѕРґ РЅР° Р·Р°РїСѓСЃРє Unity. РњРµРґР»РµРЅРЅРѕ, РЅРѕ Р§Р•РЎРўРќРћ.
 ///
-/// Запуск:
+/// Р—Р°РїСѓСЃРє:
 ///   Unity -executeMethod RoxyOneEpisode.Run -roxyGain 0.10 -roxyCom 0.10
-/// Результат пишется в C:/SAIRON/Roxy/Docs/one_episode.log
+/// Р РµР·СѓР»СЊС‚Р°С‚ РїРёС€РµС‚СЃСЏ РІ C:/SAIRON/Roxy/Docs/one_episode.log
 /// </summary>
 public static class RoxyOneEpisode
 {
@@ -37,12 +37,12 @@ public static class RoxyOneEpisode
         "Left Foot", "Right Foot",
     };
 
-    [MenuItem("Roxy/Один эпизод (аргументы)")]
+    [MenuItem("Roxy/РћРґРёРЅ СЌРїРёР·РѕРґ (Р°СЂРіСѓРјРµРЅС‚С‹)")]
     public static void Run()
     {
         var sb = new StringBuilder();
 
-        // параметры из командной строки
+        // РїР°СЂР°РјРµС‚СЂС‹ РёР· РєРѕРјР°РЅРґРЅРѕР№ СЃС‚СЂРѕРєРё
         float gain = 0.10f, comZ = 0.10f;
         var args = Environment.GetCommandLineArgs();
         for (int i = 0; i < args.Length - 1; i++)
@@ -56,7 +56,7 @@ public static class RoxyOneEpisode
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
         if (gait == null) { Write(sb, gain, comZ, -1f, 0f, 0f, 0f); return; }
 
-        // ЧИСТЫЙ СТАРТ: сцена открывается ОДИН раз в этом процессе
+        // Р§РРЎРўР«Р™ РЎРўРђР Рў: СЃС†РµРЅР° РѕС‚РєСЂС‹РІР°РµС‚СЃСЏ РћР”РРќ СЂР°Р· РІ СЌС‚РѕРј РїСЂРѕС†РµСЃСЃРµ
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
@@ -71,6 +71,9 @@ public static class RoxyOneEpisode
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = AllJoints;
@@ -101,7 +104,7 @@ public static class RoxyOneEpisode
         cord.clipBaseAngle = new System.Collections.Generic.Dictionary<string, float>();
         cord.active = true;
 
-        for (int i = 0; i < 900; i++)   // 15 секунд
+        for (int i = 0; i < 900; i++)   // 15 СЃРµРєСѓРЅРґ
         {
             phase += DT;
             float phi = Mathf.Repeat(phase / gait.Duration, 1f);

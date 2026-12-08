@@ -8,19 +8,19 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ТРЕНЕР ДВУХ ПАРАМЕТРОВ: ДОЛЯ КОРРЕКЦИИ + СДВИГ ЦМ.
+/// РўР Р•РќР•Р  Р”Р’РЈРҐ РџРђР РђРњР•РўР РћР’: Р”РћР›РЇ РљРћР Р Р•РљР¦РР + РЎР”Р’РР“ Р¦Рњ.
 ///
-/// ЗАМЕР (hybrid, ручной перебор):
-///   коррекция 0.25, ЦМ 0 см   -> 2.1 с, падение
-///   коррекция 0.10, ЦМ 10 см  -> 6.2 с, шаг есть (вынос 44 см)
+/// Р—РђРњР•Р  (hybrid, СЂСѓС‡РЅРѕР№ РїРµСЂРµР±РѕСЂ):
+///   РєРѕСЂСЂРµРєС†РёСЏ 0.25, Р¦Рњ 0 СЃРј   -> 2.1 СЃ, РїР°РґРµРЅРёРµ
+///   РєРѕСЂСЂРµРєС†РёСЏ 0.10, Р¦Рњ 10 СЃРј  -> 6.2 СЃ, С€Р°Рі РµСЃС‚СЊ (РІС‹РЅРѕСЃ 44 СЃРј)
 ///
-/// Значит правильная архитектура: КЛИП ФИКСИРОВАН (даёт шаг),
-/// СЕТЬ ДЕРЖИТ ТОРС (уже умеет, стойка 99%), а обучаются ВСЕГО 2 ЧИСЛА:
-///   • clipCorrectionGain — насколько сеть поправляет клип
-///   • comTargetOffsetZ   — насколько вперёд держать ЦМ
+/// Р—РЅР°С‡РёС‚ РїСЂР°РІРёР»СЊРЅР°СЏ Р°СЂС…РёС‚РµРєС‚СѓСЂР°: РљР›РРџ Р¤РРљРЎРР РћР’РђРќ (РґР°С‘С‚ С€Р°Рі),
+/// РЎР•РўР¬ Р”Р•Р Р–РРў РўРћР РЎ (СѓР¶Рµ СѓРјРµРµС‚, СЃС‚РѕР№РєР° 99%), Р° РѕР±СѓС‡Р°СЋС‚СЃСЏ Р’РЎР•Р“Рћ 2 Р§РРЎР›Рђ:
+///   вЂў clipCorrectionGain вЂ” РЅР°СЃРєРѕР»СЊРєРѕ СЃРµС‚СЊ РїРѕРїСЂР°РІР»СЏРµС‚ РєР»РёРї
+///   вЂў comTargetOffsetZ   вЂ” РЅР°СЃРєРѕР»СЊРєРѕ РІРїРµСЂС‘Рґ РґРµСЂР¶Р°С‚СЊ Р¦Рњ
 ///
-/// Это задача в 20 раз меньше, чем 42 выхода. И она решаема:
-/// пространство поиска 2D, а не 42D.
+/// Р­С‚Рѕ Р·Р°РґР°С‡Р° РІ 20 СЂР°Р· РјРµРЅСЊС€Рµ, С‡РµРј 42 РІС‹С…РѕРґР°. Р РѕРЅР° СЂРµС€Р°РµРјР°:
+/// РїСЂРѕСЃС‚СЂР°РЅСЃС‚РІРѕ РїРѕРёСЃРєР° 2D, Р° РЅРµ 42D.
 /// </summary>
 public static class RoxyWalkTuner
 {
@@ -43,22 +43,22 @@ public static class RoxyWalkTuner
 
     const int POP = 16;
     const int GENS = 30;
-    const int STEPS = 900;   // 15 секунд
+    const int STEPS = 900;   // 15 СЃРµРєСѓРЅРґ
 
-    [MenuItem("Roxy/Тюнер ходьбы (2 параметра)")]
+    [MenuItem("Roxy/РўСЋРЅРµСЂ С…РѕРґСЊР±С‹ (2 РїР°СЂР°РјРµС‚СЂР°)")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ТЮНЕР ХОДЬБЫ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-        Line($"популяция {POP}, поколений {GENS}, эпизод {STEPS / 60f:F0} с");
+        Line($"# РўР®РќР•Р  РҐРћР”Р¬Р‘Р«  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"РїРѕРїСѓР»СЏС†РёСЏ {POP}, РїРѕРєРѕР»РµРЅРёР№ {GENS}, СЌРїРёР·РѕРґ {STEPS / 60f:F0} СЃ");
         Line("");
 
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
-        if (gait == null) { Line("нет эталона"); Finish(); return; }
+        if (gait == null) { Line("РЅРµС‚ СЌС‚Р°Р»РѕРЅР°"); Finish(); return; }
 
         var rng = new System.Random(12345);
 
-        // геном: [gain, comZ]
+        // РіРµРЅРѕРј: [gain, comZ]
         var pop = new float[POP, 2];
         for (int i = 0; i < POP; i++)
         {
@@ -78,10 +78,10 @@ public static class RoxyWalkTuner
             {
                 var r = Eval(gait, pop[i, 0], pop[i, 1]);
                 fit[i] = r.fit;
-                det[i] = $"t={r.alive:F1}с fwd={r.fwd:F2}м вынос={r.step:F0}см подъём={r.lift:F0}см";
+                det[i] = $"t={r.alive:F1}СЃ fwd={r.fwd:F2}Рј РІС‹РЅРѕСЃ={r.step:F0}СЃРј РїРѕРґСЉС‘Рј={r.lift:F0}СЃРј";
             }
 
-            // отбор
+            // РѕС‚Р±РѕСЂ
             var idx = new int[POP];
             for (int i = 0; i < POP; i++) idx[i] = i;
             Array.Sort((float[])fit.Clone(), idx);
@@ -95,14 +95,14 @@ public static class RoxyWalkTuner
             }
 
             if (gen % 3 == 0 || gen == 1)
-                Line($"пок {gen,3}: лучший {fit[idx[0]]:F3} рекорд {bestFit:F3} | " +
-                     $"gain {pop[idx[0], 0]:F3} ЦМ {pop[idx[0], 1] * 100:F0}см | {det[idx[0]]}");
+                Line($"РїРѕРє {gen,3}: Р»СѓС‡С€РёР№ {fit[idx[0]]:F3} СЂРµРєРѕСЂРґ {bestFit:F3} | " +
+                     $"gain {pop[idx[0], 0]:F3} Р¦Рњ {pop[idx[0], 1] * 100:F0}СЃРј | {det[idx[0]]}");
 
-            // размножение
+            // СЂР°Р·РјРЅРѕР¶РµРЅРёРµ
             var next = new float[POP, 2];
             for (int i = 0; i < POP; i++)
             {
-                if (i < 4)   // элита
+                if (i < 4)   // СЌР»РёС‚Р°
                 {
                     next[i, 0] = pop[idx[i], 0];
                     next[i, 1] = pop[idx[i], 1];
@@ -118,18 +118,18 @@ public static class RoxyWalkTuner
         }
 
         Line("");
-        Line($"=== ЛУЧШИЙ РЕЗУЛЬТАТ ===");
+        Line($"=== Р›РЈР§РЁРР™ Р Р•Р—РЈР›Р¬РўРђРў ===");
         Line($"  gain = {best[0]:F4}");
-        Line($"  comTargetOffsetZ = {best[1]:F4} м ({best[1] * 100:F1} см)");
-        Line($"  фитнес = {bestFit:F3}");
+        Line($"  comTargetOffsetZ = {best[1]:F4} Рј ({best[1] * 100:F1} СЃРј)");
+        Line($"  С„РёС‚РЅРµСЃ = {bestFit:F3}");
 
-        // сохранить
+        // СЃРѕС…СЂР°РЅРёС‚СЊ
         Directory.CreateDirectory(Path.GetDirectoryName(ResultPath));
         var inv = CultureInfo.InvariantCulture;
         File.WriteAllText(ResultPath, string.Format(inv,
             "{{\n  \"clipCorrectionGain\": {0:F4},\n  \"comTargetOffsetZ\": {1:F4},\n  \"fitness\": {2:F4}\n}}\n",
             best[0], best[1], bestFit));
-        Line($"  сохранено: {ResultPath}");
+        Line($"  СЃРѕС…СЂР°РЅРµРЅРѕ: {ResultPath}");
 
         Finish();
     }
@@ -151,6 +151,9 @@ public static class RoxyWalkTuner
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = AllJoints;
@@ -161,7 +164,7 @@ public static class RoxyWalkTuner
         body.comTargetOffset = new Vector3(0f, 0f, comZ);
 
         if (cord.brain == null || cord.brain.nIn != cord.SensorCount)
-        { Line("!!! размерность"); return default; }
+        { Line("!!! СЂР°Р·РјРµСЂРЅРѕСЃС‚СЊ"); return default; }
 
         float h0 = RoxyEpisode.PrepareStance(rig, mus, body);
         Vector3 start = rig.pelvis.position;
@@ -175,11 +178,11 @@ public static class RoxyWalkTuner
         float phase = 0f;
         const float DT = 1f / 60f;
 
-        // СБРОС СОСТОЯНИЯ ПЕРЕД КАЖДЫМ ЭПИЗОДОМ.
-        // ЗАМЕР (расхождение): тюнер давал 8.8 с, а тест с теми же
-        // параметрами — 2.1 с. Причина: clipBaseAngle НЕ сбрасывался,
-        // и значения от предыдущей особи протекали в следующий эпизод.
-        // 480 эпизодов подряд накапливали мусор.
+        // РЎР‘Р РћРЎ РЎРћРЎРўРћРЇРќРРЇ РџР•Р Р•Р” РљРђР–Р”Р«Рњ Р­РџРР—РћР”РћРњ.
+        // Р—РђРњР•Р  (СЂР°СЃС…РѕР¶РґРµРЅРёРµ): С‚СЋРЅРµСЂ РґР°РІР°Р» 8.8 СЃ, Р° С‚РµСЃС‚ СЃ С‚РµРјРё Р¶Рµ
+        // РїР°СЂР°РјРµС‚СЂР°РјРё вЂ” 2.1 СЃ. РџСЂРёС‡РёРЅР°: clipBaseAngle РќР• СЃР±СЂР°СЃС‹РІР°Р»СЃСЏ,
+        // Рё Р·РЅР°С‡РµРЅРёСЏ РѕС‚ РїСЂРµРґС‹РґСѓС‰РµР№ РѕСЃРѕР±Рё РїСЂРѕС‚РµРєР°Р»Рё РІ СЃР»РµРґСѓСЋС‰РёР№ СЌРїРёР·РѕРґ.
+        // 480 СЌРїРёР·РѕРґРѕРІ РїРѕРґСЂСЏРґ РЅР°РєР°РїР»РёРІР°Р»Рё РјСѓСЃРѕСЂ.
         cord.clipBaseAngle = new Dictionary<string, float>();
         cord.active = true;
 
@@ -205,12 +208,12 @@ public static class RoxyWalkTuner
 
             float h = rig.pelvis.position.y;
             minH = Mathf.Min(minH, h);
-            // НЕПРЕРЫВНОЕ ВРЕМЯ ДО ПЕРВОГО ПАДЕНИЯ.
+            // РќР•РџР Р•Р Р«Р’РќРћР• Р’Р Р•РњРЇ Р”Рћ РџР•Р Р’РћР“Рћ РџРђР”Р•РќРРЇ.
             //
-            // БАГ: было if (h > h0*0.70f) alive = i*DT — это ПОСЛЕДНИЙ
-            // момент выше 70%, а не время ходьбы. Если она падает на 2 с,
-            // отскакивает на 10 с и снова падает — alive = 10, хотя ходила 2.
-            // Из-за этого тюнер показывал 14.5 с там, где реально 2.1 с.
+            // Р‘РђР“: Р±С‹Р»Рѕ if (h > h0*0.70f) alive = i*DT вЂ” СЌС‚Рѕ РџРћРЎР›Р•Р”РќРР™
+            // РјРѕРјРµРЅС‚ РІС‹С€Рµ 70%, Р° РЅРµ РІСЂРµРјСЏ С…РѕРґСЊР±С‹. Р•СЃР»Рё РѕРЅР° РїР°РґР°РµС‚ РЅР° 2 СЃ,
+            // РѕС‚СЃРєР°РєРёРІР°РµС‚ РЅР° 10 СЃ Рё СЃРЅРѕРІР° РїР°РґР°РµС‚ вЂ” alive = 10, С…РѕС‚СЏ С…РѕРґРёР»Р° 2.
+            // РР·-Р·Р° СЌС‚РѕРіРѕ С‚СЋРЅРµСЂ РїРѕРєР°Р·С‹РІР°Р» 14.5 СЃ С‚Р°Рј, РіРґРµ СЂРµР°Р»СЊРЅРѕ 2.1 СЃ.
             if (!fell && h < h0 * 0.70f) fell = true;
             if (!fell) alive = (i + 1) * DT;
 
@@ -232,13 +235,13 @@ public static class RoxyWalkTuner
         float step = Mathf.Max(maxFlZ - minFlZ, maxFrZ - minFrZ) * 100f;
         float lift = Mathf.Max(maxFlY - minFlY, maxFrY - minFrY) * 100f;
 
-        // ФИТНЕС: время на ногах — главное. Плюс продвижение и шаг.
+        // Р¤РРўРќР•РЎ: РІСЂРµРјСЏ РЅР° РЅРѕРіР°С… вЂ” РіР»Р°РІРЅРѕРµ. РџР»СЋСЃ РїСЂРѕРґРІРёР¶РµРЅРёРµ Рё С€Р°Рі.
         float fTime = Mathf.Clamp01(alive / (STEPS * DT));
         float fFwd = Mathf.Clamp01(fwd / 3f);
         float fStep = Mathf.Clamp01(step / 30f);
         float fLift = Mathf.Clamp01(lift / 10f);
 
-        // ШАГ — УСЛОВИЕ ДОПУСКА: нет выноса — нет очков
+        // РЁРђР“ вЂ” РЈРЎР›РћР’РР• Р”РћРџРЈРЎРљРђ: РЅРµС‚ РІС‹РЅРѕСЃР° вЂ” РЅРµС‚ РѕС‡РєРѕРІ
         float fit = fStep < 0.3f ? 0f
                   : (0.55f * fTime + 0.25f * fFwd + 0.15f * fStep + 0.05f * fLift);
 

@@ -8,14 +8,14 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ЧТО ФИЗИЧЕСКИ ПРОИСХОДИТ ПРИ ПАДЕНИИ.
+/// Р§РўРћ Р¤РР—РР§Р•РЎРљР РџР РћРРЎРҐРћР”РРў РџР Р РџРђР”Р•РќРР.
 ///
-/// Замер muscle_audit: высота 22%, углы суставов 177° (поза покоя),
-/// сеть выдаёт ненулевые команды. Значит она не мешает падению, но и
-/// не помогает.
+/// Р—Р°РјРµСЂ muscle_audit: РІС‹СЃРѕС‚Р° 22%, СѓРіР»С‹ СЃСѓСЃС‚Р°РІРѕРІ 177В° (РїРѕР·Р° РїРѕРєРѕСЏ),
+/// СЃРµС‚СЊ РІС‹РґР°С‘С‚ РЅРµРЅСѓР»РµРІС‹Рµ РєРѕРјР°РЅРґС‹. Р—РЅР°С‡РёС‚ РѕРЅР° РЅРµ РјРµС€Р°РµС‚ РїР°РґРµРЅРёСЋ, РЅРѕ Рё
+/// РЅРµ РїРѕРјРѕРіР°РµС‚.
 ///
-/// Прослеживаем по кадрам: куда уходит ЦМ, что с голеностопом,
-/// что с коленом, что с бёдрами. Ищем момент, когда теряется равновесие.
+/// РџСЂРѕСЃР»РµР¶РёРІР°РµРј РїРѕ РєР°РґСЂР°Рј: РєСѓРґР° СѓС…РѕРґРёС‚ Р¦Рњ, С‡С‚Рѕ СЃ РіРѕР»РµРЅРѕСЃС‚РѕРїРѕРј,
+/// С‡С‚Рѕ СЃ РєРѕР»РµРЅРѕРј, С‡С‚Рѕ СЃ Р±С‘РґСЂР°РјРё. РС‰РµРј РјРѕРјРµРЅС‚, РєРѕРіРґР° С‚РµСЂСЏРµС‚СЃСЏ СЂР°РІРЅРѕРІРµСЃРёРµ.
 /// </summary>
 public static class RoxyFallTrace
 {
@@ -30,11 +30,11 @@ public static class RoxyFallTrace
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
 
-    [MenuItem("Roxy/Трассировка падения")]
+    [MenuItem("Roxy/РўСЂР°СЃСЃРёСЂРѕРІРєР° РїР°РґРµРЅРёСЏ")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ТРАССИРОВКА ПАДЕНИЯ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РўР РђРЎРЎРР РћР’РљРђ РџРђР”Р•РќРРЇ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
@@ -47,6 +47,9 @@ public static class RoxyFallTrace
         if (cord == null) cord = root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -81,9 +84,9 @@ public static class RoxyFallTrace
         var rk = Find(root, "Right Knee");
 
         Line("");
-        Line($"старт: таз {h0:F3}");
+        Line($"СЃС‚Р°СЂС‚: С‚Р°Р· {h0:F3}");
         Line("");
-        Line("t | тазY | таз% | ЦМerr | накл° | стопаL Y | коленоL° | голеност° | бедро°");
+        Line("t | С‚Р°Р·Y | С‚Р°Р·% | Р¦Рњerr | РЅР°РєР»В° | СЃС‚РѕРїР°L Y | РєРѕР»РµРЅРѕLВ° | РіРѕР»РµРЅРѕСЃС‚В° | Р±РµРґСЂРѕВ°");
         Line("--|------|------|-------|-------|----------|----------|-----------|-------");
 
         for (int i = 0; i < 180; i++)

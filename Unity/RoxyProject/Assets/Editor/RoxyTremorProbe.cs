@@ -8,12 +8,12 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ИСТОЧНИК ДРОЖАНИЯ.
+/// РРЎРўРћР§РќРРљ Р”Р РћР–РђРќРРЇ.
 ///
-/// Замер push_test: сумма угловых скоростей 84 рад/с, максимум у одного
-/// тела 104 рад/с. Это 4-й критерий теста 1 («тело не дёргается») — не выполнен.
+/// Р—Р°РјРµСЂ push_test: СЃСѓРјРјР° СѓРіР»РѕРІС‹С… СЃРєРѕСЂРѕСЃС‚РµР№ 84 СЂР°Рґ/СЃ, РјР°РєСЃРёРјСѓРј Сѓ РѕРґРЅРѕРіРѕ
+/// С‚РµР»Р° 104 СЂР°Рґ/СЃ. Р­С‚Рѕ 4-Р№ РєСЂРёС‚РµСЂРёР№ С‚РµСЃС‚Р° 1 (В«С‚РµР»Рѕ РЅРµ РґС‘СЂРіР°РµС‚СЃСЏВ») вЂ” РЅРµ РІС‹РїРѕР»РЅРµРЅ.
 ///
-/// Находим конкретные тела и их группы.
+/// РќР°С…РѕРґРёРј РєРѕРЅРєСЂРµС‚РЅС‹Рµ С‚РµР»Р° Рё РёС… РіСЂСѓРїРїС‹.
 /// </summary>
 public static class RoxyTremorProbe
 {
@@ -28,11 +28,11 @@ public static class RoxyTremorProbe
         "Left Foot", "Right Foot", "Spine", "Chest",
     };
 
-    [MenuItem("Roxy/Источник дрожания")]
+    [MenuItem("Roxy/РСЃС‚РѕС‡РЅРёРє РґСЂРѕР¶Р°РЅРёСЏ")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ИСТОЧНИК ДРОЖАНИЯ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РРЎРўРћР§РќРРљ Р”Р РћР–РђРќРРЇ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         var root = GameObject.Find("ROXY_MASTER");
@@ -45,6 +45,9 @@ public static class RoxyTremorProbe
         if (cord == null) cord = root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = MotorJoints;
@@ -70,7 +73,7 @@ public static class RoxyTremorProbe
         body.ResetState();
         cord.active = true;
 
-        // накопить максимум скорости по каждому телу
+        // РЅР°РєРѕРїРёС‚СЊ РјР°РєСЃРёРјСѓРј СЃРєРѕСЂРѕСЃС‚Рё РїРѕ РєР°Р¶РґРѕРјСѓ С‚РµР»Сѓ
         var maxSpeed = new Dictionary<string, float>();
         var maxLin = new Dictionary<string, float>();
         foreach (var rb in rig.bodies)
@@ -102,21 +105,21 @@ public static class RoxyTremorProbe
         }
 
         Line("");
-        Line($"высота таза: {100f * hipsMin / hips0:F0}%");
+        Line($"РІС‹СЃРѕС‚Р° С‚Р°Р·Р°: {100f * hipsMin / hips0:F0}%");
         Line("");
-        Line("=== ТОП-20 ПО УГЛОВОЙ СКОРОСТИ ===");
-        Line($"{"кость",-26} | {"угл. макс",10} | {"лин. макс",10}");
+        Line("=== РўРћРџ-20 РџРћ РЈР“Р›РћР’РћР™ РЎРљРћР РћРЎРўР ===");
+        Line($"{"РєРѕСЃС‚СЊ",-26} | {"СѓРіР». РјР°РєСЃ",10} | {"Р»РёРЅ. РјР°РєСЃ",10}");
         foreach (var kv in maxSpeed.OrderByDescending(k => k.Value).Take(20))
             Line($"{kv.Key,-26} | {kv.Value,10:F1} | {maxLin[kv.Key],10:F2}");
 
         float total = 0f;
         foreach (var kv in maxSpeed) total += kv.Value;
         Line("");
-        Line($"СУММА угловых скоростей: {total:F1} рад/с");
+        Line($"РЎРЈРњРњРђ СѓРіР»РѕРІС‹С… СЃРєРѕСЂРѕСЃС‚РµР№: {total:F1} СЂР°Рґ/СЃ");
 
-        // по группам
+        // РїРѕ РіСЂСѓРїРїР°Рј
         Line("");
-        Line("=== ПО ГРУППАМ ===");
+        Line("=== РџРћ Р“Р РЈРџРџРђРњ ===");
         var groups = new Dictionary<string, (float sum, int n)>();
         foreach (var kv in maxSpeed)
         {
@@ -125,8 +128,8 @@ public static class RoxyTremorProbe
             groups[g] = (cur.Item1 + kv.Value, cur.Item2 + 1);
         }
         foreach (var kv in groups.OrderByDescending(k => k.Value.sum))
-            Line($"  {kv.Key,-14}: сумма {kv.Value.sum,8:F1}, тел {kv.Value.n,3}, " +
-                 $"средняя {kv.Value.sum / Mathf.Max(1, kv.Value.n):F2}");
+            Line($"  {kv.Key,-14}: СЃСѓРјРјР° {kv.Value.sum,8:F1}, С‚РµР» {kv.Value.n,3}, " +
+                 $"СЃСЂРµРґРЅСЏСЏ {kv.Value.sum / Mathf.Max(1, kv.Value.n):F2}");
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutLog));
         File.WriteAllText(OutLog, R.ToString());
@@ -136,17 +139,17 @@ public static class RoxyTremorProbe
     static string GroupOf(string n)
     {
         if (n.Contains("Index") || n.Contains("Middle") || n.Contains("Ring") ||
-            n.Contains("Pinky") || n.Contains("Thumb")) return "пальцы";
-        if (n.Contains("Hair") || n.Contains("Jiggle")) return "волосы";
-        if (n.StartsWith("Tail")) return "хвост";
-        if (n.Contains("Ear")) return "уши";
-        if (n.Contains("Eye") || n.Contains("LID") || n.Contains("Jaw")) return "лицо";
-        if (n.Contains("Foot") || n.Contains("Toe")) return "стопы";
-        if (n.Contains("Knee")) return "голени";
-        if (n == "Left leg" || n == "Right leg") return "бёдра";
-        if (n == "Hips" || n == "Spine" || n == "Chest" || n == "Neck" || n == "Head") return "корпус";
+            n.Contains("Pinky") || n.Contains("Thumb")) return "РїР°Р»СЊС†С‹";
+        if (n.Contains("Hair") || n.Contains("Jiggle")) return "РІРѕР»РѕСЃС‹";
+        if (n.StartsWith("Tail")) return "С…РІРѕСЃС‚";
+        if (n.Contains("Ear")) return "СѓС€Рё";
+        if (n.Contains("Eye") || n.Contains("LID") || n.Contains("Jaw")) return "Р»РёС†Рѕ";
+        if (n.Contains("Foot") || n.Contains("Toe")) return "СЃС‚РѕРїС‹";
+        if (n.Contains("Knee")) return "РіРѕР»РµРЅРё";
+        if (n == "Left leg" || n == "Right leg") return "Р±С‘РґСЂР°";
+        if (n == "Hips" || n == "Spine" || n == "Chest" || n == "Neck" || n == "Head") return "РєРѕСЂРїСѓСЃ";
         if (n.Contains("Arm") || n.Contains("Elbow") || n.Contains("Hand") ||
-            n.Contains("Shoulder")) return "руки";
-        return "прочее";
+            n.Contains("Shoulder")) return "СЂСѓРєРё";
+        return "РїСЂРѕС‡РµРµ";
     }
 }

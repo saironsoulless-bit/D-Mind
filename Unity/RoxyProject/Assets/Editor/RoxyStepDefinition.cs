@@ -6,21 +6,21 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ЧТО ТАКОЕ ШАГ — ИЗМЕРЯЕМ В АНИМАЦИИ И В РЕАЛЬНОСТИ.
+/// Р§РўРћ РўРђРљРћР• РЁРђР“ вЂ” РР—РњР•Р РЇР•Рњ Р’ РђРќРРњРђР¦РР Р Р’ Р Р•РђР›Р¬РќРћРЎРўР.
 ///
-/// ЗАКАЗЧИК: «ты не знаешь как выглядит шаг? замерь в анимации Walk
-/// и сравни вот там — шаг. Он может быть хоть в 2 раза меньше, но механика
-/// с тем, что она отрывает стопу и выносит её вперёд, от этого не меняется.
-/// Она может даже не отрывать стопу и всё равно выносить её вперёд».
+/// Р—РђРљРђР—Р§РРљ: В«С‚С‹ РЅРµ Р·РЅР°РµС€СЊ РєР°Рє РІС‹РіР»СЏРґРёС‚ С€Р°Рі? Р·Р°РјРµСЂСЊ РІ Р°РЅРёРјР°С†РёРё Walk
+/// Рё СЃСЂР°РІРЅРё РІРѕС‚ С‚Р°Рј вЂ” С€Р°Рі. РћРЅ РјРѕР¶РµС‚ Р±С‹С‚СЊ С…РѕС‚СЊ РІ 2 СЂР°Р·Р° РјРµРЅСЊС€Рµ, РЅРѕ РјРµС…Р°РЅРёРєР°
+/// СЃ С‚РµРј, С‡С‚Рѕ РѕРЅР° РѕС‚СЂС‹РІР°РµС‚ СЃС‚РѕРїСѓ Рё РІС‹РЅРѕСЃРёС‚ РµС‘ РІРїРµСЂС‘Рґ, РѕС‚ СЌС‚РѕРіРѕ РЅРµ РјРµРЅСЏРµС‚СЃСЏ.
+/// РћРЅР° РјРѕР¶РµС‚ РґР°Р¶Рµ РЅРµ РѕС‚СЂС‹РІР°С‚СЊ СЃС‚РѕРїСѓ Рё РІСЃС‘ СЂР°РІРЅРѕ РІС‹РЅРѕСЃРёС‚СЊ РµС‘ РІРїРµСЂС‘РґВ».
 ///
-/// Значит ШАГ = ДВА ЧИСЛА:
-///   1. ПОДЪЁМ стопы над полом (см) — отрывает или нет
-///   2. ВЫНОС стопы вперёд относительно таза (см) — двигает или нет
+/// Р—РЅР°С‡РёС‚ РЁРђР“ = Р”Р’Рђ Р§РРЎР›Рђ:
+///   1. РџРћР”РЄРЃРњ СЃС‚РѕРїС‹ РЅР°Рґ РїРѕР»РѕРј (СЃРј) вЂ” РѕС‚СЂС‹РІР°РµС‚ РёР»Рё РЅРµС‚
+///   2. Р’Р«РќРћРЎ СЃС‚РѕРїС‹ РІРїРµСЂС‘Рґ РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ С‚Р°Р·Р° (СЃРј) вЂ” РґРІРёРіР°РµС‚ РёР»Рё РЅРµС‚
 ///
-/// Если стопа не поднимается и не выносится — шага НЕТ, что бы ни
-/// показывали pose/ee/vel.
+/// Р•СЃР»Рё СЃС‚РѕРїР° РЅРµ РїРѕРґРЅРёРјР°РµС‚СЃСЏ Рё РЅРµ РІС‹РЅРѕСЃРёС‚СЃСЏ вЂ” С€Р°РіР° РќР•Рў, С‡С‚Рѕ Р±С‹ РЅРё
+/// РїРѕРєР°Р·С‹РІР°Р»Рё pose/ee/vel.
 ///
-/// Этот замер — эталон. С ним сравниваем обученную сеть.
+/// Р­С‚РѕС‚ Р·Р°РјРµСЂ вЂ” СЌС‚Р°Р»РѕРЅ. РЎ РЅРёРј СЃСЂР°РІРЅРёРІР°РµРј РѕР±СѓС‡РµРЅРЅСѓСЋ СЃРµС‚СЊ.
 /// </summary>
 public static class RoxyStepDefinition
 {
@@ -29,11 +29,11 @@ public static class RoxyStepDefinition
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
 
-    [MenuItem("Roxy/Что такое шаг")]
+    [MenuItem("Roxy/Р§С‚Рѕ С‚Р°РєРѕРµ С€Р°Рі")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ЧТО ТАКОЕ ШАГ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# Р§РўРћ РўРђРљРћР• РЁРђР“  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -51,21 +51,21 @@ public static class RoxyStepDefinition
         var flT = Find(root, "Left Toe");
         var frT = Find(root, "Right Toe");
 
-        if (hips == null || fl == null || fr == null) { Line("кости не найдены"); Finish(); return; }
+        if (hips == null || fl == null || fr == null) { Line("РєРѕСЃС‚Рё РЅРµ РЅР°Р№РґРµРЅС‹"); Finish(); return; }
 
-        // 1. ЭТАЛОН ИЗ КИНЕМАТИКИ КЛИПА
-        Line("=== 1. ЭТАЛОН: ШАГ В АНИМАЦИИ H_Walking ===");
+        // 1. Р­РўРђР›РћРќ РР— РљРРќР•РњРђРўРРљР РљР›РРџРђ
+        Line("=== 1. Р­РўРђР›РћРќ: РЁРђР“ Р’ РђРќРРњРђР¦РР H_Walking ===");
         Line("");
-        Line("Из замера foot_kinematics (кинематика по углам клипа):");
-        Line("  ЛЕВАЯ стопа:  34.4 см вперёд-назад, 15.2 см вверх-вниз");
-        Line("  ПРАВАЯ стопа: 28.6 см вперёд-назад,  8.1 см вверх-вниз");
+        Line("РР· Р·Р°РјРµСЂР° foot_kinematics (РєРёРЅРµРјР°С‚РёРєР° РїРѕ СѓРіР»Р°Рј РєР»РёРїР°):");
+        Line("  Р›Р•Р’РђРЇ СЃС‚РѕРїР°:  34.4 СЃРј РІРїРµСЂС‘Рґ-РЅР°Р·Р°Рґ, 15.2 СЃРј РІРІРµСЂС…-РІРЅРёР·");
+        Line("  РџР РђР’РђРЇ СЃС‚РѕРїР°: 28.6 СЃРј РІРїРµСЂС‘Рґ-РЅР°Р·Р°Рґ,  8.1 СЃРј РІРІРµСЂС…-РІРЅРёР·");
         Line("");
-        Line("Значит ЭТАЛОН ШАГА:");
-        Line("  подъём стопы:   8-15 см");
-        Line("  вынос вперёд:  28-34 см");
+        Line("Р—РЅР°С‡РёС‚ Р­РўРђР›РћРќ РЁРђР“Рђ:");
+        Line("  РїРѕРґСЉС‘Рј СЃС‚РѕРїС‹:   8-15 СЃРј");
+        Line("  РІС‹РЅРѕСЃ РІРїРµСЂС‘Рґ:  28-34 СЃРј");
         Line("");
 
-        // 2. ФАКТ: ПОЗА ПОКОЯ
+        // 2. Р¤РђРљРў: РџРћР—Рђ РџРћРљРћРЇ
         rig.SetFrozen(true);
         var mus = root.GetComponent<RoxyMuscles>();
         mus.EnsureInit();
@@ -75,7 +75,7 @@ public static class RoxyStepDefinition
 
         float h0 = hips.position.y;
         float floorY = 0f;
-        // найти пол
+        // РЅР°Р№С‚Рё РїРѕР»
         foreach (var c in root.GetComponentsInChildren<Collider>(true))
             if (c.name.Contains("Floor") || c.name.Contains("Ground")) { floorY = c.bounds.max.y; break; }
 
@@ -84,20 +84,21 @@ public static class RoxyStepDefinition
         float flRestZ = fl.position.z - hips.position.z;
         float frRestZ = fr.position.z - hips.position.z;
 
-        Line("=== 2. ФАКТ: ПОЗА ПОКОЯ ===");
-        Line($"  пол на высоте {floorY:F3} м");
-        Line($"  ЛЕВАЯ стопа:  высота над полом {flRest * 100:F1} см, вынос {flRestZ * 100:F1} см");
-        Line($"  ПРАВАЯ стопа: высота над полом {frRest * 100:F1} см, вынос {frRestZ * 100:F1} см");
+        Line("=== 2. Р¤РђРљРў: РџРћР—Рђ РџРћРљРћРЇ ===");
+        Line($"  РїРѕР» РЅР° РІС‹СЃРѕС‚Рµ {floorY:F3} Рј");
+        Line($"  Р›Р•Р’РђРЇ СЃС‚РѕРїР°:  РІС‹СЃРѕС‚Р° РЅР°Рґ РїРѕР»РѕРј {flRest * 100:F1} СЃРј, РІС‹РЅРѕСЃ {flRestZ * 100:F1} СЃРј");
+        Line($"  РџР РђР’РђРЇ СЃС‚РѕРїР°: РІС‹СЃРѕС‚Р° РЅР°Рґ РїРѕР»РѕРј {frRest * 100:F1} СЃРј, РІС‹РЅРѕСЃ {frRestZ * 100:F1} СЃРј");
         Line("");
 
         rig.SetFrozen(false);
         Physics.SyncTransforms();
 
-        // 3. ФАКТ: ЧТО ДЕЛАЕТ СЕТЬ
+        // 3. Р¤РђРљРў: Р§РўРћ Р”Р•Р›РђР•Рў РЎР•РўР¬
         var body = root.GetComponent<RoxyBalance>();
         var skin = root.GetComponent<RoxySkin>() ?? root.AddComponent<RoxySkin>();
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
         body.EnsureInit();
+        body.externalStep = true;   // не дублировать физику
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = new[]
@@ -111,12 +112,12 @@ public static class RoxyStepDefinition
         cord.EnsureInit();
         cord.LoadBrain();
 
-        Line($"сенсоров {cord.SensorCount}, выходов {cord.MotorCount}, " +
-             $"мозг {(cord.brain != null ? cord.brain.nIn + "x" + cord.brain.nOut : "НЕТ")}");
+        Line($"СЃРµРЅСЃРѕСЂРѕРІ {cord.SensorCount}, РІС‹С…РѕРґРѕРІ {cord.MotorCount}, " +
+             $"РјРѕР·Рі {(cord.brain != null ? cord.brain.nIn + "x" + cord.brain.nOut : "РќР•Рў")}");
 
         if (cord.brain == null || cord.brain.nIn != cord.SensorCount)
         {
-            Line("!!! РАЗМЕРНОСТЬ НЕ СОВПАЛА");
+            Line("!!! Р РђР—РњР•Р РќРћРЎРўР¬ РќР• РЎРћР’РџРђР›Рђ");
             Finish(); return;
         }
 
@@ -138,13 +139,13 @@ public static class RoxyStepDefinition
         const float DT = 1f / 60f;
 
         Line("");
-        Line("=== 3. ФАКТ: ЧТО ДЕЛАЕТ СЕТЬ (20 секунд) ===");
-        Line($"{"t",3} | {"Лстопа высота",14} | {"Лстопа вынос",14} | {"Пстопа высота",14} | {"Пстопа вынос",14}");
+        Line("=== 3. Р¤РђРљРў: Р§РўРћ Р”Р•Р›РђР•Рў РЎР•РўР¬ (20 СЃРµРєСѓРЅРґ) ===");
+        Line($"{"t",3} | {"Р›СЃС‚РѕРїР° РІС‹СЃРѕС‚Р°",14} | {"Р›СЃС‚РѕРїР° РІС‹РЅРѕСЃ",14} | {"РџСЃС‚РѕРїР° РІС‹СЃРѕС‚Р°",14} | {"РџСЃС‚РѕРїР° РІС‹РЅРѕСЃ",14}");
         Line("----|----------------|----------------|----------------|----------------");
 
         for (int i = 0; i < 1200; i++)
         {
-            phase += DT / 3f;   // замедление 3x как в обучении
+            phase += DT / 3f;   // Р·Р°РјРµРґР»РµРЅРёРµ 3x РєР°Рє РІ РѕР±СѓС‡РµРЅРёРё
             cord.gaitPhase = Mathf.Repeat(phase, 1f);
 
             cord.Think(DT);
@@ -170,22 +171,22 @@ public static class RoxyStepDefinition
         }
 
         Line("");
-        Line("=== ИТОГ: ЕСТЬ ЛИ ШАГ ===");
+        Line("=== РРўРћР“: Р•РЎРўР¬ Р›Р РЁРђР“ ===");
         float liftL = (maxFl - minFl) * 100f;
         float liftR = (maxFr - minFr) * 100f;
         float stepL = (maxFlZ - minFlZ) * 100f;
         float stepR = (maxFrZ - minFrZ) * 100f;
 
-        Line($"  ЛЕВАЯ:  подъём {liftL:F1} см, вынос {stepL:F1} см");
-        Line($"  ПРАВАЯ: подъём {liftR:F1} см, вынос {stepR:F1} см");
+        Line($"  Р›Р•Р’РђРЇ:  РїРѕРґСЉС‘Рј {liftL:F1} СЃРј, РІС‹РЅРѕСЃ {stepL:F1} СЃРј");
+        Line($"  РџР РђР’РђРЇ: РїРѕРґСЉС‘Рј {liftR:F1} СЃРј, РІС‹РЅРѕСЃ {stepR:F1} СЃРј");
         Line("");
-        Line($"  ЭТАЛОН: подъём 8-15 см, вынос 28-34 см");
+        Line($"  Р­РўРђР›РћРќ: РїРѕРґСЉС‘Рј 8-15 СЃРј, РІС‹РЅРѕСЃ 28-34 СЃРј");
         Line("");
 
         bool hasStep = (liftL > 3f || liftR > 3f) && (stepL > 10f || stepR > 10f);
         Line(hasStep
-            ? "ШАГ ЕСТЬ: стопа поднимается и выносится"
-            : "ШАГА НЕТ: стопа не поднимается или не выносится");
+            ? "РЁРђР“ Р•РЎРўР¬: СЃС‚РѕРїР° РїРѕРґРЅРёРјР°РµС‚СЃСЏ Рё РІС‹РЅРѕСЃРёС‚СЃСЏ"
+            : "РЁРђР“Рђ РќР•Рў: СЃС‚РѕРїР° РЅРµ РїРѕРґРЅРёРјР°РµС‚СЃСЏ РёР»Рё РЅРµ РІС‹РЅРѕСЃРёС‚СЃСЏ");
 
         Finish();
     }

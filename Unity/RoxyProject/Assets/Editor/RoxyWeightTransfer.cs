@@ -6,15 +6,15 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// ПОЧЕМУ ПАДАЕТ ПРИ КОРРЕКЦИИ 0.35 — ХОТЯ ШАГ ЕСТЬ.
+/// РџРћР§Р•РњРЈ РџРђР”РђР•Рў РџР Р РљРћР Р Р•РљР¦РР 0.35 вЂ” РҐРћРўРЇ РЁРђР“ Р•РЎРўР¬.
 ///
-/// ЗАМЕР (hybrid): коррекция 0.35 даёт вперёд 1.10 м и вынос 34.7 см
-/// (настоящий шаг!), но падает на 3.1 с.
+/// Р—РђРњР•Р  (hybrid): РєРѕСЂСЂРµРєС†РёСЏ 0.35 РґР°С‘С‚ РІРїРµСЂС‘Рґ 1.10 Рј Рё РІС‹РЅРѕСЃ 34.7 СЃРј
+/// (РЅР°СЃС‚РѕСЏС‰РёР№ С€Р°Рі!), РЅРѕ РїР°РґР°РµС‚ РЅР° 3.1 СЃ.
 ///
-/// Смотрим ПОСЕКУНДНО, что ломается: высота, наклон, ЦМ, какая нога
-/// нагружена. Гипотеза: она не переносит вес на опорную ногу, поэтому
-/// при выносе второй ноги центр масс остаётся над старой опорой,
-/// и она заваливается.
+/// РЎРјРѕС‚СЂРёРј РџРћРЎР•РљРЈРќР”РќРћ, С‡С‚Рѕ Р»РѕРјР°РµС‚СЃСЏ: РІС‹СЃРѕС‚Р°, РЅР°РєР»РѕРЅ, Р¦Рњ, РєР°РєР°СЏ РЅРѕРіР°
+/// РЅР°РіСЂСѓР¶РµРЅР°. Р“РёРїРѕС‚РµР·Р°: РѕРЅР° РЅРµ РїРµСЂРµРЅРѕСЃРёС‚ РІРµСЃ РЅР° РѕРїРѕСЂРЅСѓСЋ РЅРѕРіСѓ, РїРѕСЌС‚РѕРјСѓ
+/// РїСЂРё РІС‹РЅРѕСЃРµ РІС‚РѕСЂРѕР№ РЅРѕРіРё С†РµРЅС‚СЂ РјР°СЃСЃ РѕСЃС‚Р°С‘С‚СЃСЏ РЅР°Рґ СЃС‚Р°СЂРѕР№ РѕРїРѕСЂРѕР№,
+/// Рё РѕРЅР° Р·Р°РІР°Р»РёРІР°РµС‚СЃСЏ.
 /// </summary>
 public static class RoxyWeightTransfer
 {
@@ -34,15 +34,15 @@ public static class RoxyWeightTransfer
         "Left Foot", "Right Foot",
     };
 
-    [MenuItem("Roxy/Перенос веса при шаге")]
+    [MenuItem("Roxy/РџРµСЂРµРЅРѕСЃ РІРµСЃР° РїСЂРё С€Р°РіРµ")]
     public static void Run()
     {
         R.Clear();
-        Line($"# ПЕРЕНОС ВЕСА  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"# РџР•Р Р•РќРћРЎ Р’Р•РЎРђ  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         Line("");
 
         var gait = RoxyGait.Load("C:/SAIRON/Roxy/Motion/H_Walking.csv");
-        if (gait == null) { Line("нет эталона"); Finish(); return; }
+        if (gait == null) { Line("РЅРµС‚ СЌС‚Р°Р»РѕРЅР°"); Finish(); return; }
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         Physics.simulationMode = SimulationMode.Script;
@@ -57,6 +57,9 @@ public static class RoxyWeightTransfer
         var cord = root.GetComponent<RoxySpinalCord>() ?? root.AddComponent<RoxySpinalCord>();
 
         rig.EnsureInit(); mus.EnsureInit(); body.EnsureInit();
+        // НЕ ДУБЛИРОВАТЬ ФИЗИКУ: FixedUpdate в RoxyBalance тоже зовёт Step().
+        // ЗАМЕР (diff_probe): без этого флага разброс был 2.2/2.7/4.4 с.
+        body.externalStep = true;
         skin.rig = rig; skin.EnsureInit();
         cord.rig = rig; cord.muscles = mus; cord.body = body; cord.skin = skin;
         cord.motorJoints = AllJoints;
@@ -78,10 +81,10 @@ public static class RoxyWeightTransfer
         float phase = 0f;
         const float DT = 1f / 60f;
 
-        Line($"{"t",4} | {"таз%",5} | {"наклон",7} | {"ЦМ x",7} | {"опора x",8} | {"Лстопа Y",9} | {"Пстопа Y",9} | {"контактов",9} | {"вес Л",6}");
+        Line($"{"t",4} | {"С‚Р°Р·%",5} | {"РЅР°РєР»РѕРЅ",7} | {"Р¦Рњ x",7} | {"РѕРїРѕСЂР° x",8} | {"Р›СЃС‚РѕРїР° Y",9} | {"РџСЃС‚РѕРїР° Y",9} | {"РєРѕРЅС‚Р°РєС‚РѕРІ",9} | {"РІРµСЃ Р›",6}");
         Line("-----|-------|---------|--------|----------|-----------|-----------|-----------|-------");
 
-        for (int i = 0; i < 300; i++)   // 5 секунд
+        for (int i = 0; i < 300; i++)   // 5 СЃРµРєСѓРЅРґ
         {
             phase += DT / 3f;
             float phi = Mathf.Repeat(phase / gait.Duration, 1f);
@@ -112,10 +115,10 @@ public static class RoxyWeightTransfer
         }
 
         Line("");
-        Line("=== ЧТО СМОТРЕТЬ ===");
-        Line("  Если ЦМ (com.x) НЕ идёт за опорой (support x) — нет переноса веса.");
-        Line("  Если одна стопа на полу (Y~0.09), а вторая высоко — она на одной ноге.");
-        Line("  Если вес Л (weightLeft) не меняется 0.5 -> 0.2 -> 0.8 — переноса нет.");
+        Line("=== Р§РўРћ РЎРњРћРўР Р•РўР¬ ===");
+        Line("  Р•СЃР»Рё Р¦Рњ (com.x) РќР• РёРґС‘С‚ Р·Р° РѕРїРѕСЂРѕР№ (support x) вЂ” РЅРµС‚ РїРµСЂРµРЅРѕСЃР° РІРµСЃР°.");
+        Line("  Р•СЃР»Рё РѕРґРЅР° СЃС‚РѕРїР° РЅР° РїРѕР»Сѓ (Y~0.09), Р° РІС‚РѕСЂР°СЏ РІС‹СЃРѕРєРѕ вЂ” РѕРЅР° РЅР° РѕРґРЅРѕР№ РЅРѕРіРµ.");
+        Line("  Р•СЃР»Рё РІРµСЃ Р› (weightLeft) РЅРµ РјРµРЅСЏРµС‚СЃСЏ 0.5 -> 0.2 -> 0.8 вЂ” РїРµСЂРµРЅРѕСЃР° РЅРµС‚.");
 
         Finish();
     }
