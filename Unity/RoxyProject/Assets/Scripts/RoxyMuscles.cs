@@ -103,6 +103,17 @@ public class RoxyMuscles : MonoBehaviour
     static readonly string[] Shoulder = { "Left Shoulder", "Right Shoulder", "Left Arm", "Right Arm" };
     static readonly string[] Elbow = { "Left Elbow", "Right Elbow" };
 
+    // ПАЛЬЦЫ НОГ — ИХ НЕ БЫЛО ВООБЩЕ.
+    //
+    // ЗАМЕР (muscle_inventory): Left Toe и Right Toe имели spring=0,
+    // maxForce=0, GroupOf() возвращал null. Сустав пассивен: им нельзя
+    // управлять ни сетью, ни клипом.
+    //
+    // Следствие: НЕТ ПЕРЕКАТА СТОПЫ. Стопа ставится плашмя и шлёпает,
+    // вместо того чтобы перекатиться на носок и оттолкнуться.
+    // Это часть шага, а не украшение.
+    static readonly string[] Toe = { "Left Toe", "Right Toe" };
+
     /// <summary>Фаланги пальцев рук (без _end — это маркеры конца).</summary>
     static readonly string[] Finger =
     {
@@ -127,6 +138,9 @@ public class RoxyMuscles : MonoBehaviour
     /// <summary>Группа мышц по имени кости. null = не мышца.</summary>
     public static string GroupOf(string n)
     {
+        // ПАЛЬЦЫ НОГ проверяем ПЕРЕД голеностопом: имена разные, но
+        // порядок важен для читаемости — это отдельная мышца переката.
+        if (In(n, Toe)) return "toe";
         if (In(n, Ankle)) return "ankle";
         if (In(n, Knee)) return "knee";
         if (In(n, Hip)) return "hip";
@@ -155,6 +169,10 @@ public class RoxyMuscles : MonoBehaviour
             // Голеностоп — главная мышца стойки. Момент гравитации при наклоне
             // 30° на высоте ЦМ 0.7 м равен 105*9.81*0.7*sin(30°) = 360 Н·м.
             // Чтобы уверенно ловить такой наклон, нужен привод с запасом.
+            // ПАЛЕЦ НОГ: короткий рычаг (~0.06 м), но большая нагрузка при
+            // перекате. Жёсткость ниже голеностопа — палец не должен
+            // «выстреливать», он мягко перекатывает стопу.
+            case "toe": return 15000f;
             case "ankle": return 60000f;
             case "knee": return 40000f;
             case "hip": return 45000f;
@@ -178,6 +196,7 @@ public class RoxyMuscles : MonoBehaviour
     {
         switch (group)
         {
+            case "toe": return 300f;
             case "ankle": return 700f;
             case "knee": return 800f;
             case "hip": return 900f;
@@ -196,6 +215,9 @@ public class RoxyMuscles : MonoBehaviour
         {
             // Предел мышцы. Для стойки при наклоне 30° нужно ~360 Н·м,
             // берём с запасом на удары и неровности.
+            // ПАЛЕЦ: при перекате на него приходится вес тела, но рычаг
+            // короткий. 800 Н достаточно оттолкнуться, не ломая сустав.
+            case "toe": return 800f;
             case "ankle": return 1500f;
             case "knee": return 1200f;
             case "hip": return 1200f;
