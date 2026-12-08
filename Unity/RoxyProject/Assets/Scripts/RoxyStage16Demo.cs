@@ -42,6 +42,13 @@ public class RoxyStage16Demo : MonoBehaviour
     float _acc;
     int _steps;
     float _gaitPhase;
+
+    /// <summary>
+    /// Крутить фазу походки. ПО УМОЛЧАНИЮ ВЫКЛЮЧЕНО — мозг СТОЙКИ обучен
+    /// с фазой 0 (тренер при обучении стойке её не трогал). Включение
+    /// заставляет сеть думать, что она идёт, и она падает.
+    /// </summary>
+    public bool feedGaitPhase = false;
     bool _started;
     GUIStyle _style, _title;
     StringBuilder _sb = new StringBuilder(1024);
@@ -217,17 +224,29 @@ public class RoxyStage16Demo : MonoBehaviour
                 _acc -= DT;
                 guard++;
 
-                // ФАЗА ПОХОДКИ — ОБЯЗАТЕЛЬНО, если мозг обучен ходьбе.
+                // ФАЗА ПОХОДКИ — ТОЛЬКО ЕСЛИ МОЗГ ОБУЧЕН ХОДЬБЕ.
                 //
-                // ЗАМЕР: сеть получает sin/cos фазы как 2 последних сенсора.
-                // В обучении тренер выставляет cord.gaitPhase каждый шаг.
-                // В плеере этого НЕ БЫЛО, поэтому обученный ходьбе мозг
-                // получал нулевую фазу и стоял на месте.
-                // Период 1 с — длина человеческой походки H_Walking.
+                // ЗАМЕР (плеер 16): кукла падала за 3 секунды, ЦМ уходил
+                // с 3 см до 72 см, и она «выбрасывала ногу в бок».
+                //
+                // ПРИЧИНА: демо крутило gaitPhase КАЖДЫЙ кадр, а тренер при
+                // обучении СТОЙКЕ фазу НЕ трогал — gaitEnabled = false,
+                // и cord.gaitPhase оставался 0. Сеть стояла с фазой 0,
+                // а в плеере получала бегущую фазу и честно пыталась ИДТИ.
+                //
+                // Поэтому по умолчанию фаза ЗАМОРОЖЕНА на 0 — ровно как
+                // при обучении стойки. Клавиша включает её для мозга ходьбы.
                 if (cord != null)
                 {
-                    _gaitPhase += DT;
-                    cord.gaitPhase = Mathf.Repeat(_gaitPhase / 1.0f, 1f);
+                    if (feedGaitPhase)
+                    {
+                        _gaitPhase += DT;
+                        cord.gaitPhase = Mathf.Repeat(_gaitPhase / 1.0f, 1f);
+                    }
+                    else
+                    {
+                        cord.gaitPhase = 0f;   // как в обучении стойки
+                    }
                 }
 
                 if (cord != null) cord.Think(DT);

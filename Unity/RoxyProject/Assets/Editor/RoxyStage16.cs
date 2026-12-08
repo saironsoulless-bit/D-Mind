@@ -84,6 +84,26 @@ public static class RoxyStage16
         cord.muscles = mus;
         cord.body = balance;
         cord.skin = skin;
+
+        // 12 СУСТАВОВ = 66 СЕНСОРОВ = 36 ВЫХОДОВ.
+        //
+        // ЗАМЕР: сборка давала «сенсоров: 58 -> 32 -> 24», потому что
+        // брался ДЕФОЛТ из RoxySpinalCord — 8 суставов. А обученный мозг
+        // имеет 66 входов и 36 выходов (12 суставов).
+        // При несовпадении размерности EnsureInit создаёт СЛУЧАЙНЫЙ мозг,
+        // и кукла падает мгновенно — ровно то, что видел заказчик.
+        //
+        // 25 + 12*2 + 17(кожа) = 66 сенсоров, 12*3 = 36 выходов.
+        cord.motorJoints = new[] {
+            "Left leg", "Right leg",
+            "Left Knee", "Right Knee",
+            "Left Foot", "Right Foot",
+            "Spine", "Chest",
+            "Left Shoulder", "Right Shoulder",
+            "Neck", "Head",
+        };
+        cord.brainPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
+
         cord.EnsureInit();
 
         driver.cord = cord;
