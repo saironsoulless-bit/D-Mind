@@ -465,16 +465,22 @@ public class RoxySpinalCord : MonoBehaviour
                 : -motor[i] * lo;
             ang = Mathf.Clamp(ang, lo, hi);
 
-            // СЛОЖИТЬ С БАЗОЙ ОТ КЛИПА.
+            // КЛИП -> SECONDARY (ВЫНОС), СЕТЬ -> PRIMARY (КАК ОБУЧЕНА).
             //
-            // ЗАМЕР (hybrid): если клип и сеть ПЕРЕЗАПИСЫВАЮТ друг друга —
-            // шаг есть, но падает (2.4 с). Если исключить ноги из сети —
-            // падает сразу (0.4 с), потому что сеть нужна для баланса.
+            // ЗАМЕР (clip_reach): у бедра primary (-0.03,-1,0) ВЕРТИКАЛЬНА —
+            // это поворот носком. Вынос вперёд живёт на secondary
+            // (-1,0.03,0) с пределом ±120°.
             //
-            // Правильно: клип даёт БАЗУ (шаг), сеть добавляет КОРРЕКЦИЮ
-            // (баланс). clipCorrectionGain управляет долей сети.
+            // Попытка перевести СЕТЬ на secondary СЛОМАЛА стойку (99%->11%):
+            // сеть обучена под primary. Поэтому:
+            //   • сеть по-прежнему подаёт в primary — стойка цела
+            //   • клип подаётся в SECONDARY отдельным параметром — вынос
+            float clipSideAng = 0f;
             if (clipBaseAngle != null && clipBaseAngle.TryGetValue(motorJoints[i], out float baseAng))
+            {
                 ang = Mathf.Clamp(baseAng + ang * clipCorrectionGain, lo, hi);
+                clipSideAng = baseAng * (1f - clipCorrectionGain);
+            }
 
             // СИЛА МЫШЦЫ — АНАТОМИЧЕСКИЙ ТОНУС + РЕФЛЕКС РАСТЯЖЕНИЯ.
             //
@@ -531,7 +537,7 @@ public class RoxySpinalCord : MonoBehaviour
             float outSide = si < motor.Length ? motor[si] : 0f;
             float sideAng = outSide * 45f;   // анатомический предел отведения
 
-            ApplyMuscle2(motorJoints[i], ang, sideAng, activation);
+            ApplyMuscle2(motorJoints[i], ang, sideAng, activation, clipSideAng);
         }
     }
 
@@ -563,7 +569,8 @@ public class RoxySpinalCord : MonoBehaviour
     /// оси привода, затем бок вокруг локальной forward. Порядок важен:
     /// при обратном бок заваливает сагиттальную составляющую.
     /// </summary>
-    void ApplyMuscle2(string bone, float fwdDeg, float sideDeg, float activation)
+    void ApplyMuscle2(string bone, float fwdDeg, float sideDeg, float activation,
+                      float clipSideDeg = 0f)
     {
         if (muscles == null) return;
 
@@ -597,7 +604,21 @@ public class RoxySpinalCord : MonoBehaviour
                               : Quaternion.AngleAxis(fwdDeg, mm.axisLocal);
         Quaternion qS = noSide ? Quaternion.identity
                                : Quaternion.AngleAxis(sideDeg, Vector3.forward);
-        j.targetRotation = qS * qF;
+
+        // КЛИП В SECONDARY: ВЫНОС НОГИ ВПЕРЁД.
+        // Замер: secondary бедра (-1,0.03,0) горизонтальна — вращение
+        // вокруг неё ВЫНОСИТ ногу вперёд (предел ±120°). Primary у бедра
+        // вертикальна и лишь крутит носок, поэтому клип идёт сюда.
+        Quaternion qClip = Quaternion.identity;
+        if (Mathf.Abs(clipSideDeg) > 0.01f)
+        {
+            Vector3 secAx = j.secondaryAxis.sqrMagnitude > 1e-6f
+                ? j.secondaryAxis.normalized
+                : Vector3.right;
+            qClip = Quaternion.AngleAxis(clipSideDeg, secAx);
+        }
+
+        j.targetRotation = qClip * qS * qF;
     }
 
     /// <summary>
