@@ -260,12 +260,28 @@ public class RagdollRig : MonoBehaviour
     {
         if (bodies == null || bodies.Length == 0) return;
 
-        var byTransform = new Dictionary<Transform, Collider>();
+        // ВСЕ КОЛЛАЙДЕРЫ ТЕЛА, А НЕ ОДИН.
+        //
+        // БАГ: здесь стояло rb.GetComponent<Collider>() — брался ТОЛЬКО ПЕРВЫЙ
+        // коллайдер. А у стопы их 15 сфер!
+        //
+        // ЗАМЕР (ignore_audit): из 15 сфер стопы только 1 попадала в игнор-пары.
+        // Остальные 14 сталкивались с MeshCollider бедра и колена. При повороте
+        // бедра на +25° они упирались, и угол доходил только до 11.8° вместо 43.4°.
+        //
+        // Замер по частям: отключение только колена давало +22.7° (главный
+        // блокер), только бедра +10.3°, только стопы +4.5°.
+        //
+        // Теперь каждое тело участвует ВСЕМИ своими коллайдерами.
+        var byTransform = new Dictionary<Transform, List<Collider>>();
         foreach (var rb in bodies)
         {
             if (rb == null) continue;
-            var c = rb.GetComponent<Collider>();
-            if (c != null) byTransform[rb.transform] = c;
+            var cols = rb.GetComponents<Collider>();
+            if (cols == null || cols.Length == 0) continue;
+            var keep = new List<Collider>();
+            foreach (var c in cols) if (c != null) keep.Add(c);
+            if (keep.Count > 0) byTransform[rb.transform] = keep;
         }
 
         int byChain = 0, byOverlap = 0, byInternal = 0;
@@ -276,36 +292,45 @@ public class RagdollRig : MonoBehaviour
             {
                 var a = list[i];
                 var b = list[j];
-                var ca = byTransform[a];
-                var cb = byTransform[b];
+                var colsA = byTransform[a];
+                var colsB = byTransform[b];
 
-                if (MustIgnoreByChain(a, b))
+                // Причина игнора — ОДНА на пару тел, применяем ко ВСЕМ
+                // комбинациям их коллайдеров (иначе 14 из 15 сфер стопы
+                // остаются сталкивающимися с бедром и коленом).
+                bool ignore = false;
+                int reason = 0;   // 1=цепочка, 2=внутренние, 3=перекрытие
+
+                if (MustIgnoreByChain(a, b)) { ignore = true; reason = 1; }
+                else if (IsInternal(a.name) || IsInternal(b.name)) { ignore = true; reason = 2; }
+                else
                 {
-                    Physics.IgnoreCollision(ca, cb, true);
-                    _ignorePairs.Add((ca, cb));
-                    byChain++;
-                    continue;
+                    // перекрываются в стартовой позе — развести нельзя
+                    foreach (var ca in colsA)
+                    {
+                        bool hit = false;
+                        foreach (var cb in colsB)
+                        {
+                            if (Physics.ComputePenetration(ca, a.position, a.rotation,
+                                    cb, b.position, b.rotation, out _, out float pen) && pen > 0.0005f)
+                            { hit = true; break; }
+                        }
+                        if (hit) { ignore = true; reason = 3; break; }
+                    }
                 }
 
-                // Внутренняя механика (jiggle-цепочки) лежит ВНУТРИ тела.
-                // Её коллайдер не должен сталкиваться ни с чем — иначе она
-                // вечно пересекается с ближайшей костью и только дрожит.
-                if (IsInternal(a.name) || IsInternal(b.name))
-                {
-                    Physics.IgnoreCollision(ca, cb, true);
-                    _ignorePairs.Add((ca, cb));
-                    byInternal++;
-                    continue;
-                }
+                if (!ignore) continue;
 
-                // перекрываются в стартовой позе — развести нельзя
-                if (Physics.ComputePenetration(ca, a.position, a.rotation, cb, b.position, b.rotation,
-                                               out _, out float pen) && pen > 0.0005f)
-                {
-                    Physics.IgnoreCollision(ca, cb, true);
-                    _ignorePairs.Add((ca, cb));
-                    byOverlap++;
-                }
+                foreach (var ca in colsA)
+                    foreach (var cb in colsB)
+                    {
+                        Physics.IgnoreCollision(ca, cb, true);
+                        _ignorePairs.Add((ca, cb));
+                    }
+
+                if (reason == 1) byChain++;
+                else if (reason == 2) byInternal++;
+                else byOverlap++;
             }
         }
         _ignoredPairs = byChain + byOverlap + byInternal;
@@ -348,6 +373,42 @@ public class RagdollRig : MonoBehaviour
         return _ignoredSet.Contains(Key(a, b));
     }
 
+    /// <summary>
+    /// Части ОДНОЙ конечности (левая нога, правая рука и т.д.).
+    /// Нужно, чтобы разрешить им не сталкиваться: они соединены шарнирами
+    /// и физически не могут разойтись.
+    /// </summary>
+    static bool SameLimb(string a, string b)
+    {
+        string Side(string n)
+        {
+            if (n.StartsWith("Left") || n.StartsWith("L_")) return "L";
+            if (n.StartsWith("Right") || n.StartsWith("R_")) return "R";
+            return "?";
+        }
+        bool IsLeg(string n)
+        {
+            if (n.Contains("leg")) return true;
+            if (n.Contains("Knee")) return true;
+            if (n.Contains("Foot")) return true;
+            if (n.Contains("Toe")) return true;
+            if (n.Contains("UpperLeg")) return true;
+            return false;
+        }
+        bool IsArm(string n)
+        {
+            if (n.Contains("Shoulder") && !n.Contains("Pad")) return true;
+            if (n.Contains(" Arm")) return true;
+            if (n.Contains("Elbow")) return true;
+            if (n.Contains("Hand")) return true;
+            if (n.Contains("Index") || n.Contains("Middle") ||
+                n.Contains("Ring") || n.Contains("Pinky") || n.Contains("Thumb")) return true;
+            return false;
+        }
+        if (Side(a) != Side(b) || Side(a) == "?") return false;
+        return (IsLeg(a) && IsLeg(b)) || (IsArm(a) && IsArm(b));
+    }
+
     bool MustIgnoreByChain(Transform a, Transform b)
     {
         // прямой родитель/ребёнок
@@ -358,6 +419,16 @@ public class RagdollRig : MonoBehaviour
         // расстояние по цепочке ≤ 2: дед/внук и соседние фаланги одного пальца.
         // Их капсулы стыкуются вплотную, и решатель всё равно их не разведёт.
         if (ChainDistance(a, b) <= 2) return true;
+
+        // ЧАСТИ ОДНОЙ КОНЕЧНОСТИ — ДО 3 ШАГОВ.
+        //
+        // ЗАМЕР (big_angle_bisect): пара Right leg <-> Right Toe НЕ попадала
+        // в игнор (расстояние по цепочке = 3: бедро->колено->стопа->палец).
+        // При подъёме ноги на 90° они упирались друг в друга.
+        //
+        // Это та же конечность: её части физически не могут разойтись,
+        // они соединены шарнирами. Поэтому разрешаем им не сталкиваться.
+        if (SameLimb(a.name, b.name) && ChainDistance(a, b) <= 4) return true;
 
         // РУКИ ПРОТИВ НОГ.
         // Замер (tremor): Right leg <-> Right Thumb 2 проникали на 3.2 см,

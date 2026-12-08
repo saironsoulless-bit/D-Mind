@@ -1,0 +1,145 @@
+Сустав;Мышца;Ось;Достигнуто +25 (%);Смещение +25 (см);Достигнуто -25 (%);Смещение -25 (см);Лимиты;maxForce
+Left leg;да;primary;3;21,7;-59;25,6;-25..25;1200
+Left leg;да;secondary;-73;33,3;61;27,5;±120;1200
+Left leg;да;tertiary;-154;26,8;-52;13,6;±45;1200
+Left Knee;да;primary;-492;17,8;386;20,3;-131..0;1200
+Left Knee;да;secondary;LOCKED;0;LOCKED;0;±0;1200
+Left Knee;да;tertiary;LOCKED;0;LOCKED;0;±0;1200
+Left Foot;да;primary;54;4,1;-18;22,0;-15..15;1500
+Left Foot;да;secondary;145;8,1;-174;7,0;±40;1500
+Left Foot;да;tertiary;-98;18,5;126;3,2;±25;1500
+Left Toe;да;primary;-9;3,6;-7;5,2;-60..5;800
+Left Toe;да;secondary;LOCKED;0;LOCKED;0;±0;800
+Left Toe;да;tertiary;LOCKED;0;LOCKED;0;±0;800
+Right leg;да;primary;64;16,9;-107;23,1;-25..25;1200
+Right leg;да;secondary;-72;27,1;48;26,0;±120;1200
+Right leg;да;tertiary;-138;15,6;-67;21,5;±45;1200
+Right Knee;да;primary;-496;22,4;412;19,2;-131..0;1200
+Right Knee;да;secondary;LOCKED;0;LOCKED;0;±0;1200
+Right Knee;да;tertiary;LOCKED;0;LOCKED;0;±0;1200
+Right Foot;да;primary;-4;4,2;31;19,7;-15..15;1500
+Right Foot;да;secondary;173;18,1;-220;7,3;±40;1500
+Right Foot;да;tertiary;71;5,2;-4;9,0;±25;1500
+Right Toe;да;primary;38;2,5;209;4,1;-60..5;800
+Right Toe;да;secondary;LOCKED;0;LOCKED;0;±0;800
+Right Toe;да;tertiary;LOCKED;0;LOCKED;0;±0;800
+Spine;да;primary;-27;23,8;50;20,8;-10..10;2500
+Spine;да;secondary;-28;23,4;41;22,2;±20;2500
+Spine;да;tertiary;-137;29,8;-16;26,5;±20;2500
+Chest;да;primary;128;30,8;-1;35,4;-15..15;2500
+Chest;да;secondary;-151;39,9;41;38,5;±25;2500
+Chest;да;tertiary;84;33,1;105;34,9;±25;2500
+Left Shoulder;да;primary;-3;42,9;19;35,9;-15..15;300
+Left Shoulder;да;secondary;-3;29,4;115;32,7;±20;300
+Left Shoulder;да;tertiary;72;30,9;-88;32,1;±20;300
+Left Arm;да;primary;-229;26,8;154;37,7;-90..90;300
+Left Arm;да;secondary;-64;18,9;62;23,1;±90;300
+Left Arm;да;tertiary;-51;23,7;62;39,9;±90;300
+Left Elbow;да;primary;-26;29,0;39;28,5;-137..0;300
+Left Elbow;да;secondary;LOCKED;0;LOCKED;0;±0;300
+Left Elbow;да;tertiary;LOCKED;0;LOCKED;0;±0;300
+Left Index 1;да;primary;-141;16,1;107;16,9;-95..0;25
+Left Index 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Index 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Index 2;да;primary;-16;12,8;-41;22,3;-95..0;25
+Left Index 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Index 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Index 3;да;primary;180;33,6;-293;15,4;-95..0;25
+Left Index 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Index 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Middle 1;да;primary;10;30,0;55;13,7;-95..0;25
+Left Middle 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Middle 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Middle 2;да;primary;-199;19,2;-52;22,9;-95..0;25
+Left Middle 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Middle 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Middle 3;да;primary;-18;16,9;77;16,0;-95..0;25
+Left Middle 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Middle 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Pinky 1;да;primary;-41;23,4;220;31,8;-95..0;25
+Left Pinky 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Pinky 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Pinky 2;да;primary;160;22,3;209;18,1;-95..0;25
+Left Pinky 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Pinky 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Pinky 3;да;primary;92;32,2;-422;42,7;-95..0;25
+Left Pinky 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Pinky 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Ring 1;да;primary;-184;24,1;-14;23,2;-95..0;25
+Left Ring 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Ring 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Ring 2;да;primary;-117;18,8;-210;18,9;-95..0;25
+Left Ring 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Ring 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Ring 3;да;primary;187;10,4;-461;28,0;-95..0;25
+Left Ring 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Ring 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Thumb 1;да;primary;53;28,7;-10;7,3;-95..0;25
+Left Thumb 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Thumb 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Thumb 2;да;primary;-14;21,7;47;22,5;-95..0;25
+Left Thumb 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Thumb 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Left Thumb 3;да;primary;178;32,9;-49;19,2;-95..0;25
+Left Thumb 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Left Thumb 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Neck;да;primary;-80;33,9;40;44,7;-20..20;2500
+Neck;да;secondary;-98;44,0;116;38,2;±25;2500
+Neck;да;tertiary;114;46,1;128;53,1;±25;2500
+Head;да;primary;22;71,2;-90;58,9;-20..20;2500
+Head;да;secondary;31;64,1;-15;66,0;±25;2500
+Head;да;tertiary;177;69,7;8;75,1;±25;2500
+Right Shoulder;да;primary;39;34,1;-55;32,9;-15..15;300
+Right Shoulder;да;secondary;-111;36,1;3;34,4;±20;300
+Right Shoulder;да;tertiary;-79;28,5;77;34,4;±20;300
+Right Arm;да;primary;187;23,9;-165;35,6;-90..90;300
+Right Arm;да;secondary;-20;30,9;59;34,1;±90;300
+Right Arm;да;tertiary;124;47,1;-35;26,7;±90;300
+Right Elbow;да;primary;-33;37,3;-5;21,0;-137..0;300
+Right Elbow;да;secondary;LOCKED;0;LOCKED;0;±0;300
+Right Elbow;да;tertiary;LOCKED;0;LOCKED;0;±0;300
+Right Index 1;да;primary;87;28,7;-49;22,6;-95..0;25
+Right Index 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Index 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Index 2;да;primary;318;23,0;81;12,9;-95..0;25
+Right Index 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Index 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Index 3;да;primary;200;11,9;-80;23,3;-95..0;25
+Right Index 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Index 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Middle 1;да;primary;116;31,7;74;17,6;-95..0;25
+Right Middle 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Middle 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Middle 2;да;primary;36;13,2;9;10,3;-95..0;25
+Right Middle 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Middle 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Middle 3;да;primary;-152;30,2;342;21,0;-95..0;25
+Right Middle 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Middle 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Pinky 1;да;primary;269;33,5;0;34,3;-95..0;25
+Right Pinky 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Pinky 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Pinky 2;да;primary;443;30,6;-410;33,8;-95..0;25
+Right Pinky 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Pinky 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Pinky 3;да;primary;-30;33,6;148;7,9;-95..0;25
+Right Pinky 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Pinky 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Ring 1;да;primary;-39;26,0;113;32,2;-95..0;25
+Right Ring 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Ring 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Ring 2;да;primary;293;27,6;-280;42,2;-95..0;25
+Right Ring 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Ring 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Ring 3;да;primary;293;23,8;1;16,1;-95..0;25
+Right Ring 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Ring 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Thumb 1;да;primary;-65;27,6;10;20,0;-95..0;25
+Right Thumb 1;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Thumb 1;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Thumb 2;да;primary;137;19,3;47;23,9;-95..0;25
+Right Thumb 2;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Thumb 2;да;tertiary;LOCKED;0;LOCKED;0;±0;25
+Right Thumb 3;да;primary;268;29,8;-64;19,7;-95..0;25
+Right Thumb 3;да;secondary;LOCKED;0;LOCKED;0;±0;25
+Right Thumb 3;да;tertiary;LOCKED;0;LOCKED;0;±0;25

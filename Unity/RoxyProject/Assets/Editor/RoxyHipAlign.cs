@@ -29,7 +29,13 @@ using UnityEngine;
 /// </summary>
 public static class RoxyHipAlign
 {
-    const string ScenePath = "Assets/Scenes/Stage15_Ragdoll.unity";
+    // ВАЖНО: правим ИСТОЧНИК, а не Stage15.
+    //
+    // ЗАМЕР: RoxyStage15.BuildSceneOnly открывает Stage12_Master и
+    // ПЕРЕЗАПИСЫВАЕТ Stage15_Ragdoll. Поэтому правка осей в Stage15
+    // стиралась при каждой пересборке сцены.
+    // Оси надо менять в Stage12_Master — из него всё собирается.
+    const string ScenePath = "Assets/Scenes/Stage12_Master.unity";
     const string OutLog = "C:/SAIRON/Roxy/Docs/hip_align.log";
     static readonly StringBuilder R = new StringBuilder();
     static void Line(string s) { R.AppendLine(s); Debug.Log(s); }
