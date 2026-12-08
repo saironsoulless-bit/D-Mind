@@ -151,6 +151,28 @@ public class RoxyStage17Demo : MonoBehaviour
         // вызов), кукла уходила на 111 см назад и падала до 18%.
         if (balance != null) balance.externalStep = true;
 
+        // ВЫКЛЮЧИТЬ ВСЕ ДРУГИЕ ДРАЙВЕРЫ ФИЗИКИ.
+        //
+        // ЗАМЕР (плеер): таз 100% -> 90% -> 35% -> 17% за 3 секунды,
+        // хотя тест с тем же мозгом держит 99% все 20 секунд.
+        // Причина: RoxyDriver.Update делает ТО ЖЕ (Think + Simulate + Step),
+        // что и это демо — физика проходит ДВАЖДЫ за кадр.
+        //
+        // ВАЖНО: m_Enabled в файле сцены остаётся 1 даже если скрипт
+        // выставил enabled=false при сборке (Unity не сохраняет это поле
+        // через MarkSceneDirty). Поэтому гасим В РАНТАЙМЕ, при старте.
+        foreach (var d in FindObjectsByType<RoxyDriver>(FindObjectsSortMode.None))
+        {
+            d.enabled = false;
+            Debug.Log("[S17] RoxyDriver выключен: " + d.gameObject.name);
+        }
+        foreach (var b in FindObjectsByType<RagdollBootstrap>(FindObjectsSortMode.None))
+        {
+            b.enabled = false;
+            Debug.Log("[S17] RagdollBootstrap выключен: " + b.gameObject.name);
+        }
+        Physics.simulationMode = SimulationMode.Script;
+
         if (cord != null)
         {
             cord.rig = rig;
