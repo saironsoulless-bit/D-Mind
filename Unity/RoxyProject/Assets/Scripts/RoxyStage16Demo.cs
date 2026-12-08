@@ -42,6 +42,7 @@ public class RoxyStage16Demo : MonoBehaviour
     float _acc;
     int _steps;
     float _gaitPhase;
+    float _startLfZ, _startLfY, _startRfZ, _startRfY;
 
     /// <summary>
     /// Крутить фазу походки. ПО УМОЛЧАНИЮ ВЫКЛЮЧЕНО — мозг СТОЙКИ обучен
@@ -278,10 +279,34 @@ public class RoxyStage16Demo : MonoBehaviour
             if (_logT >= 1f)
             {
                 _logT = 0f;
+                // СТОПЫ И ВЕС — ответ на вопрос заказчика:
+                // «она переносит вес с ноги на ногу или пытается ходить?»
+                //
+                // ВЫНОС = насколько стопа ушла вперёд-назад от старта (см).
+                //   <3 см — стоит, вес переносит телом
+                //   >8 см — это ШАГ, нога реально выносится
+                // ПОДЪЁМ = оторвалась ли стопа от пола.
+                // ВЕС = доля нагрузки на левой ноге (50% = ровно).
+                var lfT = FindBone("Left Foot");
+                var rfT = FindBone("Right Foot");
+                float lz = lfT != null ? (lfT.position.z - _startLfZ) * 100f : 0f;
+                float rz = rfT != null ? (rfT.position.z - _startRfZ) * 100f : 0f;
+                float ly = lfT != null ? (lfT.position.y - _startLfY) * 100f : 0f;
+                float ry = rfT != null ? (rfT.position.y - _startRfY) * 100f : 0f;
+                float wshare = 0.5f;
+                var skT = rig != null ? rig.GetComponent<RoxySkin>() : null;
+                if (skT != null)
+                {
+                    float sum = skT.weightLeft + skT.weightRight;
+                    if (sum > 1f) wshare = skT.weightLeft / sum;
+                }
+                float maxZ = Mathf.Max(Mathf.Abs(lz), Mathf.Abs(rz));
+
                 Debug.Log($"[S16] t={elapsed:F0}с таз={h:F3} ({100f * h / Mathf.Max(1e-4f, startHeight):F0}%) " +
                           $"ЦМ={(balance != null ? balance.comError * 100f : 0f):F1}см " +
-                          $"сеть={(cord != null && cord.active)} " +
-                          $"фиксатор={(rig != null && rig.frozen)}");
+                          $"| стопаЛ Z={lz:F1} Y={ly:F1} | стопаП Z={rz:F1} Y={ry:F1} " +
+                          $"| весЛ={wshare * 100:F0}% " +
+                          $"| {(maxZ > 8f ? "ШАГ" : "СТОИТ")}");
             }
         }
     }
@@ -302,6 +327,12 @@ public class RoxyStage16Demo : MonoBehaviour
         startHeight = rig != null && rig.pelvis != null ? rig.pelvis.position.y : 0f;
         minHeight = startHeight;
         maxComError = 0f;
+
+        // запомнить стартовое положение стоп — от него меряем вынос
+        var lfB = FindBone("Left Foot");
+        var rfB = FindBone("Right Foot");
+        if (lfB != null) { _startLfZ = lfB.position.z; _startLfY = lfB.position.y; }
+        if (rfB != null) { _startRfZ = rfB.position.z; _startRfY = rfB.position.y; }
     }
 
     void OnGUI()
