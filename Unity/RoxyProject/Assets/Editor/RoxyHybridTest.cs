@@ -55,11 +55,7 @@ public static class RoxyHybridTest
         // Сеть обучена СТОЯТЬ (ЦМ над стопами). Сдвигаем цель вперёд,
         // чтобы она наклонялась и шла.
         foreach (var (label, slow, gain, comFwd) in new[] {
-            ("1x корр 0.10 ЦМ 8см", 1f, 0.10f, 0.08f),
-            ("1x корр 0.10 ЦМ 10см", 1f, 0.10f, 0.10f),
-            ("1x корр 0.05 ЦМ 10см", 1f, 0.05f, 0.10f),
-            ("1x корр 0.15 ЦМ 10см", 1f, 0.15f, 0.10f),
-            ("1x корр 0.10 ЦМ 12см", 1f, 0.10f, 0.12f) })
+            ("ТЮНЕР: gain 0.387 ЦМ 8.6см", 1f, 0.3872f, 0.0860f) })
         {
             var r = Probe(gait, slow, gain > 0f, gain, comFwd);
             Line($"--- {label} ---");
@@ -129,7 +125,7 @@ public static class RoxyHybridTest
 
         cord.active = true;
 
-        for (int i = 0; i < 1200; i++)
+        for (int i = 0; i < 900; i++)
         {
             if (clipLegs && slow > 0f)
             {
