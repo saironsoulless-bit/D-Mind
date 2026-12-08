@@ -479,7 +479,17 @@ public class RoxySpinalCord : MonoBehaviour
             if (clipBaseAngle != null && clipBaseAngle.TryGetValue(motorJoints[i], out float baseAng))
             {
                 ang = Mathf.Clamp(baseAng + ang * clipCorrectionGain, lo, hi);
-                clipSideAng = baseAng * (1f - clipCorrectionGain);
+                // ИНВЕРСИЯ ЗНАКА ДЛЯ БЁДЕР.
+                //
+                // ЗАМЕР (clip_reach): подали +20° по secondary -> факт -18.6°.
+                // ЗАМЕР (foot_step): чистый клип гонит стопы НАЗАД
+                //   Л: -24.2..10.0 см, П: -33.1..0.4 см, таз -96.8 см назад.
+                // Тело валилось назад, потому что опора уезжала назад.
+                //
+                // Знак secondary у бедра инвертирован относительно «вперёд».
+                // Инвертируем клип — тогда нога пойдёт ВПЕРЁД.
+                bool hip = motorJoints[i] == "Left leg" || motorJoints[i] == "Right leg";
+                clipSideAng = baseAng * (1f - clipCorrectionGain) * (hip ? -1f : 1f);
             }
 
             // СИЛА МЫШЦЫ — АНАТОМИЧЕСКИЙ ТОНУС + РЕФЛЕКС РАСТЯЖЕНИЯ.
