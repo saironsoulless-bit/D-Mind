@@ -54,8 +54,21 @@ public static class RoxyDiffProbe
         Line($"  итог: {r1}");
         Line("");
 
+        Line("=== ПРОГОН 2 ===");
+        var r2 = Run(gait, gain, comZ, "2");
+        Line($"  итог: {r2}");
+        Line("");
+        Line("=== ПРОГОН 3 ===");
+        var r3 = Run(gait, gain, comZ, "3");
+        Line($"  итог: {r3}");
+        Line("");
         Line("=== ВЫВОД ===");
-        Line($"  ОДИН ПРОГОН В ЧИСТОМ ПРОЦЕССЕ: {r1.alive:F1} с");
+        Line($"  прогон 1: {r1.alive:F2} с");
+        Line($"  прогон 2: {r2.alive:F2} с");
+        Line($"  прогон 3: {r3.alive:F2} с");
+        float d12 = Mathf.Abs(r1.alive - r2.alive), d23 = Mathf.Abs(r2.alive - r3.alive);
+        if (d12 > 0.2f || d23 > 0.2f) Line($"  РАЗБРОС ОСТАЛСЯ: {d12:F2} / {d23:F2} с");
+        else Line("  РАЗБРОСА НЕТ — обнуление скоростей помогло!");
 
         Finish();
     }
