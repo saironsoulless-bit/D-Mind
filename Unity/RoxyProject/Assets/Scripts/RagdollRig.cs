@@ -1020,9 +1020,13 @@ public class RagdollRig : MonoBehaviour
         // и угловую скорость, и следующий эпизод стартует «уже летящим».
         // Отсюда весь мусор в обучении: тренер считал эпизоды в одном
         // процессе, и каждый следующий стартовал с чужими скоростями.
+        // ВАЖНО: во время ResetPose тела ЗАМОРОЖЕНЫ (kinematic), а Unity
+        // не даёт менять скорость у kinematic-тела — сыпались ошибки
+        // «Setting angular velocity of a kinematic body is not supported».
+        // Поэтому пишем только в ДИНАМИЧЕСКИЕ тела.
         foreach (var rb in GetComponentsInChildren<Rigidbody>())
         {
-            if (rb == null) continue;
+            if (rb == null || rb.isKinematic) continue;
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
         }

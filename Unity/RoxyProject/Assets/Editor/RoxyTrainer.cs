@@ -97,6 +97,20 @@ public static class RoxyTrainer
     /// Р•СЃР»Рё РѕРґРёРЅ С€Р°Рі РЅРµ РїРѕРјРѕРі вЂ” РјРѕР¶РЅРѕ РІС‚РѕСЂРѕР№ Рё С‚СЂРµС‚РёР№, РєР°Рє С‡РµР»РѕРІРµРє.
     /// </summary>
     /// <summary>РҐРѕРґСЊР±Р° РїРѕ СЌС‚Р°Р»РѕРЅРЅРѕР№ С‚СЂР°РµРєС‚РѕСЂРёРё Roxy.</summary>
+    /// <summary>
+    /// ГИБРИДНОЕ ОБУЧЕНИЕ: клип ведёт ноги, сеть учит БАЛАНС.
+    ///
+    /// ЗАМЕР: шаг уже верный (вынос 48.6/40.5 см, направление вперёд).
+    /// Осталось равновесие. Задача сводится к балансу — это в разы
+    /// проще, чем изобретать шаг с нуля.
+    /// </summary>
+    [MenuItem("Roxy/Обучение: гибрид (клип + баланс)")]
+    public static void TrainHybrid()
+    {
+        hybridClip = true;
+        RunTraining(0, GENERATIONS, 1);
+    }
+
     public static void TrainWalk()
     {
         gaitEnabled = true;
@@ -453,6 +467,13 @@ public static class RoxyTrainer
     /// </summary>
     static bool gaitEnabled = false;
     static RoxyGait gait;
+
+    // ГИБРИДНЫЙ РЕЖИМ: клип ведёт ноги, сеть учит баланс.
+    static bool hybridClip;
+    static readonly string[] ClipLegJoints = {
+        "Left leg", "Right leg", "Left Knee", "Right Knee",
+        "Left Foot", "Right Foot",
+    };
 
     /// <summary>
     /// Р—РђРњР•Р”Р›Р•РќРР• РџРћРҐРћР”РљР. Р—Р°РєР°Р·С‡РёРє: В«РјРѕР¶РЅРѕ Р·Р°РјРµРґР»РёС‚СЊ РІСЂРµРјСЏ, РµСЃР»Рё РµР№ С‚Р°Рє
@@ -1126,11 +1147,33 @@ public static class RoxyTrainer
                 cord.commandSquat = Mathf.Sin(i * DT * 2f * Mathf.PI * SquatFreq);
 
             // СЃРїРёРЅРЅРѕР№ РјРѕР·Рі РґСѓРјР°РµС‚, Р·Р°С‚РµРј С„РёР·РёРєР°
+            // ГИБРИД: КЛИП ДАЁТ ШАГ, СЕТЬ УЧИТ БАЛАНС.
+            //
+            // ЗАМЕР (foot_step): клип в secondary даёт вынос стоп
+            // 48.6 / 40.5 см (эталон 28-34) и направление ВПЕРЁД (+112 см).
+            // Механика шага верна. Осталось равновесие.
+            if (hybridClip && gait != null && cord != null)
+            {
+                if (cord.clipBaseAngle == null)
+                    cord.clipBaseAngle = new System.Collections.Generic.Dictionary<string, float>();
+                float phi = Mathf.Repeat((i * DT) / Mathf.Max(0.1f, gait.Duration), 1f);
+                gait.Sample(phi * gait.Duration, out var clipAng);
+                if (clipAng != null)
+                {
+                    for (int cj = 0; cj < ClipLegJoints.Length; cj++)
+                    {
+                        int col = gait.IndexOf(ClipLegJoints[cj]);
+                        if (col < 0 || col >= clipAng.Length) continue;
+                        cord.clipBaseAngle[ClipLegJoints[cj]] = clipAng[col];
+                    }
+                }
+            }
+
             cord.Think(DT);
             Physics.Simulate(DT);
             Physics.SyncTransforms();
 
-            // РћР‘РЇР—РђРўР•Р›Р¬РќРћ: РѕР±РЅРѕРІРёС‚СЊ СЃРµРЅСЃРѕСЂС‹ Р¦Рњ Рё РЅР°РєР»РѕРЅР°.
+            // ОБЯЗАТЕЛЬНО: обновить сенсоры ЦМ и наклона.
             // Р‘РµР· СЌС‚РѕРіРѕ body.comError Рё tilt РІСЃРµРіРґР° 0, Рё С„РёС‚РЅРµСЃ РЅРµ Р·Р°РІРёСЃРёС‚
             // РѕС‚ РїРѕРІРµРґРµРЅРёСЏ вЂ” РІСЃРµ РѕСЃРѕР±Рё РїРѕР»СѓС‡Р°Р»Рё РѕРґРёРЅР°РєРѕРІС‹Рµ 0.40, РѕР±СѓС‡РµРЅРёРµ
             // СЃС‚РѕСЏР»Рѕ РЅР° РјРµСЃС‚Рµ.
