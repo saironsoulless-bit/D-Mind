@@ -78,37 +78,38 @@ public static class RoxyStage17
             // расслаблена и болтается, дай ей спину и шею в контроль».
             "Neck", "Head",
         };
-        cord.brainPath = "C:/SAIRON/Roxy/Brain/roxy_trained.json";
+        cord.brainPath = "C:/SAIRON/Roxy/Brain/roxy_brain.json";
         cord.EnsureInit();
 
-        // ДРАЙВЕР ОТКЛЮЧЁН — ДЕМО САМО ВЕДЁТ ФИЗИКУ.
+        // ТОЛЬКО ДРАЙВЕР, БЕЗ ДЕМО.
         //
-        // ЗАМЕР (плеер 17): колено 129.8° — полный изгиб, таз 23%, падение
-        // за 1 секунду. Причина: И RoxyDriver, И RoxyStage17Demo вызывали
-        // cord.Think() + Physics.Simulate() — физика проходила ДВАЖДЫ
-        // за кадр. У драйвера защита есть, но она проверяет только
-        // Application.isBatchMode, а в плеере это false.
+        // ЗАМЕР (сравнение циклов): тест стойки даёт 99% за 20 с, а плеер
+        // с RoxyStage17Demo падал до 12% за 5 с — при ОДНОМ мозге и
+        // ОДНОЙ сцене. Значит расходится ЦИКЛ ФИЗИКИ, а не мозг.
         //
-        // Демо стадии 17 ведёт физику само (с телеметрией), поэтому драйвер
-        // здесь лишний. Если он уже стоит в сцене — выключаем.
+        // RoxyDriver.Update делает ровно то же, что тест:
+        //     Think -> Simulate -> SyncTransforms -> Step
+        // Поэтому демо убираем совсем, а драйвер ВКЛЮЧАЕМ.
         var driver = root.GetComponent<RoxyDriver>();
         if (driver != null)
         {
-            driver.enabled = false;
-            L("[S17] RoxyDriver выключен (демо ведёт физику само)");
+            driver.enabled = true;
+            L("[S17] RoxyDriver ВКЛЮЧЁН (цикл как в тесте, демо не нужно)");
+        }
+
+        // СНЯТЬ ДЕМО, ЕСЛИ ОНО ОСТАЛОСЬ В СЦЕНЕ ОТ ПРОШЛЫХ СБОРОК.
+        var oldDemo = root.GetComponent<RoxyStage17Demo>();
+        if (oldDemo != null)
+        {
+            oldDemo.enabled = false;
+            L("[S17] RoxyStage17Demo ВЫКЛЮЧЕН (мешал циклу физики)");
         }
 
         L($"[S17] сенсоров: {cord.SensorCount} -> {cord.hiddenNeurons} -> {cord.MotorCount}");
         L($"[S17] мышц: {mus.Count}");
         L($"[S17] мозг: {cord.brainPath} ({(File.Exists(cord.brainPath) ? "есть" : "нет")})");
 
-        // ---- демо-режим 17: ХОДЬБА с телеметрией ----
-        var demo = root.GetComponent<RoxyStage17Demo>();
-        if (demo == null) demo = root.AddComponent<RoxyStage17Demo>();
-        demo.rig = rig;
-        demo.cord = cord;
-        demo.muscles = mus;
-        demo.balance = balance;
+        // ДЕМО НЕ ДОБАВЛЯЕМ: оно вело физику своим циклом и роняло стойку.
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, DstScene);

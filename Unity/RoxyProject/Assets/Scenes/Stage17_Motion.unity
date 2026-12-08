@@ -281,19 +281,6 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
---- !u!134 &66228235
-PhysicsMaterial:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: RagdollMat
-  serializedVersion: 2
-  m_DynamicFriction: 1
-  m_StaticFriction: 1.1
-  m_Bounciness: 0
-  m_FrictionCombine: 3
-  m_BounceCombine: 2
 --- !u!1 &66858980
 GameObject:
   m_ObjectHideFlags: 0
@@ -437,7 +424,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 66858980}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -1227,7 +1214,7 @@ BoxCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 218213785}
-  m_Material: {fileID: 1604716482}
+  m_Material: {fileID: 1921396014}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -1902,7 +1889,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 399143647}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -2247,7 +2234,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 426758563}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -2756,7 +2743,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 556790518}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -2940,7 +2927,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 577039889}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -3124,7 +3111,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 581802603}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -4492,7 +4479,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 726279002}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -4676,7 +4663,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 735556231}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -5830,7 +5817,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1012475510}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -5989,7 +5976,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1033895742}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -7191,6 +7178,19 @@ ConfigurableJoint:
   m_EnablePreprocessing: 1
   m_MassScale: 1
   m_ConnectedMassScale: 1
+--- !u!134 &1254335021
+PhysicsMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: RagdollMat
+  serializedVersion: 2
+  m_DynamicFriction: 1
+  m_StaticFriction: 1.1
+  m_Bounciness: 0
+  m_FrictionCombine: 3
+  m_BounceCombine: 2
 --- !u!1 &1332565688
 GameObject:
   m_ObjectHideFlags: 0
@@ -7496,7 +7496,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1393866600}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -7894,7 +7894,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1500487583}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -8053,7 +8053,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1503458774}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -8354,19 +8354,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!134 &1604716482
-PhysicsMaterial:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: FloorGrip
-  serializedVersion: 2
-  m_DynamicFriction: 1.2
-  m_StaticFriction: 1.4
-  m_Bounciness: 0
-  m_FrictionCombine: 3
-  m_BounceCombine: 2
 --- !u!1 &1640377908
 GameObject:
   m_ObjectHideFlags: 0
@@ -8625,7 +8612,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1658162374}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -8971,7 +8958,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1698111622}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -9318,7 +9305,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1884247996}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -9359,6 +9346,19 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
+--- !u!134 &1921396014
+PhysicsMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FloorGrip
+  serializedVersion: 2
+  m_DynamicFriction: 1.2
+  m_StaticFriction: 1.4
+  m_Bounciness: 0
+  m_FrictionCombine: 3
+  m_BounceCombine: 2
 --- !u!1 &1981049418
 GameObject:
   m_ObjectHideFlags: 0
@@ -9531,7 +9531,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1981049418}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -10607,7 +10607,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2100467884}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -13457,7 +13457,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2555842789630920564}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -13891,7 +13891,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2941736067812661428}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -15347,7 +15347,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3750977914104395265}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -15541,7 +15541,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2375001850804586901}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -16635,7 +16635,6 @@ GameObject:
   - component: {fileID: 4464894201008603900}
   - component: {fileID: 4464894201008603899}
   - component: {fileID: 4464894201008603898}
-  - component: {fileID: 4464894201008603905}
   - component: {fileID: 4464894201008603904}
   m_Layer: 0
   m_Name: ROXY_MASTER
@@ -16681,8 +16680,8 @@ MonoBehaviour:
   rig: {fileID: 4464894201008603903}
   muscles: {fileID: 4464894201008603901}
   body: {fileID: 4464894201008603900}
-  skin: {fileID: 4464894201008603905}
-  brainPath: C:/SAIRON/Roxy/Brain/roxy_trained.json
+  skin: {fileID: 4464894201008603904}
+  brainPath: C:/SAIRON/Roxy/Brain/roxy_brain.json
   brain:
     nIn: 66
     nHidden: 32
@@ -20152,7 +20151,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4464894201008603896}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6a8928b67cb2e81499f8c1f527b9a374, type: 3}
   m_Name: 
@@ -21055,32 +21054,6 @@ MonoBehaviour:
   showHud: 1
   StanceAbduction: 12
 --- !u!114 &4464894201008603904
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4464894201008603896}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd2015be13520a54696414842267200d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RoxyStage17Demo
-  rig: {fileID: 4464894201008603903}
-  cord: {fileID: 4464894201008603898}
-  muscles: {fileID: 4464894201008603901}
-  balance: {fileID: 4464894201008603900}
-  startHeight: 0
-  minHeight: 0
-  maxComError: 0
-  elapsed: 0
-  measuring: 0
-  autoRun: 1
-  autoRunDelay: 1.5
-  gaitSlowdown: 3
-  feedGaitPhase: 0
-  timeScale: 1
---- !u!114 &4464894201008603905
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -24627,7 +24600,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24648,7 +24621,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24669,7 +24642,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24690,7 +24663,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24711,7 +24684,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24732,7 +24705,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24753,7 +24726,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24774,7 +24747,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24795,7 +24768,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24816,7 +24789,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24837,7 +24810,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24858,7 +24831,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24879,7 +24852,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24900,7 +24873,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -24921,7 +24894,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 142025586755987562}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -25824,7 +25797,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6548944824987307593}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -27069,7 +27042,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6537315266353521414}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -27253,7 +27226,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2137505862660951289}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -27616,7 +27589,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7086067205632289376}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -28284,7 +28257,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 553026356173262527}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29643,7 +29616,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29664,7 +29637,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29685,7 +29658,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29706,7 +29679,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29727,7 +29700,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29748,7 +29721,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29769,7 +29742,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29790,7 +29763,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29811,7 +29784,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29832,7 +29805,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29853,7 +29826,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29874,7 +29847,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29895,7 +29868,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29916,7 +29889,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -29937,7 +29910,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6555328405792887669}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -30277,7 +30250,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7899340807965549002}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -30805,7 +30778,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3596590326719079452}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -30947,7 +30920,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8227053967504616533}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -32342,7 +32315,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8555533855297881214}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -32536,7 +32509,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2779634151046757958}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -34683,7 +34656,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9048993301865217475}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -34852,7 +34825,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9109714623391471042}
-  m_Material: {fileID: 66228235}
+  m_Material: {fileID: 1254335021}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0

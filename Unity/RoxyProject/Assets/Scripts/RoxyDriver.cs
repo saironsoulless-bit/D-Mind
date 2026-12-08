@@ -35,6 +35,7 @@ public class RoxyDriver : MonoBehaviour
     void Awake()
     {
         if (balance == null) balance = GetComponent<RoxyBalance>();
+        if (cord == null) cord = GetComponent<RoxySpinalCord>();
 
         // В batchmode редактора тесты сами шагают Physics.Simulate() в нужном
         // порядке. Если драйвер тоже будет шагать из Update, физика пройдёт
@@ -45,6 +46,68 @@ public class RoxyDriver : MonoBehaviour
         // физику ведём сами — иначе FixedUpdate ломает порядок
         Physics.simulationMode = SimulationMode.Script;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
+
+        // ПОДГОТОВИТЬ СТОЙКУ И ВКЛЮЧИТЬ СЕТЬ.
+        //
+        // ЗАМЕР (плеер, телеметрия драйвера): без этого kin=160/160
+        // (ВСЕ тела заморожены) и сеть=ВЫКЛ. Кукла «стояла» 20 секунд
+        // просто потому, что была статуей, а не потому что держала себя.
+        //
+        // Тест стойки делает это сам: SetFrozen(true) -> PrepareForStance
+        // -> ResetPose -> SetFrozen(false) -> ResetPose -> прогрев ->
+        // обнуление скоростей -> cord.active = true.
+        // Драйвер должен делать ровно то же, иначе в плеере она падает.
+        StartCoroutine(PrepareStanceRoutine());
+    }
+
+    System.Collections.IEnumerator PrepareStanceRoutine()
+    {
+        // дать сцене доинициализироваться
+        yield return null;
+
+        var rig = cord != null ? cord.rig : GetComponent<RagdollRig>();
+        var mus = cord != null ? cord.muscles : GetComponent<RoxyMuscles>();
+        if (rig == null || mus == null) yield break;
+
+        rig.EnsureInit(); mus.EnsureInit();
+        if (balance != null) balance.EnsureInit();
+
+        rig.SetFrozen(true);
+        mus.PrepareForStance();
+        rig.ResetPose();                 // применить ширину стойки
+        rig.SetFrozen(false);
+        Physics.SyncTransforms();
+
+        mus.RelaxAll();
+        Physics.SyncTransforms();
+        rig.ResetPose();
+        Physics.SyncTransforms();
+
+        for (int i = 0; i < 5; i++) { Physics.Simulate(step); Physics.SyncTransforms(); }
+
+        foreach (var rb in rig.bodies)
+            if (rb != null && !rb.isKinematic)
+            { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+        Physics.SyncTransforms();
+
+        if (balance != null) { balance.externalStep = true; balance.ResetState(); }
+
+        if (cord != null)
+        {
+            cord.rig = rig;
+            cord.muscles = mus;
+            cord.body = balance;
+            if (cord.skin == null)
+            {
+                cord.skin = GetComponent<RoxySkin>();
+                if (cord.skin == null) cord.skin = gameObject.AddComponent<RoxySkin>();
+            }
+            cord.skin.rig = rig;
+            cord.skin.EnsureInit();
+            cord.active = true;
+        }
+
+        Debug.Log($"[DRV] стойка готова: таз={rig.pelvis.position.y:F3}м, сеть=ВКЛ");
     }
 
     void OnDestroy()
@@ -98,6 +161,20 @@ public class RoxyDriver : MonoBehaviour
             if (balance != null) balance.Step(step);
             stepsThisSecond++;
             totalSteps++;
+
+            // ТЕЛЕМЕТРИЯ: видеть, что происходит в плеере.
+            // Без неё невозможно отличить «стоит» от «упала и лежит».
+            _logT += step;
+            if (_logT >= 1f)
+            {
+                _logT = 0f;
+                var rg = cord != null ? cord.rig : null;
+                float h = rg != null && rg.pelvis != null ? rg.pelvis.position.y : 0f;
+                Debug.Log($"[DRV] t={totalSteps / 60f:F0}с таз={h:F3}м " +
+                          $"kin={CountKinematic()} " +
+                          $"mode={Physics.simulationMode} " +
+                          $"сеть={(cord != null && cord.active ? "ВКЛ" : "ВЫКЛ")}");
+            }
         }
         if (guard >= 2) _acc = 0f;
     }
@@ -107,4 +184,15 @@ public class RoxyDriver : MonoBehaviour
     /// чтобы драйвер не «догонял» пропущенные кадры пачкой шагов.
     /// </summary>
     public void ResetAccumulator() { _acc = 0f; }
+
+    float _logT;
+
+    int CountKinematic()
+    {
+        var rg = cord != null ? cord.rig : null;
+        if (rg == null || rg.bodies == null) return 0;
+        int n = 0;
+        foreach (var rb in rg.bodies) if (rb != null && rb.isKinematic) n++;
+        return n;
+    }
 }
