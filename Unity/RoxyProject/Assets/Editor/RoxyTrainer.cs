@@ -108,7 +108,9 @@ public static class RoxyTrainer
     public static void TrainHybrid()
     {
         hybridClip = true;
-        RunTraining(0, GENERATIONS, 1);
+        // 15 поколений для быстрой проверки: 200 x 24 = 4800 эпизодов
+        // по 20 с — это ~27 часов, слишком долго для итерации.
+        RunTraining(0, 15, 1);
     }
 
     public static void TrainWalk()

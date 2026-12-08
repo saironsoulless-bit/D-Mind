@@ -49,6 +49,18 @@ public class RoxyStage17Demo : MonoBehaviour
              "Если подавать меняющуюся фазу — она сбивает и кукла падает (замер: 4 с, потом 12%).")]
     public bool feedGaitPhase = false;
 
+    [Header("Гибрид: клип ведёт ноги")]
+    public bool useClip = true;
+    [Range(0f, 1f)] public float clipCorrectionGain = 0.35f;
+
+    RoxyGait gait;
+    public string gaitPath = "C:/SAIRON/Roxy/Motion/H_Walking.csv";
+
+    static readonly string[] ClipJoints = {
+        "Left leg", "Right leg", "Left Knee", "Right Knee",
+        "Left Foot", "Right Foot",
+    };
+
     [Header("Замедление физики")]
     [Tooltip("1 = реальное время, 0.25 = вчетверо медленнее — видно каждый градус")]
     public float timeScale = 1f;
@@ -135,6 +147,14 @@ public class RoxyStage17Demo : MonoBehaviour
             _ampMax[jn] = -999f;
             _cur[jn] = 0f;
         }
+    }
+
+    void LoadGait()
+    {
+        if (gait != null) return;
+        gait = RoxyGait.Load(gaitPath);
+        Debug.Log(gait != null ? $"[S17] клип загружен: {gait.FrameCount} кадров"
+                               : "[S17] КЛИП НЕ НАЙДЕН: " + gaitPath);
     }
 
     void Start()
@@ -262,6 +282,32 @@ public class RoxyStage17Demo : MonoBehaviour
                     else
                     {
                         cord.gaitPhase = 0f;   // ровно как в обучении стойки
+                    }
+                }
+
+                // ГИБРИД: КЛИП ВЕДЁТ НОГИ, СЕТЬ ДЕРЖИТ БАЛАНС.
+                //
+                // ЗАМЕР (foot_step): клип в secondary даёт вынос стоп
+                // 48.6 / 40.5 см и направление ВПЕРЁД. Без клипа сеть
+                // шага не делает — она обучена стоять.
+                if (cord != null && useClip)
+        {
+            LoadGait();
+        }
+        if (cord != null && useClip && gait != null)
+                {
+                    if (cord.clipBaseAngle == null)
+                        cord.clipBaseAngle = new System.Collections.Generic.Dictionary<string, float>();
+                    float phi = Mathf.Repeat(_gaitPhase / Mathf.Max(0.1f, gait.Duration), 1f);
+                    gait.Sample(phi * gait.Duration, out var clipAng);
+                    if (clipAng != null)
+                    {
+                        for (int cj = 0; cj < ClipJoints.Length; cj++)
+                        {
+                            int col = gait.IndexOf(ClipJoints[cj]);
+                            if (col < 0 || col >= clipAng.Length) continue;
+                            cord.clipBaseAngle[ClipJoints[cj]] = clipAng[col];
+                        }
                     }
                 }
 
