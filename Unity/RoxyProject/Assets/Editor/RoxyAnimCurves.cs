@@ -69,7 +69,17 @@ public static class RoxyAnimCurves
             if (t == null) { Line($"  кость сцены не найдена: {motor}"); continue; }
             var j = t.GetComponent<ConfigurableJoint>();
             if (j == null) { Line($"  шарнир не найден: {motor}"); continue; }
-            axes[motor] = j.axis.normalized;
+            // ДЛЯ БЕДРА БЕРЁМ SECONDARY, А НЕ PRIMARY.
+            //
+            // ЗАМЕР (clip_reach): подали бедро -7°, стопа ушла на -5.6 см
+            // НАЗАД, а не вперёд. Причина: primary бедра (-0.03,-1,0)
+            // ВЕРТИКАЛЬНА — вращение вокруг неё крутит ногу носком,
+            // а не выносит вперёд.
+            //
+            // Вынос вперёд живёт на SECONDARY (-1, 0.03, 0), предел ±120°.
+            // Значит для бедра надо извлекать угол по secondary.
+            bool isHip = motor == "Left leg" || motor == "Right leg";
+            axes[motor] = isHip ? j.secondaryAxis.normalized : j.axis.normalized;
             limits[motor] = new Vector2(j.lowAngularXLimit.limit, j.highAngularXLimit.limit);
         }
 
