@@ -764,6 +764,14 @@ public static class RoxyTrainer
         float xcomErrSum = 0f;    // ошибка экстраполированного ЦМ
         int xcomCount = 0;
         float tiltAbsSum = 0f;    // суммарный наклон (для новой награды)
+        // РАЗДЕЛЬНО ВПЕРЁД И ВБОК.
+        //
+        // БАГ: fUpright считался от tiltAbs = |вперёд| + |вбок| СУММОЙ.
+        // Значит крен 13° вбок и наклон 13° вперёд были ОДИНАКОВЫ для
+        // награды. Сеть выучила крен вбок (замер posture: 13.3°) и всё
+        // равно получала высокий фитнес. Заказчик видел: «кренит влево».
+        float tiltFwdSum = 0f;
+        float tiltSideSum = 0f;
         float tiltRateSum = 0f;   // скорость изменения наклона
         int shiftCount = 0;
         float tiltSum = 0f;
@@ -1214,7 +1222,8 @@ public static class RoxyTrainer
 
             float tiltAbs = Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
             tiltAbsSum += tiltAbs;
-            tiltRateSum += Mathf.Abs(body.tiltRateDeg);
+            tiltFwdSum += Mathf.Abs(body.tiltFwdDeg);
+            tiltSideSum += Mathf.Abs(body.tiltSideDeg);
 
             comErrSum += body.comError;
             tiltSum += Mathf.Abs(body.tiltFwdDeg) + Mathf.Abs(body.tiltSideDeg);
@@ -1308,7 +1317,27 @@ public static class RoxyTrainer
         float avgHunch = hunchCount > 0 ? hunchSum / hunchCount : 0f;
         float fPosture = Mathf.Exp(-Mathf.Pow(avgHunch / 0.03f, 2f));
 
-        // exp от квадрата: резко наказывает даже небольшой наклон
+        // РАЗДЕЛЬНЫЕ КОМПОНЕНТЫ НАКЛОНА.
+        //
+        // ВБОК СТРОЖЕ (порог 2°, а не 3°): крен вбок опаснее — он ведёт
+        // к падению в сторону, тогда как наклон вперёд ловится шагом.
+        float avgTiltFwd = tiltFwdSum / Mathf.Max(1, STEPS);
+        float avgTiltSide = tiltSideSum / Mathf.Max(1, STEPS);
+        // ЛИНЕЙНЫЙ С НАСЫЩЕНИЕМ (формула заказчика).
+        //
+        // ЗАМЕР (lean_feasibility): exp(-(17/2)^2) = 0.000000. Градиента нет,
+        // сеть не может улучшаться — плато 0.80 при крене 17°.
+        //
+        // max(0, 1 - |угол|/30):
+        //   0°  -> 1.00
+        //   17° -> 0.43   <- ГРАДИЕНТ ЕСТЬ
+        //   30° -> 0.00   <- насыщение, дальше не «боится»
+        //
+        // Не обнуляется как exp, но и не растёт бесконечно как чистый
+        // линейный: за 30° штраф не увеличивается.
+        float fUprightFwd = Mathf.Max(0f, 1f - avgTiltFwd / 30f);
+        float fUprightSide = Mathf.Max(0f, 1f - avgTiltSide / 30f);
+        // общий — для прочих режимов (сгиб/присед/толчок)
         float fUpright = Mathf.Exp(-Mathf.Pow(avgTiltAbs / 3f, 2f));
         float fNoTiltRate = Mathf.Exp(-Mathf.Pow(avgTiltRate / 2f, 2f));
         //
@@ -1722,7 +1751,9 @@ public static class RoxyTrainer
             // ГЛАВНОЕ — XCoM (куда летит ЦМ) и ВЕРТИКАЛЬНОСТЬ корпуса.
             // Замер: старая формула давала 0.99 при наклоне 10° и растущем
             // завале — «замереть в завале» было оптимальной стратегией.
-            fit = 0.30f * fXcom + 0.15f * fUpright + 0.10f * fNoTiltRate
+            fit = 0.30f * fXcom
+                + 0.10f * fUprightFwd + 0.10f * fUprightSide
+                + 0.10f * fNoTiltRate
                 + 0.20f * fPosture
                 + 0.08f * fTime + 0.06f * fHeight + 0.06f * fStill
                 + 0.05f * fComExp;
@@ -1745,7 +1776,8 @@ public static class RoxyTrainer
               $"ЦМпосле {comAfterPush * 100:F0}см высота_после {100f * heightAfterPush / h0:F0}%"
             : $"ЦМexp {fComExp:F2} (ср {avgCom * 100:F1}см) время {uprightTime:F1}с " +
               $"голен {actAnkle:F2} колено {actKnee:F2} бедро {actHip:F2} корпус {actTorso:F2} " +
-              $"XCoM {fXcom:F2} ({avgXcom * 100:F1}см) верт {fUpright:F2} ({avgTiltAbs:F1}°) " +
+              $"XCoM {fXcom:F2} ({avgXcom * 100:F1}см) вертFwd {fUprightFwd:F2} ({avgTiltFwd:F1}°) " +
+              $"вертSide {fUprightSide:F2} ({avgTiltSide:F1}°) " +
               $"тишина {fStill:F2} перенос {fShift:F2}";
 
         return fit;
