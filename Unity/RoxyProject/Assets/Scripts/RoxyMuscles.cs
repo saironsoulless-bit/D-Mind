@@ -45,6 +45,55 @@ public class RoxyMuscles : MonoBehaviour
     public IEnumerable<Muscle> All { get { EnsureInit(); return _map.Values; } }
     public int Count { get { EnsureInit(); return _map.Count; } }
 
+    /// <summary>
+    /// ЗАДАТЬ СИЛУ МЫШЦЫ — третий канал управления, как у обученного мозга.
+    ///
+    /// ЗАМЕР: у roxy_final_pose.json 36 выходов на 12 суставов:
+    ///   угол + бок + СИЛА.
+    /// Без канала силы агент мог только менять целевой угол, но привод
+    /// оставался на тонусе, и тело заваливалось вперёд — мышца физически
+    /// не могла удержать вес. Отсюда «медленно падает».
+    ///
+    /// drive = tonus + сила * 0.6, как в RoxySpinalCord.ApplyMuscle2.
+    /// </summary>
+    public void SetActivation(string bone, float force01)
+    {
+        EnsureInit();
+        if (!_map.TryGetValue(bone, out var m)) return;
+        var j = m.joint;
+        if (j == null) return;
+
+        j.rotationDriveMode = RotationDriveMode.Slerp;
+
+        float tone = TonusFor(m.group);
+        float act = Mathf.Clamp01(tone + force01 * 0.60f);
+
+        float spring = SpringFor(m.group) * act;
+        float damper = DamperFor(m.group) * Mathf.Max(0.15f, act);
+        float maxF = ForceFor(m.group) * act;
+
+        var d = j.slerpDrive;
+        d.positionSpring = spring;
+        d.positionDamper = damper;
+        d.maximumForce = maxF;
+        j.slerpDrive = d;
+    }
+
+    /// <summary>Тонус по группе — стартовое напряжение, как в спинном мозге.</summary>
+    public static float TonusFor(string group)
+    {
+        switch (group)
+        {
+            case "ankle": return 0.55f;
+            case "hip": return 0.30f;
+            case "knee": return 0.20f;
+            case "torso": return 0.45f;
+            case "shoulder": return 0.30f;
+            case "elbow": return 0.20f;
+            default: return 0.30f;
+        }
+    }
+
     void Awake() { EnsureInit(); }
 
     public void EnsureInit()

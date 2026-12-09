@@ -26,6 +26,7 @@ public class RoxyDriver : MonoBehaviour
     public float step = 1f / 60f;
 
     float _acc;
+    float _diagT;
 
     /// <summary>Счётчики для диагностики: сколько шагов физики сделано.</summary>
     public int stepsThisSecond;
@@ -62,6 +63,34 @@ public class RoxyDriver : MonoBehaviour
         // одних и тех же параметрах). Проверяем каждый кадр, а не только
         // в Awake: компонент может быть включён уже после инициализации.
         if (Application.isBatchMode) { enabled = false; return; }
+
+        // ОТЧЁТ О ЖИВОСТИ — раз в секунду, чтобы было видно,
+        // шагает ли драйвер физику и думает ли мозг ВООБЩЕ.
+        // ЗАМЕР (плеер просмотра): кукла падала на 17%, и по логам было
+        // невозможно понять, кто виноват — драйвер молчит или мозг молчит.
+        _diagT += Time.deltaTime;
+        if (_diagT >= 1f)
+        {
+            _diagT = 0f;
+
+            // РАЗМЕР ВЫХОДОВ МОЗГА: если средний |выход| ~0, мозг молчит,
+            // и падение — не его вина, а входных данных (сенсоры).
+            float avgOut = 0f;
+            if (cord != null && cord.lastMotor != null && cord.lastMotor.Length > 0)
+            {
+                float s = 0f;
+                for (int i = 0; i < cord.lastMotor.Length; i++) s += Mathf.Abs(cord.lastMotor[i]);
+                avgOut = s / cord.lastMotor.Length;
+            }
+
+            Debug.Log($"[DRV] шагов {totalSteps}, за секунду {stepsThisSecond}, " +
+                      $"режим {Physics.simulationMode}, " +
+                      $"cord={(cord != null ? (cord.active ? "активен" : "ВЫКЛ") : "нет")}, " +
+                      $"моторов={(cord != null && cord.lastMotor != null ? cord.lastMotor.Length : 0)}, " +
+                      $"ср|выход|={avgOut:F3}, " +
+                      $"высота={HeightNow():F3}");
+            stepsThisSecond = 0;
+        }
         if (Physics.simulationMode != SimulationMode.Script) return;
 
         // ОГРАНИЧИТЬ СКАЧОК deltaTime.
@@ -107,4 +136,11 @@ public class RoxyDriver : MonoBehaviour
     /// чтобы драйвер не «догонял» пропущенные кадры пачкой шагов.
     /// </summary>
     public void ResetAccumulator() { _acc = 0f; }
+
+    float HeightNow()
+    {
+        var r = GetComponent<RagdollRig>();
+        return r != null && r.pelvis != null ? r.pelvis.position.y : 0f;
+    }
 }
+

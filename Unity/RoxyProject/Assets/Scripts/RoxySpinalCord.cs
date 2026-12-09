@@ -60,6 +60,8 @@ public class RoxySpinalCord : MonoBehaviour
     public float[] lastSensors;
     public float[] lastMotor;
 
+    bool _relaxedWhenOff;
+
     // ---------- внутреннее ----------
     bool _inited;
     int _initedIn, _initedOut;
@@ -389,7 +391,27 @@ public class RoxySpinalCord : MonoBehaviour
     /// </summary>
     public void Think(float dt)
     {
-        if (!active) return;
+        // ВЫКЛЮЧЕННАЯ СЕТЬ = РАССЛАБЛЕННЫЕ МЫШЦЫ.
+        //
+        // ЗАМЕР (stance_diag): тест «без сети» показывал, что кукла СТОИТ
+        // (высота 0.863 -> 0.863). Это ложь: при active=false Think просто
+        // выходил, а мышцы держали ПОСЛЕДНЮЮ команду мозга с полной силой.
+        // То есть «без сети» ничего не проверяло — мышцы продолжали работать.
+        //
+        // Теперь при выключении сеть снимает усилие, и становится видно,
+        // держит ли тело что-то кроме неё. Ровно критерий мастера:
+        // «без сети падает — значит держит именно сеть, а не скрипт».
+        if (!active)
+        {
+            if (!_relaxedWhenOff)
+            {
+                _relaxedWhenOff = true;
+                if (muscles != null) muscles.RelaxAll();
+            }
+            return;
+        }
+        _relaxedWhenOff = false;
+
         EnsureInit();
 
         var sensors = ReadSensors();
@@ -633,3 +655,4 @@ public class RoxySpinalCord : MonoBehaviour
 
     public void Stop() => active = false;
 }
+
