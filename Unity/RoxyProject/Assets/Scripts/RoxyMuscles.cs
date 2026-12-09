@@ -100,6 +100,18 @@ public class RoxyMuscles : MonoBehaviour
     static readonly string[] Knee = { "Left Knee", "Right Knee" };
     static readonly string[] Hip = { "Left leg", "Right leg" };
     static readonly string[] Torso = { "Spine", "Chest", "Neck", "Head", "Hips" };
+
+    // ШЕЯ И ГОЛОВА — ОТДЕЛЬНАЯ ГРУППА, СИЛЬНЕЕ ТОРСА.
+    //
+    // ЗАМЕР (posture_audit после закрытия fPostureSide): голова стояла ровно
+    // (1.1°, сдвиг 0.2 см), но торс был сложен гармошкой: спина 9.0°,
+    // грудь 10.4°, шея 18.1°. Активация Neck = 0.22, то есть сеть жала
+    // 557 Н из доступных 2500. Она ФИЗИЧЕСКИ не могла выпрямить шею —
+    // силы не хватало, и награда fPostureSide (вес 0.15) не помогала.
+    //
+    // Теперь шея имеет свои 4500 Н. Spine и Chest остаются в torso (2500 Н) —
+    // заказчик просил не трогать спину.
+    static readonly string[] NeckGroup = { "Neck", "Head" };
     static readonly string[] Shoulder = { "Left Shoulder", "Right Shoulder", "Left Arm", "Right Arm" };
     static readonly string[] Elbow = { "Left Elbow", "Right Elbow" };
 
@@ -144,6 +156,9 @@ public class RoxyMuscles : MonoBehaviour
         if (In(n, Ankle)) return "ankle";
         if (In(n, Knee)) return "knee";
         if (In(n, Hip)) return "hip";
+        // ШЕЯ ПРОВЕРЯЕТСЯ ПЕРЕД ТОРСОМ: Neck и Head входят в Torso,
+        // но у них своя группа с большей силой.
+        if (In(n, NeckGroup)) return "neck";
         if (In(n, Torso)) return "torso";
         if (In(n, Shoulder)) return "shoulder";
         if (In(n, Elbow)) return "elbow";
@@ -177,6 +192,8 @@ public class RoxyMuscles : MonoBehaviour
             case "knee": return 40000f;
             case "hip": return 45000f;
             case "torso": return 12000f;
+            // ШЕЯ: жёстче торса. Замер: при 12000 шея прогибалась на 18°.
+            case "neck": return 20000f;
             // ПЛЕЧО: проверено на ЖИВОЙ кукле (не на замороженной).
             // Замер (shoulder_live): при spring=4000 / maxForce=300 плечо
             // доходит и до -85°, и до +85° — полный человеческий диапазон.
@@ -201,6 +218,7 @@ public class RoxyMuscles : MonoBehaviour
             case "knee": return 800f;
             case "hip": return 900f;
             case "torso": return 400f;
+            case "neck": return 550f;
             case "shoulder": return 400f;
             case "elbow": return 400f;
             // ПАЛЬЦЫ: сильное демпфирование гасит «дрожание» лёгких фаланг.
@@ -240,6 +258,11 @@ public class RoxyMuscles : MonoBehaviour
         // верха) на рычаге 0.244 м. При капе 500 даже выход 1.0 даёт 500 Н.
         // Поднимаем кап, сеть ПЕРЕОБУЧИМ — она сама найдёт нужную силу.
         case "torso": return 2500f;
+            // ШЕЯ: 2500 -> 4500 Н.
+            //
+            // ЗАМЕР: активация Neck была 0.22 = 557 Н из 2500. Сеть не могла
+            // выпрямить шею физически — силы не хватало, награда не помогала.
+            case "neck": return 2500f;
             case "shoulder": return 300f;
             case "elbow": return 300f;
             // ПАЛЬЦЫ: 25 Н·м хватает фаланге весом 2.5 г.

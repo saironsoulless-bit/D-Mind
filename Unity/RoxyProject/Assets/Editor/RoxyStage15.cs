@@ -426,9 +426,9 @@ public static class RoxyStage15
         else if (n == "Left Foot" || n == "Right Foot")
         { s.lowX = -15f; s.highX = 15f; s.swing1 = 40f; s.swing2 = 25f; s.note = "голеностоп"; }
         else if (n == "Neck")
-        { s.lowX = -20f; s.highX = 20f; s.swing1 = 25f; s.swing2 = 25f; s.note = "шея 25°"; }
+        { s.lowX = -20f; s.highX = 20f; s.swing1 = 40f; s.swing2 = 40f; s.note = "шея 40° (анатомический предел)"; }
         else if (n == "Head")
-        { s.lowX = -20f; s.highX = 20f; s.swing1 = 25f; s.swing2 = 25f; s.note = "голова 25°"; }
+        { s.lowX = -20f; s.highX = 20f; s.swing1 = 35f; s.swing2 = 35f; s.note = "голова 35°"; }
         else if (n == "Chest")
         { s.lowX = -15f; s.highX = 15f; s.swing1 = 25f; s.swing2 = 25f; s.note = "грудь 25°"; }
         else if (n == "Spine")

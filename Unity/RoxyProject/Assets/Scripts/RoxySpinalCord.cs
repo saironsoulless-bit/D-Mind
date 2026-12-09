@@ -298,14 +298,18 @@ public class RoxySpinalCord : MonoBehaviour
             var pv = rig != null ? rig.pelvis : null;
             if (hd != null && pv != null)
             {
-                Vector3 d = hd.position - pv.position;
-                s[k++] = Clamp(Vector3.Dot(d, Vector3.forward) / 0.15f);
-                s[k++] = Clamp(Vector3.Dot(d, Vector3.right) / 0.15f);
+                // НАКЛОН ГОЛОВЫ (ориентация), А НЕ СМЕЩЕНИЕ.
+                // ЗАМЕР: голова завалена 24°, а сдвиг всего 3-4 см. Прежние
+                // сенсоры подавали СМЕЩЕНИЕ — сеть видела «почти на месте»
+                // и не знала, что голова вывернута. Отсюда 20-24° при любой
+                // награде: сеть была СЛЕПА к наклону. Это проприоцепция.
+                Vector3 hUp = hd.up;
+                s[k++] = Clamp(Mathf.Atan2(hUp.x, Mathf.Abs(hUp.y) + 1e-6f) * Mathf.Rad2Deg / 45f);
+                s[k++] = Clamp(Mathf.Atan2(hUp.z, Mathf.Abs(hUp.y) + 1e-6f) * Mathf.Rad2Deg / 45f);
             }
             else { s[k++] = 0f; s[k++] = 0f; }
         }
 
-        // МЯЧ: БЛИЖАЙШАЯ УГРОЗА — 7 сенсоров.
         //
         // ЗАМЕР: сеть не видела шаров вообще (0 упоминаний). Она реагировала
         // только на последствия удара, поэтому «выставить стопу заранее»
