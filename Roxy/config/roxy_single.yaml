@@ -1,0 +1,59 @@
+behaviors:
+  RoxyAgent:
+    trainer_type: ppo
+
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 1.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 2
+
+    # STAGE: SINGLE LEG STANCE -- the missing base skill.
+    # "We are trying to teach walking while skipping the base. She cannot
+    #  transfer weight. This stage teaches her to stand on one leg."
+    #
+    # No track, no Clone, no forward reward.
+    # Reward:
+    #   +0.1 per second while one foot is lifted above 10 cm (single support)
+    #   +0.05 per cm of foot lift above 5 cm (encourages lifting higher)
+    #   small jerk penalty for smoothness
+    # Touching down is NOT a violation: the hold timer simply resets to 0,
+    # because touching down is a normal compensatory reflex and she must be
+    # able to use the second leg to save balance.
+    # Episode ends ONLY on a real fall: pelvis below 0.5 m or body roll > 40 deg.
+    # BC FROM THE STANDING DEMO.
+    #
+    # ЗАМЕР: без BC политика падает через 1.22 с в среднем, дожитий до 20 с
+    # НОЛЬ. При таком эпизоде награда не успевает накопиться (стоит -0.22),
+    # и обучение не движется: она тратит весь эпизод на «как не упасть»,
+    # вместо того чтобы учить перенос веса.
+    #
+    # Демо записано с ГА-мозга (roxy_final_pose.json), который держит стойку
+    # бесконечно. BC даёт стартовое умение стоять, поверх которого PPO
+    # учит перенос веса и подъём ноги.
+    behavioral_cloning:
+      demo_path: ./Unity/RoxyProject/Assets/Demonstrations/RoxyStand.demo
+      strength: 0.5
+      steps: 100000
+    reward_signals:
+      extrinsic:
+        strength: 1.0
+        gamma: 0.99
+
+    keep_checkpoints: 6
+    checkpoint_interval: 25000
+    max_steps: 500000
+    time_horizon: 256
+    summary_freq: 10000
+    threaded: false
+
+

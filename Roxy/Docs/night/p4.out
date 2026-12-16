@@ -1,0 +1,6 @@
+[02:15:13] ============================================================
+[02:15:13] ЭТАП 1: BC на стойку, 20k шагов, архитектура 54 входа
+[02:15:13] ЗАПУСК roxy_night_bc: roxy_walk_bc.yaml --force
+[02:19:07] BC завершён: код 0, чекпоинт C:\SAIRON\results\roxy_night_bc\RoxyAgent\RoxyAgent-20005.onnx
+[02:19:07] ЭТАП 2: ходьба по трассе, продолжаю с RoxyAgent-20005.onnx
+[02:19:07] ЗАПУСК roxy_night: roxy_walk_night.yaml --force --initialize-from=roxy_night_bc

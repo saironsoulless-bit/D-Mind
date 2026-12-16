@@ -1,0 +1,57 @@
+behaviors:
+  RoxyMimic:
+    trainer_type: ppo
+
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 3
+
+    # STEP 2 -- DEEPMIMIC.
+    #
+    # The policy does not learn to "stand" or to "cover metres". It learns to
+    # MOVE LIKE THE CLONE. The only source of truth about how to move is the
+    # reference clip played by the Clone, so the reward is agreement with the
+    # Clone; distance is logged for the customer but never rewarded.
+    #
+    # Environment gate passed before this run (Docs/gate_report.csv):
+    #   zero actions  -> 15 s stance, 0 falls, pelvis 0.863 m;
+    #   PPO gate      -> 15.0 s held in 6 of 8 episodes, tilt 2.0 deg.
+    #
+    # Observations (60): 6 legs x 3 joint angles, 6 legs x 3 angular
+    #   velocities, 2 feet relative to own pelvis (6), 2 Clone feet relative
+    #   to Clone pelvis (6), clip phase sin/cos, pelvis height, torso axis (3),
+    #   pelvis velocity (3), COM error, foot contacts (2).
+    # Actions (12): 6 leg joints x 2 channels (forward, side).
+    #
+    # Rewards per second: pose 0.60, end effector 0.15, joint velocity 0.15,
+    # balance 0.10. Fall: -0.5 and the episode ends.
+    #
+    # RSI: 50% of episodes spawn at frame 0 (idle), 50% at a random clip frame,
+    # with joint poses, angular velocities and pelvis velocity set to match.
+    # Pushes: none before 400k, then smoothly 10 N -> 100 N up to 2M.
+    #
+    # NOTE: this file must stay pure ASCII. mlagents-learn opens YAML with the
+    # system codec; non-ASCII raises TrainerConfigError and a BOM raises
+    # "The option is invalid".
+    reward_signals:
+      extrinsic:
+        strength: 1.0
+        gamma: 0.99
+
+    keep_checkpoints: 20
+    checkpoint_interval: 50000
+    max_steps: 1000000
+    time_horizon: 128
+    summary_freq: 20000
+    threaded: false

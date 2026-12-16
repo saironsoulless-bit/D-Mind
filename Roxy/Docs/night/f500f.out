@@ -1,0 +1,116 @@
+[INFO] Connected to Unity environment with package version 4.2.0 and communication version 1.5.0
+[INFO] Connected new brain: RoxyAgent?team=0
+
+            ┐  ╖
+        ╓╖╬│╡  ││╬╖╖
+    ╓╖╬│││││┘  ╬│││││╬╖
+ ╖╬│││││╬╜        ╙╬│││││╖╖                               ╗╗╗
+ ╬╬╬╬╖││╦╖        ╖╬││╗╣╣╣╬      ╟╣╣╬    ╟╣╣╣             ╜╜╜  ╟╣╣
+ ╬╬╬╬╬╬╬╬╖│╬╖╖╓╬╪│╓╣╣╣╣╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╒╣╣╖╗╣╣╣╗   ╣╣╣ ╣╣╣╣╣╣ ╟╣╣╖   ╣╣╣
+ ╬╬╬╬┐  ╙╬╬╬╬│╓╣╣╣╝╜  ╫╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╟╣╣╣╙ ╙╣╣╣  ╣╣╣ ╙╟╣╣╜╙  ╫╣╣  ╟╣╣
+ ╬╬╬╬┐     ╙╬╬╣╣      ╫╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╟╣╣╬   ╣╣╣  ╣╣╣  ╟╣╣     ╣╣╣┌╣╣╜
+ ╬╬╬╜       ╬╬╣╣      ╙╝╣╣╬      ╙╣╣╣╗╖╓╗╣╣╣╜ ╟╣╣╬   ╣╣╣  ╣╣╣  ╟╣╣╦╓    ╣╣╣╣╣
+ ╙   ╓╦╖    ╬╬╣╣   ╓╗╗╖            ╙╝╣╣╣╣╝╜   ╘╝╝╜   ╝╝╝  ╝╝╝   ╙╣╣╣    ╟╣╣╣
+   ╩╬╬╬╬╬╬╦╦╬╬╣╣╗╣╣╣╣╣╣╣╝                                             ╫╣╣╣╣
+      ╙╬╬╬╬╬╬╬╣╣╣╣╣╣╝╜
+          ╙╬╬╬╣╣╣╜
+             ╙
+        
+ Version information:
+  ml-agents: 1.1.0,
+  ml-agents-envs: 1.1.0,
+  Communicator API: 1.5.0,
+  PyTorch: 2.1.2+cpu
+[INFO] Hyperparameters for behavior name RoxyAgent: 
+	trainer_type:	ppo
+	hyperparameters:	
+	  batch_size:	512
+	  buffer_size:	10240
+	  learning_rate:	0.0003
+	  beta:	0.005
+	  epsilon:	0.2
+	  lambd:	0.95
+	  num_epoch:	3
+	  shared_critic:	False
+	  learning_rate_schedule:	linear
+	  beta_schedule:	linear
+	  epsilon_schedule:	linear
+	checkpoint_interval:	100000
+	network_settings:	
+	  normalize:	True
+	  hidden_units:	256
+	  num_layers:	2
+	  vis_encode_type:	simple
+	  memory:	None
+	  goal_conditioning_type:	hyper
+	  deterministic:	False
+	reward_signals:	
+	  extrinsic:	
+	    gamma:	0.99
+	    strength:	1.0
+	    network_settings:	
+	      normalize:	False
+	      hidden_units:	128
+	      num_layers:	2
+	      vis_encode_type:	simple
+	      memory:	None
+	      goal_conditioning_type:	hyper
+	      deterministic:	False
+	init_path:	results\roxy_final_bc\RoxyAgent\checkpoint.pt
+	keep_checkpoints:	20
+	even_checkpoints:	False
+	max_steps:	500000
+	time_horizon:	128
+	summary_freq:	10000
+	threaded:	False
+	self_play:	None
+	behavioral_cloning:	
+	  demo_path:	./Unity/RoxyProject/Assets/Demonstrations/RoxyStand.demo
+	  steps:	50000
+	  strength:	0.5
+	  samples_per_update:	0
+	  num_epoch:	None
+	  batch_size:	None
+[INFO] Initializing from results\roxy_final_bc\RoxyAgent\checkpoint.pt.
+[INFO] Starting training from step 0 and saving to results\roxy_500k_f\RoxyAgent.
+[INFO] RoxyAgent. Step: 10000. Time Elapsed: 56.793 s. Mean Reward: 0.448. Std of Reward: 0.233. Training.
+[INFO] RoxyAgent. Step: 20000. Time Elapsed: 108.336 s. Mean Reward: 0.485. Std of Reward: 0.323. Training.
+[INFO] RoxyAgent. Step: 30000. Time Elapsed: 160.253 s. Mean Reward: 0.455. Std of Reward: 0.224. Training.
+[INFO] RoxyAgent. Step: 40000. Time Elapsed: 211.517 s. Mean Reward: 0.506. Std of Reward: 0.267. Training.
+[INFO] RoxyAgent. Step: 50000. Time Elapsed: 261.738 s. Mean Reward: 0.559. Std of Reward: 0.272. Training.
+[INFO] RoxyAgent. Step: 60000. Time Elapsed: 312.832 s. Mean Reward: 0.514. Std of Reward: 0.241. Training.
+[INFO] RoxyAgent. Step: 70000. Time Elapsed: 363.282 s. Mean Reward: 0.603. Std of Reward: 0.275. Training.
+[INFO] RoxyAgent. Step: 80000. Time Elapsed: 413.914 s. Mean Reward: 0.635. Std of Reward: 0.299. Training.
+[INFO] RoxyAgent. Step: 90000. Time Elapsed: 466.109 s. Mean Reward: 0.590. Std of Reward: 0.248. Training.
+[INFO] RoxyAgent. Step: 100000. Time Elapsed: 518.333 s. Mean Reward: 0.644. Std of Reward: 0.247. Training.
+[INFO] Exported results\roxy_500k_f\RoxyAgent\RoxyAgent-99946.onnx
+[INFO] RoxyAgent. Step: 110000. Time Elapsed: 569.656 s. Mean Reward: 0.649. Std of Reward: 0.209. Training.
+[INFO] RoxyAgent. Step: 120000. Time Elapsed: 621.237 s. Mean Reward: 0.681. Std of Reward: 0.240. Training.
+[INFO] RoxyAgent. Step: 130000. Time Elapsed: 672.209 s. Mean Reward: 0.641. Std of Reward: 0.291. Training.
+[INFO] RoxyAgent. Step: 140000. Time Elapsed: 721.348 s. Mean Reward: 0.674. Std of Reward: 0.317. Training.
+[INFO] RoxyAgent. Step: 150000. Time Elapsed: 771.010 s. Mean Reward: 0.761. Std of Reward: 0.331. Training.
+[INFO] RoxyAgent. Step: 160000. Time Elapsed: 820.185 s. Mean Reward: 0.750. Std of Reward: 0.318. Training.
+[INFO] RoxyAgent. Step: 170000. Time Elapsed: 869.912 s. Mean Reward: 0.787. Std of Reward: 0.330. Training.
+[INFO] RoxyAgent. Step: 180000. Time Elapsed: 920.439 s. Mean Reward: 0.788. Std of Reward: 0.310. Training.
+[INFO] RoxyAgent. Step: 190000. Time Elapsed: 972.611 s. Mean Reward: 0.720. Std of Reward: 0.291. Training.
+[INFO] RoxyAgent. Step: 200000. Time Elapsed: 1022.163 s. Mean Reward: 0.805. Std of Reward: 0.280. Training.
+[INFO] Exported results\roxy_500k_f\RoxyAgent\RoxyAgent-199909.onnx
+[INFO] RoxyAgent. Step: 210000. Time Elapsed: 1073.594 s. Mean Reward: 0.826. Std of Reward: 0.369. Training.
+[INFO] RoxyAgent. Step: 220000. Time Elapsed: 1123.745 s. Mean Reward: 0.874. Std of Reward: 0.347. Training.
+[INFO] RoxyAgent. Step: 230000. Time Elapsed: 1175.254 s. Mean Reward: 0.889. Std of Reward: 0.288. Training.
+[ERROR] UnityEnvironment worker 0: environment raised an unexpected exception.
+Traceback (most recent call last):
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 312, in _recv_bytes
+    nread, err = ov.GetOverlappedResult(True)
+BrokenPipeError: [WinError 109] Канал был закрыт
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents\trainers\subprocess_env_manager.py", line 175, in worker
+    req: EnvironmentRequest = parent_conn.recv()
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 250, in recv
+    buf = self._recv_bytes()
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 321, in _recv_bytes
+    raise EOFError
+EOFError

@@ -1,0 +1,15 @@
+episode,seconds,meters,meanSpeed,targetSpeed
+0,1.68,0.73,0.420,0.8
+1,2.17,0.85,0.418,0.6
+2,1.43,0.70,0.501,0.7
+3,1.70,0.82,0.492,0.5
+4,2.38,0.74,0.360,0.4
+5,2.45,1.09,0.488,1.1
+6,1.43,0.71,0.494,1.1
+7,4.03,0.33,0.371,1.1
+
+# SUMMARY
+# episodes=8 best_meters=1,09 mean_meters=0,75 mean_survival=2,16s falls=8
+# pelvis range = 0,3837 m
+# PHYSICS_ALIVE=True
+# WALKS=True

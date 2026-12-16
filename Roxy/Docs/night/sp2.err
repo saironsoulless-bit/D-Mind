@@ -1,0 +1,36 @@
+C:\SAIRON\_mlagents_env\lib\site-packages\mlagents\torch_utils\torch.py:4: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+C:\SAIRON\_mlagents_env\lib\site-packages\mlagents\torch_utils\torch.py:4: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+Process Process-1:
+Traceback (most recent call last):
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents\trainers\subprocess_env_manager.py", line 181, in worker
+    env.step()
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents_envs\timers.py", line 305, in wrapped
+    return func(*args, **kwargs)
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents_envs\environment.py", line 348, in step
+    outputs = self._communicator.exchange(step_input, self._poll_process)
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents_envs\rpc_communicator.py", line 142, in exchange
+    self.poll_for_timeout(poll_callback)
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents_envs\rpc_communicator.py", line 111, in poll_for_timeout
+    poll_callback()
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents_envs\environment.py", line 418, in _poll_process
+    raise UnityEnvironmentException(exc_msg)
+mlagents_envs.exception.UnityEnvironmentException: Environment shut down with return code 1.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\process.py", line 314, in _bootstrap
+    self.run()
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents\trainers\subprocess_env_manager.py", line 227, in worker
+    _send_response(EnvironmentCommand.ENV_EXITED, ex)
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents\trainers\subprocess_env_manager.py", line 150, in _send_response
+    parent_conn.send(EnvironmentResponse(cmd_name, worker_id, payload))
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 206, in send
+    self._send_bytes(_ForkingPickler.dumps(obj))
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 280, in _send_bytes
+    ov, err = _winapi.WriteFile(self._handle, buf, overlapped=True)
+BrokenPipeError: [WinError 232] Идет закрытие канала

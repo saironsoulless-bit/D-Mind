@@ -1,0 +1,14 @@
+{
+  "step": 100000,
+  "time": "2026-12-10T03:05:10",
+  "reward": 3.64,
+  "episode_len": 102.1,
+  "episode": {
+    "falls": 1054,
+    "alive": 1055,
+    "max_time": 5.0,
+    "mean_time": 1.96,
+    "last100_mean": 2.14,
+    "max_wp": 0
+  }
+}

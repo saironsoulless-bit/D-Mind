@@ -1,0 +1,15 @@
+episode,seconds,meters,meanSpeed,targetSpeed,kneeFlex,swingKneeFlex,hipFlex,footSlip,pelvisVertSpeed,contactFlipsPerSec
+0,15.02,1.77,0.247,0.6,47.1,47.1,23.7,0.4784,0.1711,0.00
+1,15.02,2.80,0.308,0.5,43.0,43.0,23.3,0.6079,0.1867,0.00
+2,15.02,2.92,0.307,0.7,46.2,46.2,23.7,0.5862,0.1820,0.00
+3,15.02,1.16,0.234,0.6,40.5,40.5,21.9,0.4296,0.1837,0.00
+4,15.02,3.21,0.329,0.6,47.9,47.9,23.7,0.5858,0.1755,0.00
+5,5.58,0.39,0.304,0.5,26.3,26.3,20.9,0.6116,0.2182,0.00
+6,15.02,0.78,0.212,0.6,40.6,40.6,22.6,0.4134,0.1783,0.13
+7,5.20,1.76,0.405,0.3,48.0,48.0,21.1,0.8043,0.1845,0.00
+
+# SUMMARY
+# episodes=8 best_meters=3,21 mean_meters=1,85 mean_survival=12,61s falls=2
+# QUALITY: swing_knee_flex=48,0 deg (human 40-60; <10 = rolling on feet), all_frames_knee=48,0, hip=21,1, foot_slip=0,804 m/s, foot_lift=0,0576 m
+# PHYSICS: pelvis_vert_speed=0,1845 m/s, contact_flips=0,00/s, pelvis_range=0,2803 m, ALIVE=True
+# WALKS=True STEPS=True

@@ -1,0 +1,50 @@
+behaviors:
+  RoxyCmd:
+    trainer_type: ppo
+
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+
+    network_settings:
+      normalize: true
+      hidden_units: 128
+      num_layers: 2
+
+    # COMMAND-BASED POLICY: one network, several modes, no forgetting.
+    #
+    # Sequential training (stance -> balls -> walk) overwrites weights and the
+    # network forgets the previous skill. Instead every episode draws a
+    # command (desired speed + "balls incoming?") and ALL modes are present in
+    # every batch, so the network is forced to hold them simultaneously.
+    #
+    # Observations: 34 = 32 (gate/rescue contract) + 2 commands appended at
+    # the END. Appending matters: the old checkpoint's input layer (32x128)
+    # is widened with two ZERO columns (Tools/make_cmd_init.py), so with a
+    # zero command the network behaves exactly as before. That is how the
+    # rescue checkpoint is reused instead of starting from scratch.
+    #
+    # Current mode mix: 30% stand, 30% rescue (balls), 40% walk. WalkHit is 0
+    # for now: the assignment is to keep stance and ball-rescue while adding
+    # walking. It can be raised later without retraining from zero.
+    #
+    # Network must stay 128x2 with normalize: true to match the checkpoint.
+    #
+    # NOTE: this file must stay pure ASCII (system codec + no BOM).
+    reward_signals:
+      extrinsic:
+        strength: 1.0
+        gamma: 0.99
+
+    keep_checkpoints: 20
+    checkpoint_interval: 100000
+    max_steps: 1000000
+    time_horizon: 128
+    summary_freq: 20000
+    threaded: false

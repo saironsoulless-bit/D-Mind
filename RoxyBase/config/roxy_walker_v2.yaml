@@ -1,0 +1,58 @@
+behaviors:
+  RoxyWalker:
+    trainer_type: ppo
+
+    hyperparameters:
+      batch_size: 2048
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 3
+
+    # GAIT V2 -- hip and knee drive the push-off, not the ankle.
+    #
+    # Same Walker core as roxy_walker.yaml (speed match + alive bonus +
+    # energy/action-rate penalties). What changed is the STYLE layer, and
+    # the reason is a measurement, not a guess:
+    #
+    # The previous style layer paid for a bent knee, for "single support"
+    # and for "a real step" in EVERY physics step, regardless of whether a
+    # step existed. That is up to +2.4 per step against 0.8-1.0 for the
+    # speed term, so the optimal policy was to stand still in a squat with
+    # both knees bent 47.5 deg and roll forward on the ankles. The 1M
+    # checkpoint did exactly that: knee 47.5 deg in ALL frames (identical
+    # in swing and in stance), 0.00 contact switches per episode, foot lift
+    # 0.0245 m, foot slip 0.375 m/s.
+    #
+    # v2 makes every style term differential:
+    #   * contact is measured by foot height relative to the stance pose,
+    #     not by the 0.25 m observation ray (that ray never switches);
+    #   * all style terms are gated by forward motion;
+    #   * +0.30 per degree of knee EXTENSION in stance, once the knee was
+    #     loaded >= 18 deg and the foot is behind the pelvis (push-off);
+    #   * -0.35 per degree of knee FLEXION in stance above the same load,
+    #     so knee pumping in a squat nets negative;
+    #   * hip range per step: -0.2 below 15 deg, +0.2 above 30 deg;
+    #   * ankle range per step: -0.5 above 25 deg, plus a per-degree tax
+    #     when the ankle moves while the knee does not (rolling).
+    #
+    # NOTE: this file must stay pure ASCII (system codec + no BOM).
+    reward_signals:
+      extrinsic:
+        strength: 1.0
+        gamma: 0.99
+
+    keep_checkpoints: 20
+    checkpoint_interval: 100000
+    max_steps: 1000000
+    time_horizon: 128
+    summary_freq: 20000
+    threaded: false

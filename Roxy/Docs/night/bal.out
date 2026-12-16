@@ -1,0 +1,176 @@
+[INFO] Connected to Unity environment with package version 4.2.0 and communication version 1.5.0
+[INFO] Connected new brain: RoxyAgent?team=0
+
+            ┐  ╖
+        ╓╖╬│╡  ││╬╖╖
+    ╓╖╬│││││┘  ╬│││││╬╖
+ ╖╬│││││╬╜        ╙╬│││││╖╖                               ╗╗╗
+ ╬╬╬╬╖││╦╖        ╖╬││╗╣╣╣╬      ╟╣╣╬    ╟╣╣╣             ╜╜╜  ╟╣╣
+ ╬╬╬╬╬╬╬╬╖│╬╖╖╓╬╪│╓╣╣╣╣╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╒╣╣╖╗╣╣╣╗   ╣╣╣ ╣╣╣╣╣╣ ╟╣╣╖   ╣╣╣
+ ╬╬╬╬┐  ╙╬╬╬╬│╓╣╣╣╝╜  ╫╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╟╣╣╣╙ ╙╣╣╣  ╣╣╣ ╙╟╣╣╜╙  ╫╣╣  ╟╣╣
+ ╬╬╬╬┐     ╙╬╬╣╣      ╫╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╟╣╣╬   ╣╣╣  ╣╣╣  ╟╣╣     ╣╣╣┌╣╣╜
+ ╬╬╬╜       ╬╬╣╣      ╙╝╣╣╬      ╙╣╣╣╗╖╓╗╣╣╣╜ ╟╣╣╬   ╣╣╣  ╣╣╣  ╟╣╣╦╓    ╣╣╣╣╣
+ ╙   ╓╦╖    ╬╬╣╣   ╓╗╗╖            ╙╝╣╣╣╣╝╜   ╘╝╝╜   ╝╝╝  ╝╝╝   ╙╣╣╣    ╟╣╣╣
+   ╩╬╬╬╬╬╬╦╦╬╬╣╣╗╣╣╣╣╣╣╣╝                                             ╫╣╣╣╣
+      ╙╬╬╬╬╬╬╬╣╣╣╣╣╣╝╜
+          ╙╬╬╬╣╣╣╜
+             ╙
+        
+ Version information:
+  ml-agents: 1.1.0,
+  ml-agents-envs: 1.1.0,
+  Communicator API: 1.5.0,
+  PyTorch: 2.1.2+cpu
+[INFO] Hyperparameters for behavior name RoxyAgent: 
+	trainer_type:	ppo
+	hyperparameters:	
+	  batch_size:	512
+	  buffer_size:	10240
+	  learning_rate:	0.0003
+	  beta:	0.005
+	  epsilon:	0.2
+	  lambd:	0.95
+	  num_epoch:	3
+	  shared_critic:	False
+	  learning_rate_schedule:	linear
+	  beta_schedule:	linear
+	  epsilon_schedule:	linear
+	checkpoint_interval:	100000
+	network_settings:	
+	  normalize:	True
+	  hidden_units:	256
+	  num_layers:	2
+	  vis_encode_type:	simple
+	  memory:	None
+	  goal_conditioning_type:	hyper
+	  deterministic:	False
+	reward_signals:	
+	  extrinsic:	
+	    gamma:	0.99
+	    strength:	1.0
+	    network_settings:	
+	      normalize:	False
+	      hidden_units:	128
+	      num_layers:	2
+	      vis_encode_type:	simple
+	      memory:	None
+	      goal_conditioning_type:	hyper
+	      deterministic:	False
+	init_path:	results\roxy_ret\RoxyAgent\checkpoint.pt
+	keep_checkpoints:	20
+	even_checkpoints:	False
+	max_steps:	1000000
+	time_horizon:	128
+	summary_freq:	10000
+	threaded:	False
+	self_play:	None
+	behavioral_cloning:	None
+[INFO] Initializing from results\roxy_ret\RoxyAgent\checkpoint.pt.
+[INFO] Starting training from step 0 and saving to results\roxy_bal\RoxyAgent.
+[INFO] RoxyAgent. Step: 10000. Time Elapsed: 57.780 s. Mean Reward: 32.452. Std of Reward: 16.362. Training.
+[INFO] RoxyAgent. Step: 20000. Time Elapsed: 109.711 s. Mean Reward: 32.815. Std of Reward: 17.282. Training.
+[INFO] RoxyAgent. Step: 30000. Time Elapsed: 161.530 s. Mean Reward: 32.592. Std of Reward: 11.991. Training.
+[INFO] RoxyAgent. Step: 40000. Time Elapsed: 213.683 s. Mean Reward: 31.251. Std of Reward: 12.945. Training.
+[INFO] RoxyAgent. Step: 50000. Time Elapsed: 265.008 s. Mean Reward: 40.350. Std of Reward: 18.900. Training.
+[INFO] RoxyAgent. Step: 60000. Time Elapsed: 317.126 s. Mean Reward: 29.274. Std of Reward: 16.364. Training.
+[INFO] RoxyAgent. Step: 70000. Time Elapsed: 368.656 s. Mean Reward: 28.174. Std of Reward: 14.272. Training.
+[INFO] RoxyAgent. Step: 80000. Time Elapsed: 422.102 s. Mean Reward: 42.272. Std of Reward: 13.458. Training.
+[INFO] RoxyAgent. Step: 90000. Time Elapsed: 475.037 s. Mean Reward: 29.569. Std of Reward: 11.790. Training.
+[INFO] RoxyAgent. Step: 100000. Time Elapsed: 526.938 s. Mean Reward: 28.329. Std of Reward: 9.728. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-99947.onnx
+[INFO] RoxyAgent. Step: 110000. Time Elapsed: 579.889 s. Mean Reward: 30.138. Std of Reward: 14.981. Training.
+[INFO] RoxyAgent. Step: 120000. Time Elapsed: 633.672 s. Mean Reward: 34.363. Std of Reward: 16.190. Training.
+[INFO] RoxyAgent. Step: 130000. Time Elapsed: 685.102 s. Mean Reward: 36.791. Std of Reward: 10.194. Training.
+[INFO] RoxyAgent. Step: 140000. Time Elapsed: 737.279 s. Mean Reward: 38.691. Std of Reward: 14.644. Training.
+[INFO] RoxyAgent. Step: 150000. Time Elapsed: 790.726 s. Mean Reward: 36.297. Std of Reward: 15.717. Training.
+[INFO] RoxyAgent. Step: 160000. Time Elapsed: 842.563 s. Mean Reward: 36.819. Std of Reward: 12.204. Training.
+[INFO] RoxyAgent. Step: 170000. Time Elapsed: 894.635 s. Mean Reward: 36.269. Std of Reward: 15.017. Training.
+[INFO] RoxyAgent. Step: 180000. Time Elapsed: 947.444 s. Mean Reward: 39.463. Std of Reward: 15.741. Training.
+[INFO] RoxyAgent. Step: 190000. Time Elapsed: 998.975 s. Mean Reward: 34.381. Std of Reward: 15.646. Training.
+[INFO] RoxyAgent. Step: 200000. Time Elapsed: 1051.273 s. Mean Reward: 33.225. Std of Reward: 13.582. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-199877.onnx
+[INFO] RoxyAgent. Step: 210000. Time Elapsed: 1103.702 s. Mean Reward: 38.457. Std of Reward: 18.264. Training.
+[INFO] RoxyAgent. Step: 220000. Time Elapsed: 1156.809 s. Mean Reward: 32.190. Std of Reward: 16.670. Training.
+[INFO] RoxyAgent. Step: 230000. Time Elapsed: 1207.964 s. Mean Reward: 36.295. Std of Reward: 10.561. Training.
+[INFO] RoxyAgent. Step: 240000. Time Elapsed: 1260.195 s. Mean Reward: 36.624. Std of Reward: 15.704. Training.
+[INFO] RoxyAgent. Step: 250000. Time Elapsed: 1316.020 s. Mean Reward: 36.203. Std of Reward: 15.224. Training.
+[INFO] RoxyAgent. Step: 260000. Time Elapsed: 1368.933 s. Mean Reward: 40.071. Std of Reward: 15.373. Training.
+[INFO] RoxyAgent. Step: 270000. Time Elapsed: 1420.433 s. Mean Reward: 41.746. Std of Reward: 17.264. Training.
+[INFO] RoxyAgent. Step: 280000. Time Elapsed: 1472.574 s. Mean Reward: 44.133. Std of Reward: 19.091. Training.
+[INFO] RoxyAgent. Step: 290000. Time Elapsed: 1524.755 s. Mean Reward: 48.830. Std of Reward: 19.801. Training.
+[INFO] RoxyAgent. Step: 300000. Time Elapsed: 1577.176 s. Mean Reward: 41.972. Std of Reward: 16.766. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-299993.onnx
+[INFO] RoxyAgent. Step: 310000. Time Elapsed: 1629.806 s. Mean Reward: 44.392. Std of Reward: 19.088. Training.
+[INFO] RoxyAgent. Step: 320000. Time Elapsed: 1681.688 s. Mean Reward: 42.086. Std of Reward: 30.540. Training.
+[INFO] RoxyAgent. Step: 330000. Time Elapsed: 1731.613 s. Mean Reward: 51.799. Std of Reward: 26.726. Training.
+[INFO] RoxyAgent. Step: 340000. Time Elapsed: 1783.913 s. Mean Reward: 57.155. Std of Reward: 32.540. Training.
+[INFO] RoxyAgent. Step: 350000. Time Elapsed: 1835.405 s. Mean Reward: 43.515. Std of Reward: 22.790. Training.
+[INFO] RoxyAgent. Step: 360000. Time Elapsed: 1888.267 s. Mean Reward: 47.024. Std of Reward: 20.471. Training.
+[INFO] RoxyAgent. Step: 370000. Time Elapsed: 1940.642 s. Mean Reward: 64.171. Std of Reward: 29.489. Training.
+[INFO] RoxyAgent. Step: 380000. Time Elapsed: 1993.808 s. Mean Reward: 52.541. Std of Reward: 18.098. Training.
+[INFO] RoxyAgent. Step: 390000. Time Elapsed: 2045.460 s. Mean Reward: 43.660. Std of Reward: 16.119. Training.
+[INFO] RoxyAgent. Step: 400000. Time Elapsed: 2097.997 s. Mean Reward: 55.498. Std of Reward: 23.718. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-399949.onnx
+[INFO] RoxyAgent. Step: 410000. Time Elapsed: 2151.456 s. Mean Reward: 55.332. Std of Reward: 23.418. Training.
+[INFO] RoxyAgent. Step: 420000. Time Elapsed: 2203.760 s. Mean Reward: 57.930. Std of Reward: 30.814. Training.
+[INFO] RoxyAgent. Step: 430000. Time Elapsed: 2255.663 s. Mean Reward: 63.905. Std of Reward: 26.629. Training.
+[INFO] RoxyAgent. Step: 440000. Time Elapsed: 2307.614 s. Mean Reward: 54.641. Std of Reward: 20.041. Training.
+[INFO] RoxyAgent. Step: 450000. Time Elapsed: 2360.506 s. Mean Reward: 58.008. Std of Reward: 34.274. Training.
+[INFO] RoxyAgent. Step: 460000. Time Elapsed: 2413.808 s. Mean Reward: 65.156. Std of Reward: 34.338. Training.
+[INFO] RoxyAgent. Step: 470000. Time Elapsed: 2466.163 s. Mean Reward: 64.759. Std of Reward: 29.962. Training.
+[INFO] RoxyAgent. Step: 480000. Time Elapsed: 2518.145 s. Mean Reward: 47.132. Std of Reward: 19.840. Training.
+[INFO] RoxyAgent. Step: 490000. Time Elapsed: 2569.737 s. Mean Reward: 52.018. Std of Reward: 15.959. Training.
+[INFO] RoxyAgent. Step: 500000. Time Elapsed: 2621.724 s. Mean Reward: 62.990. Std of Reward: 27.229. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-499876.onnx
+[INFO] RoxyAgent. Step: 510000. Time Elapsed: 2674.036 s. Mean Reward: 62.060. Std of Reward: 25.507. Training.
+[INFO] RoxyAgent. Step: 520000. Time Elapsed: 2725.920 s. Mean Reward: 59.041. Std of Reward: 34.436. Training.
+[INFO] RoxyAgent. Step: 530000. Time Elapsed: 2777.434 s. Mean Reward: 50.923. Std of Reward: 17.968. Training.
+[INFO] RoxyAgent. Step: 540000. Time Elapsed: 2829.604 s. Mean Reward: 74.363. Std of Reward: 31.412. Training.
+[INFO] RoxyAgent. Step: 550000. Time Elapsed: 2881.239 s. Mean Reward: 72.071. Std of Reward: 34.391. Training.
+[INFO] RoxyAgent. Step: 560000. Time Elapsed: 2932.910 s. Mean Reward: 53.908. Std of Reward: 29.997. Training.
+[INFO] RoxyAgent. Step: 570000. Time Elapsed: 2984.463 s. Mean Reward: 47.531. Std of Reward: 24.390. Training.
+[INFO] RoxyAgent. Step: 580000. Time Elapsed: 3036.528 s. Mean Reward: 65.253. Std of Reward: 30.167. Training.
+[INFO] RoxyAgent. Step: 590000. Time Elapsed: 3089.358 s. Mean Reward: 66.608. Std of Reward: 34.177. Training.
+[INFO] RoxyAgent. Step: 600000. Time Elapsed: 3141.678 s. Mean Reward: 66.917. Std of Reward: 33.013. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-599893.onnx
+[INFO] RoxyAgent. Step: 610000. Time Elapsed: 3194.940 s. Mean Reward: 58.753. Std of Reward: 27.494. Training.
+[INFO] RoxyAgent. Step: 620000. Time Elapsed: 3246.624 s. Mean Reward: 58.317. Std of Reward: 25.369. Training.
+[INFO] RoxyAgent. Step: 630000. Time Elapsed: 3299.304 s. Mean Reward: 68.688. Std of Reward: 29.335. Training.
+[INFO] RoxyAgent. Step: 640000. Time Elapsed: 3352.003 s. Mean Reward: 64.215. Std of Reward: 27.816. Training.
+[INFO] RoxyAgent. Step: 650000. Time Elapsed: 3405.018 s. Mean Reward: 57.694. Std of Reward: 17.304. Training.
+[INFO] RoxyAgent. Step: 660000. Time Elapsed: 3457.006 s. Mean Reward: 69.496. Std of Reward: 35.707. Training.
+[INFO] RoxyAgent. Step: 670000. Time Elapsed: 3507.825 s. Mean Reward: 87.421. Std of Reward: 37.938. Training.
+[INFO] RoxyAgent. Step: 680000. Time Elapsed: 3559.808 s. Mean Reward: 63.067. Std of Reward: 34.116. Training.
+[INFO] RoxyAgent. Step: 690000. Time Elapsed: 3612.317 s. Mean Reward: 73.518. Std of Reward: 29.093. Training.
+[INFO] RoxyAgent. Step: 700000. Time Elapsed: 3664.249 s. Mean Reward: 72.339. Std of Reward: 28.915. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-699939.onnx
+[INFO] RoxyAgent. Step: 710000. Time Elapsed: 3716.843 s. Mean Reward: 67.457. Std of Reward: 41.731. Training.
+[INFO] RoxyAgent. Step: 720000. Time Elapsed: 3769.591 s. Mean Reward: 80.074. Std of Reward: 14.558. Training.
+[INFO] RoxyAgent. Step: 730000. Time Elapsed: 3824.486 s. Mean Reward: 62.623. Std of Reward: 34.342. Training.
+[INFO] RoxyAgent. Step: 740000. Time Elapsed: 3876.768 s. Mean Reward: 73.661. Std of Reward: 19.692. Training.
+[INFO] RoxyAgent. Step: 750000. Time Elapsed: 3930.616 s. Mean Reward: 81.023. Std of Reward: 34.801. Training.
+[INFO] RoxyAgent. Step: 760000. Time Elapsed: 3982.256 s. Mean Reward: 63.948. Std of Reward: 29.318. Training.
+[INFO] RoxyAgent. Step: 770000. Time Elapsed: 4032.632 s. Mean Reward: 63.604. Std of Reward: 34.914. Training.
+[INFO] RoxyAgent. Step: 780000. Time Elapsed: 4082.411 s. Mean Reward: 77.916. Std of Reward: 29.767. Training.
+[INFO] RoxyAgent. Step: 790000. Time Elapsed: 4138.669 s. Mean Reward: 65.970. Std of Reward: 35.040. Training.
+[INFO] RoxyAgent. Step: 800000. Time Elapsed: 4191.323 s. Mean Reward: 79.504. Std of Reward: 41.941. Training.
+[INFO] Exported results\roxy_bal\RoxyAgent\RoxyAgent-799984.onnx
+[INFO] RoxyAgent. Step: 810000. Time Elapsed: 4246.118 s. Mean Reward: 68.007. Std of Reward: 29.586. Training.
+[INFO] RoxyAgent. Step: 820000. Time Elapsed: 4338.866 s. Mean Reward: 65.617. Std of Reward: 37.155. Training.
+[INFO] RoxyAgent. Step: 830000. Time Elapsed: 4443.364 s. Mean Reward: 66.377. Std of Reward: 15.564. Training.
+[ERROR] UnityEnvironment worker 0: environment raised an unexpected exception.
+Traceback (most recent call last):
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 312, in _recv_bytes
+    nread, err = ov.GetOverlappedResult(True)
+BrokenPipeError: [WinError 109] Канал был закрыт
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\SAIRON\_mlagents_env\lib\site-packages\mlagents\trainers\subprocess_env_manager.py", line 175, in worker
+    req: EnvironmentRequest = parent_conn.recv()
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 250, in recv
+    buf = self._recv_bytes()
+  File "C:\Users\Анна\AppData\Local\Programs\Python\Python310\lib\multiprocessing\connection.py", line 321, in _recv_bytes
+    raise EOFError
+EOFError

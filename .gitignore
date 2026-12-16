@@ -1,4 +1,4 @@
-﻿# ===== Программы =====
+# ===== Программы =====
 Blender/
 Python/
 Git/
@@ -50,3 +50,32 @@ baked.txt
 /Assets/
 *.demo
 
+
+# ===== RoxyBase: сборки, модели, датасеты, бэкапы (в git не тянем) =====
+RoxyBase/Players/
+RoxyBase/results/
+RoxyBase/Stage*/
+RoxyBase/Unity/RoxyProject/Library/
+RoxyBase/Unity/RoxyProject/Temp/
+RoxyBase/Unity/RoxyProject/Logs/
+RoxyBase/Unity/RoxyProject/Obj/
+RoxyBase/Unity/RoxyProject/UserSettings/
+RoxyBase/Docs/dataset/
+RoxyBase/_rollback/
+RoxyBase/_backup_gait_v2/
+RoxyBase/*.log
+# ===== Корневые тяжёлые каталоги (в git не тянем) =====
+_mlagents_env/
+RoxyCmd/
+results/
+_rollback/
+_rollback_backup/
+_p3_backup/
+_pre_reset_backup/
+_cpg_backup/
+_heron_backup/
+_llc_backup/
+_tmp_pip/
+acl-recovery/
+Roxy/_old_Stage17_Motion/
+RoxyBase/.git

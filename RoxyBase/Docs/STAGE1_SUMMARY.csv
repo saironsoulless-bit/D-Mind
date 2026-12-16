@@ -1,0 +1,11 @@
+﻿run,steps,condition,fall_time_mean_s,fall_time_max_s,source
+stand17,400k,этап 1 до переделки физики,14.9,15.0,Docs/STAGE1_STAND.csv
+zero_pose,-,пол - пассивная поза,2.48,3.77,Docs/zero_tonus1.log
+w5a,100k,PPO 85 набл. тонус 1.0,2.11,3.12,Docs/meas_w5a_t1.0.log
+w5a,100k,PPO 85 набл. тонус 0.25,1.71,1.75,Docs/meas_w5a_t0.25.log
+catch2,100k,PPO + награда гашения,2.86,4.57,Docs/meas_catch2.log
+perturb2,400k,курикулум толчков,2.72,3.52,Docs/meas_perturb2.log
+perturb6,100k,устойчивый курикулум,2.63,3.57,Docs/meas_perturb6.log
+harncatch1,100k,поддержка + гашение + толчки,2.65,4.10,Docs/meas_harncatch1.log
+long5m,300k,5M прогон - поддержка полная,2.15,2.30,Docs/meas_long5m_300k.log
+long5m,500k,5M прогон - поддержка уходит,2.19,2.73,Docs/meas_long5m_500k.log

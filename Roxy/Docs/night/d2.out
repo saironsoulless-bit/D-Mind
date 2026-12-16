@@ -1,0 +1,103 @@
+[INFO] Connected to Unity environment with package version 4.2.0 and communication version 1.5.0
+[INFO] Connected new brain: RoxyMimic?team=0
+
+            ┐  ╖
+        ╓╖╬│╡  ││╬╖╖
+    ╓╖╬│││││┘  ╬│││││╬╖
+ ╖╬│││││╬╜        ╙╬│││││╖╖                               ╗╗╗
+ ╬╬╬╬╖││╦╖        ╖╬││╗╣╣╣╬      ╟╣╣╬    ╟╣╣╣             ╜╜╜  ╟╣╣
+ ╬╬╬╬╬╬╬╬╖│╬╖╖╓╬╪│╓╣╣╣╣╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╒╣╣╖╗╣╣╣╗   ╣╣╣ ╣╣╣╣╣╣ ╟╣╣╖   ╣╣╣
+ ╬╬╬╬┐  ╙╬╬╬╬│╓╣╣╣╝╜  ╫╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╟╣╣╣╙ ╙╣╣╣  ╣╣╣ ╙╟╣╣╜╙  ╫╣╣  ╟╣╣
+ ╬╬╬╬┐     ╙╬╬╣╣      ╫╣╣╣╬      ╟╣╣╬    ╟╣╣╣ ╟╣╣╬   ╣╣╣  ╣╣╣  ╟╣╣     ╣╣╣┌╣╣╜
+ ╬╬╬╜       ╬╬╣╣      ╙╝╣╣╬      ╙╣╣╣╗╖╓╗╣╣╣╜ ╟╣╣╬   ╣╣╣  ╣╣╣  ╟╣╣╦╓    ╣╣╣╣╣
+ ╙   ╓╦╖    ╬╬╣╣   ╓╗╗╖            ╙╝╣╣╣╣╝╜   ╘╝╝╜   ╝╝╝  ╝╝╝   ╙╣╣╣    ╟╣╣╣
+   ╩╬╬╬╬╬╬╦╦╬╬╣╣╗╣╣╣╣╣╣╣╝                                             ╫╣╣╣╣
+      ╙╬╬╬╬╬╬╬╣╣╣╣╣╣╝╜
+          ╙╬╬╬╣╣╣╜
+             ╙
+        
+ Version information:
+  ml-agents: 1.1.0,
+  ml-agents-envs: 1.1.0,
+  Communicator API: 1.5.0,
+  PyTorch: 2.1.2+cpu
+[INFO] Hyperparameters for behavior name RoxyMimic: 
+	trainer_type:	ppo
+	hyperparameters:	
+	  batch_size:	1024
+	  buffer_size:	20480
+	  learning_rate:	0.0003
+	  beta:	0.005
+	  epsilon:	0.2
+	  lambd:	0.95
+	  num_epoch:	3
+	  shared_critic:	False
+	  learning_rate_schedule:	linear
+	  beta_schedule:	linear
+	  epsilon_schedule:	linear
+	checkpoint_interval:	100000
+	network_settings:	
+	  normalize:	True
+	  hidden_units:	256
+	  num_layers:	3
+	  vis_encode_type:	simple
+	  memory:	None
+	  goal_conditioning_type:	hyper
+	  deterministic:	False
+	reward_signals:	
+	  extrinsic:	
+	    gamma:	0.99
+	    strength:	1.0
+	    network_settings:	
+	      normalize:	False
+	      hidden_units:	128
+	      num_layers:	2
+	      vis_encode_type:	simple
+	      memory:	None
+	      goal_conditioning_type:	hyper
+	      deterministic:	False
+	init_path:	results\roxy_decay\RoxyMimic\checkpoint.pt
+	keep_checkpoints:	10
+	even_checkpoints:	False
+	max_steps:	1000000
+	time_horizon:	128
+	summary_freq:	20000
+	threaded:	False
+	self_play:	None
+	behavioral_cloning:	None
+[INFO] Initializing from results\roxy_decay\RoxyMimic\checkpoint.pt.
+[INFO] Starting training from step 0 and saving to results\roxy_decay2\RoxyMimic.
+[INFO] RoxyMimic. Step: 20000. Time Elapsed: 95.576 s. Mean Reward: 525.418. Std of Reward: 12.164. Training.
+[INFO] RoxyMimic. Step: 40000. Time Elapsed: 186.666 s. Mean Reward: 527.750. Std of Reward: 1.600. Training.
+[INFO] RoxyMimic. Step: 60000. Time Elapsed: 278.596 s. Mean Reward: 526.661. Std of Reward: 0.172. Training.
+[INFO] RoxyMimic. Step: 80000. Time Elapsed: 372.509 s. Mean Reward: 526.739. Std of Reward: 0.348. Training.
+[INFO] RoxyMimic. Step: 100000. Time Elapsed: 465.740 s. Mean Reward: 526.563. Std of Reward: 0.309. Training.
+[INFO] Exported results\roxy_decay2\RoxyMimic\RoxyMimic-99896.onnx
+[INFO] RoxyMimic. Step: 120000. Time Elapsed: 559.680 s. Mean Reward: 526.887. Std of Reward: 0.685. Training.
+[INFO] RoxyMimic. Step: 140000. Time Elapsed: 653.242 s. Mean Reward: 526.641. Std of Reward: 0.644. Training.
+[INFO] RoxyMimic. Step: 160000. Time Elapsed: 749.143 s. Mean Reward: 526.889. Std of Reward: 0.849. Training.
+[INFO] RoxyMimic. Step: 180000. Time Elapsed: 844.525 s. Mean Reward: 527.342. Std of Reward: 1.637. Training.
+[INFO] RoxyMimic. Step: 200000. Time Elapsed: 942.044 s. Mean Reward: 526.990. Std of Reward: 0.982. Training.
+[INFO] Exported results\roxy_decay2\RoxyMimic\RoxyMimic-199884.onnx
+[INFO] RoxyMimic. Step: 220000. Time Elapsed: 1038.416 s. Mean Reward: 527.550. Std of Reward: 1.562. Training.
+[INFO] RoxyMimic. Step: 240000. Time Elapsed: 1133.533 s. Mean Reward: 527.240. Std of Reward: 2.091. Training.
+[INFO] RoxyMimic. Step: 260000. Time Elapsed: 1229.073 s. Mean Reward: 527.267. Std of Reward: 1.595. Training.
+[INFO] RoxyMimic. Step: 280000. Time Elapsed: 1324.926 s. Mean Reward: 526.687. Std of Reward: 0.669. Training.
+[INFO] RoxyMimic. Step: 300000. Time Elapsed: 1420.403 s. Mean Reward: 526.834. Std of Reward: 1.187. Training.
+[INFO] Exported results\roxy_decay2\RoxyMimic\RoxyMimic-299908.onnx
+[INFO] RoxyMimic. Step: 320000. Time Elapsed: 1516.380 s. Mean Reward: 526.038. Std of Reward: 0.929. Training.
+[INFO] RoxyMimic. Step: 340000. Time Elapsed: 1612.818 s. Mean Reward: 524.699. Std of Reward: 0.726. Training.
+[INFO] RoxyMimic. Step: 360000. Time Elapsed: 1709.735 s. Mean Reward: 522.879. Std of Reward: 1.032. Training.
+[INFO] RoxyMimic. Step: 380000. Time Elapsed: 1804.894 s. Mean Reward: 513.748. Std of Reward: 8.852. Training.
+[INFO] RoxyMimic. Step: 400000. Time Elapsed: 1901.887 s. Mean Reward: 326.137. Std of Reward: 145.415. Training.
+[INFO] Exported results\roxy_decay2\RoxyMimic\RoxyMimic-399896.onnx
+[INFO] RoxyMimic. Step: 420000. Time Elapsed: 2000.179 s. Mean Reward: 48.490. Std of Reward: 29.603. Training.
+[INFO] RoxyMimic. Step: 440000. Time Elapsed: 2098.531 s. Mean Reward: 50.546. Std of Reward: 20.161. Training.
+[INFO] RoxyMimic. Step: 460000. Time Elapsed: 2197.575 s. Mean Reward: 43.402. Std of Reward: 30.519. Training.
+[INFO] RoxyMimic. Step: 480000. Time Elapsed: 2296.923 s. Mean Reward: 40.248. Std of Reward: 18.089. Training.
+[INFO] RoxyMimic. Step: 500000. Time Elapsed: 2397.474 s. Mean Reward: 39.739. Std of Reward: 29.180. Training.
+[INFO] Exported results\roxy_decay2\RoxyMimic\RoxyMimic-499884.onnx
+[INFO] RoxyMimic. Step: 520000. Time Elapsed: 2497.105 s. Mean Reward: 35.660. Std of Reward: 16.409. Training.
+[INFO] RoxyMimic. Step: 540000. Time Elapsed: 2595.881 s. Mean Reward: 41.048. Std of Reward: 29.536. Training.
+[INFO] RoxyMimic. Step: 560000. Time Elapsed: 2695.786 s. Mean Reward: 40.438. Std of Reward: 28.021. Training.
+[INFO] RoxyMimic. Step: 580000. Time Elapsed: 2795.961 s. Mean Reward: 57.351. Std of Reward: 46.315. Training.

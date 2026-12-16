@@ -1,0 +1,40 @@
+behaviors:
+  RoxyAgent:
+    trainer_type: ppo
+
+    hyperparameters:
+      batch_size: 512
+      buffer_size: 10240
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+
+    network_settings:
+      normalize: true
+      hidden_units: 256
+      num_layers: 2
+
+    # STAGE 1 OF 3 -- MARCH IN PLACE ONLY.
+    # Reward (implemented in RoxyAgent.stageMarch):
+    #   0.7 * poseReward  -- leg joint angles vs Clone, gated by ANTI-CHEAT:
+    #        awarded ONLY when exactly one foot is lifted above its rest
+    #        height (rest measured in stance = 0.090 m, threshold +0.050 m).
+    #        Both feet down or both up -> pose = 0.
+    #   0.3 * fHeight     -- pelvis not below 90% of stance height.
+    #   -0.05 * meanSq(angularVelocity) -- anti-spasm, normalised per body.
+    #   fall -> -0.5 and EndEpisode.
+    # NO rewards for Z, forward motion or foot reach: we do not travel.
+    reward_signals:
+      extrinsic:
+        strength: 1.0
+        gamma: 0.99
+
+    keep_checkpoints: 12
+    checkpoint_interval: 100000
+    max_steps: 1000000
+    time_horizon: 128
+    summary_freq: 20000
+    threaded: false

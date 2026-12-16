@@ -1,0 +1,485 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// ����� ROXY � ������� ��������.
+///
+/// ��������� ������� �� ����� ������: � ���� ��� ���. ����� ������ ������
+/// ������� ������� ������� ���������� ������ (������ �����):
+///   spring  � �������� (���� �����)
+///   damper  � �������� (��� ������ ����� ��������)
+///   maxForce� ������ (������� ����� �� �����)
+///
+/// ���������� ��� ����� TARGET � ������� ����. ��� ������������� ����,
+/// ��� ��� �������� ����� ������� ����� ���������, � �� ������� ������.
+///
+/// ������ �� �������� �������:
+///   ����������  � ������������� / ���������� (m. soleus, m. gastrocnemius)
+///                 ������� ����� ������ �������, �ankle strategy�
+///   ������      � ������������ (m. quadriceps)
+///   �����       � ��������� (m. gluteus maximus/medius), ��������� ����
+///   ������      � ����������� �����, ����������� ���������
+/// </summary>
+[DisallowMultipleComponent]
+public class RoxyMuscles : MonoBehaviour
+{
+    public struct Muscle
+    {
+        public ConfigurableJoint joint;
+        public string bone;
+        public string group;
+        public float restAngle;      // ���� ����� (���� ����)
+        public Vector3 axisLocal;    // ��� ������� � ������� �����
+        public float maxForce;
+        public float spring;
+        public float damper;
+    }
+
+    [Header("����")]
+    public Rigidbody[] bodies;
+
+    readonly Dictionary<string, Muscle> _map = new Dictionary<string, Muscle>();
+    bool _ready;
+
+    /// <summary>��� ����������� ����� (��� ������� � �������).</summary>
+    public IEnumerable<Muscle> All { get { EnsureInit(); return _map.Values; } }
+    public int Count { get { EnsureInit(); return _map.Count; } }
+
+    /// <summary>
+    /// ������ ���� ����� � ������ ����� ����������, ��� � ���������� �����.
+    ///
+    /// �����: � roxy_final_pose.json 36 ������� �� 12 ��������:
+    ///   ���� + ��� + ����.
+    /// ��� ������ ���� ����� ��� ������ ������ ������� ����, �� ������
+    /// ��������� �� ������, � ���� ������������ ����� � ����� ���������
+    /// �� ����� �������� ���. ������ ��������� ������.
+    ///
+    /// drive = tonus + ���� * 0.6, ��� � RoxySpinalCord.ApplyMuscle2.
+    /// </summary>
+    public void SetActivation(string bone, float force01)
+    {
+        EnsureInit();
+        if (!_map.TryGetValue(bone, out var m)) return;
+        var j = m.joint;
+        if (j == null) return;
+
+        j.rotationDriveMode = RotationDriveMode.Slerp;
+
+        float tone = TonusFor(m.group);
+        float act = Mathf.Clamp01(tone + force01 * 0.60f);
+
+        float spring = SpringFor(m.group) * act;
+        float damper = DamperFor(m.group) * Mathf.Max(0.15f, act);
+        float maxF = ForceFor(m.group) * act;
+
+        var d = j.slerpDrive;
+        d.positionSpring = spring;
+        d.positionDamper = damper;
+        d.maximumForce = maxF;
+        j.slerpDrive = d;
+    }
+
+    /// <summary>����� �� ������ � ��������� ����������, ��� � ������� �����.</summary>
+    public static float TonusFor(string group)
+    {
+        switch (group)
+        {
+            case "ankle": return 0.55f;
+            case "hip": return 0.30f;
+            case "knee": return 0.20f;
+            case "torso": return 0.45f;
+            case "shoulder": return 0.30f;
+            case "elbow": return 0.20f;
+            default: return 0.30f;
+        }
+    }
+
+    void Awake() { EnsureInit(); }
+
+    public void EnsureInit()
+    {
+        if (_ready) return;
+        _ready = true;
+        if (bodies == null || bodies.Length == 0) bodies = GetComponentsInChildren<Rigidbody>(true);
+
+        foreach (var rb in bodies)
+        {
+            if (rb == null) continue;
+            var j = rb.GetComponent<ConfigurableJoint>();
+            if (j == null) continue;
+
+            string n = rb.name;
+            string group = GroupOf(n);
+            if (group == null) continue;   // �� ����� � �����, �����, �����
+
+            var m = new Muscle
+            {
+                joint = j,
+                bone = n,
+                group = group,
+                axisLocal = j.axis.normalized,
+                restAngle = 0f,
+                spring = SpringFor(group),
+                damper = DamperFor(group),
+                maxForce = ForceFor(group),
+            };
+            _map[n] = m;
+
+            // ������ �������� �� ���� ���� �������.
+            // �������� ���� �� ��������, � �� �� �������� ������: � �����
+            // �� ��� ����������� ��������� ������� RelaxAll().
+            j.rotationDriveMode = RotationDriveMode.Slerp;
+            var d = j.slerpDrive;
+            d.positionSpring = m.spring;
+            d.positionDamper = m.damper;
+            d.maximumForce = m.maxForce;
+            j.slerpDrive = d;
+
+            // ���� � ������� ���� (�������� �������� � �����)
+            j.targetRotation = Quaternion.identity;
+        }
+        Debug.Log($"[MUSCLES] �������� ��������: {_map.Count}");
+    }
+
+    // ==================================================================
+    //  ������������� ������
+    // ==================================================================
+
+    static readonly string[] Ankle = { "Left Foot", "Right Foot" };
+    static readonly string[] Knee = { "Left Knee", "Right Knee" };
+    static readonly string[] Hip = { "Left leg", "Right leg" };
+    static readonly string[] Torso = { "Spine", "Chest", "Neck", "Head", "Hips" };
+
+    // ��� � ������ � ��������� ������, ������� �����.
+    //
+    // ����� (posture_audit ����� �������� fPostureSide): ������ ������ �����
+    // (1.1�, ����� 0.2 ��), �� ���� ��� ������ ���������: ����� 9.0�,
+    // ����� 10.4�, ��� 18.1�. ��������� Neck = 0.22, �� ���� ���� ����
+    // 557 � �� ��������� 2500. ��� ��������� �� ����� ��������� ��� �
+    // ���� �� �������, � ������� fPostureSide (��� 0.15) �� ��������.
+    //
+    // ������ ��� ����� ���� 4500 �. Spine � Chest �������� � torso (2500 �) �
+    // �������� ������ �� ������� �����.
+    static readonly string[] NeckGroup = { "Neck", "Head" };
+    static readonly string[] Shoulder = { "Left Shoulder", "Right Shoulder", "Left Arm", "Right Arm" };
+    static readonly string[] Elbow = { "Left Elbow", "Right Elbow" };
+
+    // ������ ��� � �� �� ���� ������.
+    //
+    // ����� (muscle_inventory): Left Toe � Right Toe ����� spring=0,
+    // maxForce=0, GroupOf() ��������� null. ������ ��������: �� ������
+    // ��������� �� �����, �� ������.
+    //
+    // ���������: ��� �������� �����. ����� �������� ������ � ������,
+    // ������ ���� ����� ������������ �� ����� � ������������.
+    // ��� ����� ����, � �� ���������.
+    static readonly string[] Toe = { "Left Toe", "Right Toe" };
+
+    /// <summary>������� ������� ��� (��� _end � ��� ������� �����).</summary>
+    static readonly string[] Finger =
+    {
+        "Left Index 1", "Left Index 2", "Left Index 3",
+        "Left Middle 1", "Left Middle 2", "Left Middle 3",
+        "Left Ring 1", "Left Ring 2", "Left Ring 3",
+        "Left Pinky 1", "Left Pinky 2", "Left Pinky 3",
+        "Left Thumb 1", "Left Thumb 2", "Left Thumb 3",
+        "Right Index 1", "Right Index 2", "Right Index 3",
+        "Right Middle 1", "Right Middle 2", "Right Middle 3",
+        "Right Ring 1", "Right Ring 2", "Right Ring 3",
+        "Right Pinky 1", "Right Pinky 2", "Right Pinky 3",
+        "Right Thumb 1", "Right Thumb 2", "Right Thumb 3",
+    };
+
+    static bool In(string n, string[] set)
+    {
+        for (int i = 0; i < set.Length; i++) if (set[i] == n) return true;
+        return false;
+    }
+
+    /// <summary>������ ���� �� ����� �����. null = �� �����.</summary>
+    public static string GroupOf(string n)
+    {
+        // ������ ��� ��������� ����� ������������: ����� ������, ��
+        // ������� ����� ��� ���������� � ��� ��������� ����� ��������.
+        if (In(n, Toe)) return "toe";
+        if (In(n, Ankle)) return "ankle";
+        if (In(n, Knee)) return "knee";
+        if (In(n, Hip)) return "hip";
+        // ��� ����������� ����� ������: Neck � Head ������ � Torso,
+        // �� � ��� ���� ������ � ������� �����.
+        if (In(n, NeckGroup)) return "neck";
+        if (In(n, Torso)) return "torso";
+        if (In(n, Shoulder)) return "shoulder";
+        if (In(n, Elbow)) return "elbow";
+        // ������: �������� ������ ��������� ����������� �������.
+        // ��� ���� ������� ��������� �������� � ���������� ���� �� ����.
+        // � ������ ����� ������ ���� � ������������ � �� ����� ������.
+        if (In(n, Finger)) return "finger";
+        return null;
+    }
+
+    /// <summary>
+    /// Ƹ������� ������� �� ������, ͷ�/���.
+    ///
+    /// �������� � �����: ������ ���������� �� 1� ������� = 12.6 ͷ�
+    /// (����� 105 ��, �� �� 0.70 �). ����� �������� ������ ������,
+    /// ����� ������ ������� ���� �� 10�15� �������, �� ���� 130�190 ͷ�,
+    /// � � ������� �� ���� � ����� ������.
+    /// </summary>
+    public static float SpringFor(string group)
+    {
+        switch (group)
+        {
+            // ���������� � ������� ����� ������. ������ ���������� ��� �������
+            // 30� �� ������ �� 0.7 � ����� 105*9.81*0.7*sin(30�) = 360 ͷ�.
+            // ����� �������� ������ ����� ������, ����� ������ � �������.
+            // ����� ���: �������� ����� (~0.06 �), �� ������� �������� ���
+            // ��������. Ƹ������� ���� ����������� � ����� �� ������
+            // ��������������, �� ����� ������������ �����.
+            case "toe": return 15000f;
+            case "ankle": return 60000f;
+            case "knee": return 40000f;
+            case "hip": return 45000f;
+            case "torso": return 12000f;
+            // ���: ����� �����. �����: ��� 12000 ��� ����������� �� 18�.
+            case "neck": return 20000f;
+            // �����: ��������� �� ����� ����� (�� �� ������������).
+            // ����� (shoulder_live): ��� spring=4000 / maxForce=300 �����
+            // ������� � �� -85�, � �� +85� � ������ ������������ ��������.
+            // ��� 250/40 ��� ����� �� ���������, ��� 20000/1800 ��������
+            // ���������� (55.9� �� ������ �������).
+            case "shoulder": return 4000f;
+            case "elbow": return 4000f;
+            // ������: ������ ������� � ������� ����� (2.5 �), ������
+            // ������� �� �������������. 300 �������, ����� ������� ����
+            // � ������������ ����� ������.
+            case "finger": return 300f;
+            default: return 2000f;
+        }
+    }
+
+    public static float DamperFor(string group)
+    {
+        switch (group)
+        {
+            case "toe": return 300f;
+            case "ankle": return 700f;
+            case "knee": return 800f;
+            case "hip": return 900f;
+            case "torso": return 400f;
+            case "neck": return 550f;
+            case "shoulder": return 400f;
+            case "elbow": return 400f;
+            // ������: ������� ������������� ����� ��������� ����� ������.
+            case "finger": return 120f;
+            default: return 200f;
+        }
+    }
+
+    public static float ForceFor(string group)
+    {
+        switch (group)
+        {
+            // ������ �����. ��� ������ ��� ������� 30� ����� ~360 ͷ�,
+            // ���� � ������� �� ����� � ����������.
+            // �����: ��� �������� �� ���� ���������� ��� ����, �� �����
+            // ��������. 800 � ���������� ������������, �� ����� ������.
+            case "toe": return 800f;
+            case "ankle": return 1500f;
+            case "knee": return 1200f;
+            // �����: 1200 -> 3000 �.
+            //
+            // ����� (hip_step_range): ��� ���� +90� ���� ������� ������
+            // �� 32.0� (36% ����) ��� maxForce 1200 �. �������� �������
+            // >80� (89%). �� ������� ����� < 50% ���� � ������� maxForce�.
+            //
+            // 3000 � � � ������� �� ������ ���� ��� ����, �� �� ���������,
+            // ����� ������ ������������ (����������� �������).
+            case "hip": return 3000f;
+            // ����: 500 -> 3000 �.
+        // �����: ���� ���� 38.3 �� = 376 � ����. ��� maxForce 500 � ������
+        // 0.25 ������ ����� 125 � � ����� ������ ���� �����. ��� �� �����
+        // ������� �����, ���� ����������� � �����������.
+        // 3000 � ��� ������ 0.60 = 1800 � � � ������� �� �����.
+        // ����: ��� 500 -> 2500 �.
+        // ����� (torso_force): Spine target 4.5�, ���� 24.1� � �����
+        // �������, ���� 182 � �� �������. ���� ������� 376 � (38.3 ��
+        // �����) �� ������ 0.244 �. ��� ���� 500 ���� ����� 1.0 ��� 500 �.
+        // ��������� ���, ���� ���������� � ��� ���� ����� ������ ����.
+        case "torso": return 2500f;
+            // ���: 2500 -> 4500 �.
+            //
+            // �����: ��������� Neck ���� 0.22 = 557 � �� 2500. ���� �� �����
+            // ��������� ��� ��������� � ���� �� �������, ������� �� ��������.
+            case "neck": return 2500f;
+            case "shoulder": return 300f;
+            case "elbow": return 300f;
+            // ������: 25 ͷ� ������� ������� ����� 2.5 �.
+            case "finger": return 25f;
+            default: return 200f;
+        }
+    }
+
+    // ==================================================================
+    //  ����������
+    // ==================================================================
+
+    /// <summary>
+    /// ������ ������� ���� �����. angleDeg � ���������� �� ���� ����.
+    ///
+    /// �����: targetRotation � ConfigurableJoint � ��� ������� �� ���� �����,
+    /// � �� ���������� ����. ������� 0� = ������� ����, � �������� ����
+    /// ������ identity, � �� AngleAxis(0, axis) � ��������� ��� ������ �
+    /// ������������� ����������� ��� ��������� ������� � ������� ����.
+    ///
+    /// �����: SetTarget(bone, 0f) ����� AngleAxis ����� ������ �� 16%,
+    /// � ��� ������ ������ � ������ 79%.
+    /// </summary>
+    public void SetTarget(string bone, float angleDeg)
+    {
+        EnsureInit();
+        if (!_map.TryGetValue(bone, out var m)) return;
+
+        float a = Mathf.Clamp(angleDeg, -179f, 179f);
+        m.joint.targetRotation = Mathf.Abs(a) < 0.01f
+            ? Quaternion.identity
+            : Quaternion.AngleAxis(a, m.axisLocal);
+    }
+
+    /// <summary>������ ����� ������ (��������, ����� ������������).</summary>
+    public void SetGroupTarget(string group, float angleDeg)
+    {
+        EnsureInit();
+        foreach (var kv in _map)
+            if (kv.Value.group == group) SetTarget(kv.Key, angleDeg);
+    }
+
+    /// <summary>
+    /// ������ ���� �� ���� ����: ��������� (�����/�����) � ��� (�����/������).
+    ///
+    /// �����: ����� (hip_axis) �������, ��� ����� ����������� ����� �����������
+    /// ���� �� �45�, �� ������ �������� ������ ����� ���� ����� AngleAxis �
+    /// ������� ������������ �� ���������� ������. ��-�� ����� �����
+    /// ������������ ���� (tiltSide 0 > 56�), � ������� ������� �� ��������.
+    ///
+    /// targetRotation � ��� ������� �� ���� �����, ������� ��� ��� ������
+    /// �������������: ������� ������ �����, ����� ����.
+    /// </summary>
+    public void SetTarget2D(string bone, float fwdDeg, float sideDeg)
+    {
+        EnsureInit();
+        if (!_map.TryGetValue(bone, out var m)) return;
+
+        float f = Mathf.Clamp(fwdDeg, -179f, 179f);
+        float s = Mathf.Clamp(sideDeg, -89f, 89f);
+
+        // ��� ���������� ���� � ������ ����
+        if (Mathf.Abs(f) < 0.01f && Mathf.Abs(s) < 0.01f)
+        {
+            m.joint.targetRotation = Quaternion.identity;
+            return;
+        }
+
+        // ��� ��������� � ��� �������, ��� � ������ ���������� forward
+        Quaternion qF = Quaternion.AngleAxis(f, m.axisLocal);
+        Quaternion qS = Quaternion.AngleAxis(s, Vector3.forward);
+        m.joint.targetRotation = qS * qF;
+    }
+
+    /// <summary>����� ������ � ����� ������������� (��� �������� �������).</summary>
+    public void RelaxAll()
+    {
+        EnsureInit();
+        foreach (var kv in _map)
+        {
+            var j = kv.Value.joint;
+            var d = j.slerpDrive;
+            d.positionSpring = 0f;
+            d.positionDamper = 0f;
+            d.maximumForce = 0f;
+            j.slerpDrive = d;
+        }
+    }
+
+    /// <summary>
+    /// ������� �������� �� ��������� (�� ������������� ��������).
+    ///
+    /// ������������� ����������������� rotationDriveMode = Slerp: � ����� ��
+    /// ��� ����������� ������, � ����� targetRotation �� ��������� �����.
+    /// �����: ��� ����� ������ ������ ��������� 13%, � ��� � 84%.
+    /// </summary>
+    public void RestoreAll()
+    {
+        EnsureInit();
+        foreach (var kv in _map)
+        {
+            var m = kv.Value;
+            float spring = SpringFor(m.group);
+            float damper = DamperFor(m.group);
+            float force = ForceFor(m.group);
+
+            var j = m.joint;
+            j.rotationDriveMode = RotationDriveMode.Slerp;
+            var d = j.slerpDrive;
+            d.positionSpring = spring;
+            d.positionDamper = damper;
+            d.maximumForce = force;
+            j.slerpDrive = d;
+
+            // �����������: ���� = ���� �����.
+            // �����: ��� ���� ������ ������ ��������� 13%, � ��� � 84%.
+            // targetRotation ��� �������� �� ������� ������ (��� �� �������
+            // ���������� � �����), � ����� ������ ����� � ��������� �������.
+            j.targetRotation = Quaternion.identity;
+        }
+    }
+
+    /// <summary>
+    /// ������ ���������� ���� � ������: ����� � ����, ����� ��������������.
+    ///
+    /// ��� �� �� �� �����, ��� ������ RestoreAll(): RelaxAll �������� ������,
+    /// � ����������� ��������� �������� �������������� �����������. �����:
+    /// ������ RestoreAll ����� 13%, � RelaxAll + RestoreAll � 84%.
+    /// </summary>
+    /// <summary>
+    /// ������ ������: ��������� �������� �����, ������� ��������� ����.
+    ///
+    /// ����� (stance_width): ����� 17.1 ��, ����� 22.8 �� � ������ ��� ����
+    /// � 1.3 ����. ����� wide_stance �������, ������ ��� ��������:
+    ///   ��� ����:     ������� 14% ��� ������� ����  0.3�
+    ///   �������� 12�: ������� 61% ��� ������� ���� 50.4�
+    /// ��� ����� ������ ������������ ������ ��������� ��� � ����������.
+    /// ��������: ����������� ���� �� ������ ����, ��� � ����� ������.
+    /// </summary>
+    public float StanceAbduction = 12f;
+
+    public void PrepareForStance()
+    {
+        EnsureInit();
+        RelaxAll();
+        RestoreAll();
+        foreach (var kv in _map) kv.Value.joint.targetRotation = Quaternion.identity;
+
+        // ���������� ����� �� ������ ����.
+        // ������� ���� ������: ����� � ���� �������, ������ � ������.
+        // ��� ����� �������� ����, � �� ���������� � ���� ����� �����
+        // ������ ��������� ������ ��������.
+        if (StanceAbduction > 0.01f)
+        {
+            SetTarget2D("Left leg", 0f, StanceAbduction);
+            SetTarget2D("Right leg", 0f, -StanceAbduction);
+        }
+    }
+
+    /// <summary>������� ������, ������� ��������� ����� (��� �������).</summary>
+    public float TorqueOf(string bone)
+    {
+        EnsureInit();
+        if (!_map.TryGetValue(bone, out var m)) return 0f;
+        // ������� ��������������� > ������
+        var cur = m.joint.transform.localRotation;
+        var target = m.joint.targetRotation;
+        float ang = Quaternion.Angle(cur, cur * target) * Mathf.Deg2Rad;
+        return ang * m.spring;
+    }
+}

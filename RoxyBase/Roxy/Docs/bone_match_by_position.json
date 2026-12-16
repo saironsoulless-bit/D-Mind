@@ -1,0 +1,499 @@
+{
+ "matches": [
+  {
+   "fbx": "Back Hair 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.03511
+  },
+  {
+   "fbx": "Back Hair 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.11891
+  },
+  {
+   "fbx": "Back Hair 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.22263
+  },
+  {
+   "fbx": "Back Hair 4",
+   "glb": "R_Toe_jnt_075_114",
+   "dist": 0.16002
+  },
+  {
+   "fbx": "Back Hair 4_end",
+   "glb": "Snout_Jiggle_jnt_034_52",
+   "dist": 0.13271
+  },
+  {
+   "fbx": "Chest",
+   "glb": "R_Earing_jnt_end_0101_37",
+   "dist": 0.08765
+  },
+  {
+   "fbx": "Green Hair 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.06377
+  },
+  {
+   "fbx": "Green Hair 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.08495
+  },
+  {
+   "fbx": "Green Hair 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.11729
+  },
+  {
+   "fbx": "Green Hair 4",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.1315
+  },
+  {
+   "fbx": "Green Hair 4_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.143
+  },
+  {
+   "fbx": "Head",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.12745
+  },
+  {
+   "fbx": "Hips",
+   "glb": "Root_jnt_03_8",
+   "dist": 0.0
+  },
+  {
+   "fbx": "Jaw",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.11442
+  },
+  {
+   "fbx": "Jaw_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.1918
+  },
+  {
+   "fbx": "Left Arm",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.21296
+  },
+  {
+   "fbx": "Left Ear",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.05528
+  },
+  {
+   "fbx": "Left Ear Ring",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.11825
+  },
+  {
+   "fbx": "Left Ear Ring_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.13512
+  },
+  {
+   "fbx": "Left Elbow",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.34486
+  },
+  {
+   "fbx": "Left EyeBall",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.0929
+  },
+  {
+   "fbx": "Left EyeBall_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.08465
+  },
+  {
+   "fbx": "Left Foot",
+   "glb": "L_Eye_jnt_end_093_18",
+   "dist": 0.09589
+  },
+  {
+   "fbx": "Left Hand",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.48196
+  },
+  {
+   "fbx": "Left Index 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.54599
+  },
+  {
+   "fbx": "Left Index 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57102
+  },
+  {
+   "fbx": "Left Index 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57785
+  },
+  {
+   "fbx": "Left Index 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.6099
+  },
+  {
+   "fbx": "Left Knee",
+   "glb": "FrontHairB_jnt_025_41",
+   "dist": 0.2906
+  },
+  {
+   "fbx": "Left Lower EyeLID",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.0929
+  },
+  {
+   "fbx": "Left Lower EyeLID_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.08465
+  },
+  {
+   "fbx": "Left Middle 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.547
+  },
+  {
+   "fbx": "Left Middle 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.5714
+  },
+  {
+   "fbx": "Left Middle 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.5789
+  },
+  {
+   "fbx": "Left Middle 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.61102
+  },
+  {
+   "fbx": "Left Pinky 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.54572
+  },
+  {
+   "fbx": "Left Pinky 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57023
+  },
+  {
+   "fbx": "Left Pinky 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57761
+  },
+  {
+   "fbx": "Left Pinky 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.6097
+  },
+  {
+   "fbx": "Left Ring 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.54716
+  },
+  {
+   "fbx": "Left Ring 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.5696
+  },
+  {
+   "fbx": "Left Ring 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57896
+  },
+  {
+   "fbx": "Left Ring 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.60925
+  },
+  {
+   "fbx": "Left Shoulder",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.20153
+  },
+  {
+   "fbx": "Left Thumb 1",
+   "glb": "L_PinkyB_jnt_040_60",
+   "dist": 0.50726
+  },
+  {
+   "fbx": "Left Thumb 2",
+   "glb": "L_PinkyB_jnt_040_60",
+   "dist": 0.50998
+  },
+  {
+   "fbx": "Left Thumb 3",
+   "glb": "L_PinkyB_jnt_040_60",
+   "dist": 0.51109
+  },
+  {
+   "fbx": "Left Thumb 3_end",
+   "glb": "L_PinkyB_jnt_040_60",
+   "dist": 0.51703
+  },
+  {
+   "fbx": "Left Toe",
+   "glb": "L_Eye_jnt_end_093_18",
+   "dist": 0.10899
+  },
+  {
+   "fbx": "Left Toe_end",
+   "glb": "L_Eye_jnt_end_093_18",
+   "dist": 0.16012
+  },
+  {
+   "fbx": "Left Upper EyeLID",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.0929
+  },
+  {
+   "fbx": "Left Upper EyeLID_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.08465
+  },
+  {
+   "fbx": "Left leg",
+   "glb": "L_MiddleB_jnt_042_63",
+   "dist": 0.09377
+  },
+  {
+   "fbx": "Neck",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.18575
+  },
+  {
+   "fbx": "Right Arm",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.21296
+  },
+  {
+   "fbx": "Right Ear",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.05528
+  },
+  {
+   "fbx": "Right Ear Ring",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.11825
+  },
+  {
+   "fbx": "Right Ear Ring_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.13512
+  },
+  {
+   "fbx": "Right Elbow",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.34486
+  },
+  {
+   "fbx": "Right EyeBall",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.0929
+  },
+  {
+   "fbx": "Right EyeBall_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.08465
+  },
+  {
+   "fbx": "Right Foot",
+   "glb": "R_Eye_jnt_end_096_25",
+   "dist": 0.09589
+  },
+  {
+   "fbx": "Right Hand",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.48196
+  },
+  {
+   "fbx": "Right Index 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.54599
+  },
+  {
+   "fbx": "Right Index 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57102
+  },
+  {
+   "fbx": "Right Index 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57785
+  },
+  {
+   "fbx": "Right Index 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.6099
+  },
+  {
+   "fbx": "Right Knee",
+   "glb": "R_Earing_jnt_022_36",
+   "dist": 0.29063
+  },
+  {
+   "fbx": "Right Lower EyeLID",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.0929
+  },
+  {
+   "fbx": "Right Lower EyeLID_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.08465
+  },
+  {
+   "fbx": "Right Middle 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.547
+  },
+  {
+   "fbx": "Right Middle 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.5714
+  },
+  {
+   "fbx": "Right Middle 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.5789
+  },
+  {
+   "fbx": "Right Middle 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.61102
+  },
+  {
+   "fbx": "Right Pinky 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.54572
+  },
+  {
+   "fbx": "Right Pinky 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57023
+  },
+  {
+   "fbx": "Right Pinky 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57761
+  },
+  {
+   "fbx": "Right Pinky 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.6097
+  },
+  {
+   "fbx": "Right Ring 1",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.54716
+  },
+  {
+   "fbx": "Right Ring 2",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.5696
+  },
+  {
+   "fbx": "Right Ring 3",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.57896
+  },
+  {
+   "fbx": "Right Ring 3_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.60925
+  },
+  {
+   "fbx": "Right Shoulder",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.20153
+  },
+  {
+   "fbx": "Right Thumb 1",
+   "glb": "R_PinkyB_jnt_056_85",
+   "dist": 0.50726
+  },
+  {
+   "fbx": "Right Thumb 2",
+   "glb": "R_PinkyB_jnt_056_85",
+   "dist": 0.50998
+  },
+  {
+   "fbx": "Right Thumb 3",
+   "glb": "R_PinkyB_jnt_056_85",
+   "dist": 0.51109
+  },
+  {
+   "fbx": "Right Thumb 3_end",
+   "glb": "R_PinkyB_jnt_056_85",
+   "dist": 0.51703
+  },
+  {
+   "fbx": "Right Toe",
+   "glb": "R_Eye_jnt_end_096_25",
+   "dist": 0.10889
+  },
+  {
+   "fbx": "Right Toe_end",
+   "glb": "R_Eye_jnt_end_096_25",
+   "dist": 0.15996
+  },
+  {
+   "fbx": "Right Upper EyeLID",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.0929
+  },
+  {
+   "fbx": "Right Upper EyeLID_end",
+   "glb": "GLTF_created_0_rootJoint",
+   "dist": 0.08465
+  },
+  {
+   "fbx": "Right leg",
+   "glb": "R_MiddleB_jnt_058_88",
+   "dist": 0.09377
+  },
+  {
+   "fbx": "Spine",
+   "glb": "Root_jnt_03_8",
+   "dist": 0.0
+  },
+  {
+   "fbx": "Tail 1",
+   "glb": "FrontHairC_jnt_026_42",
+   "dist": 0.1511
+  },
+  {
+   "fbx": "Tail 2",
+   "glb": "Snout_Jiggle_jnt_034_52",
+   "dist": 0.2216
+  },
+  {
+   "fbx": "Tail 3",
+   "glb": "Snout_Jiggle_jnt_034_52",
+   "dist": 0.29294
+  },
+  {
+   "fbx": "Tail 4",
+   "glb": "Snout_Jiggle_jnt_034_52",
+   "dist": 0.36464
+  },
+  {
+   "fbx": "Tail 5",
+   "glb": "Snout_Jiggle_jnt_034_52",
+   "dist": 0.43651
+  },
+  {
+   "fbx": "Tail 5_end",
+   "glb": "Snout_Jiggle_jnt_034_52",
+   "dist": 0.51632
+  }
+ ]
+}
