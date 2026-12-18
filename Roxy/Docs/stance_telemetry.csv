@@ -1,3 +1,4 @@
 t,heightPct,pelvisY,comCm,tiltDeg,brainOn,physics
-1.0,100,0.863,0.5,2.1,1,Script
-2.0,100,0.863,2.2,1.7,1,Script
+1.0,100,0.863,0.7,1.5,1,Script
+2.0,100,0.863,2.1,1.6,1,Script
+3.0,100,0.863,1.8,1.5,1,Script

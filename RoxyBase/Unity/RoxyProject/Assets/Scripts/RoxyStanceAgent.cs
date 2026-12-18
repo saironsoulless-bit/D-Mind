@@ -987,6 +987,40 @@ public class RoxyStanceAgent : Agent
     {
         if (!perturbEnabled) return;
 
+        // ===== RAN 23: РАЗДЕЛЬНЫЕ ПАРАМЕТРЫ ТОЛЧКОВ ПО ТИПУ ЭПИЗОДА =====
+        // Walk-эпизоды (динамика, менее устойчиво): свой курикулум 4 -> 40 Н·с.
+        // Rehearsal-стойки (REF_A / IDLE): прежний стойковый режим до 120 Н·с —
+        // страховка, чтобы не разучить оплаченную стойку под жёсткими толчками.
+        // Порог успеха: success = 60% медианы выживания, но НЕ НИЖЕ floor (5 с):
+        // пока медиана < 5 с — толчки не усиливаются (ждём стабильного шага).
+        bool walkMode = walkEpisodeMode;
+        float maxI = walkMode ? perturbMaxWalk : perturbMax;
+        float stepI = walkMode ? perturbStepWalk : 2f;
+        float startI = walkMode ? perturbStartWalk : perturbStart;
+        float successNeed = Mathf.Max(perturbSuccessFloor, perturbSuccessFrac * holdMedianSec);
+        // медиана выживания по последним эпизодам (окно 31)
+        _episodeTimes.Add(_episodeTime);
+        if (_episodeTimes.Count > 31) _episodeTimes.RemoveAt(0);
+        {
+            var tmp = new System.Collections.Generic.List<float>(_episodeTimes);
+            tmp.Sort();
+            holdMedianSec = tmp[tmp.Count / 2];
+        }
+        _perturbWindow.Add(_episodeTime);
+        if (_perturbWindow.Count > 40) _perturbWindow.RemoveAt(0);
+        if (holdMedianSec < perturbSuccessFloor) { LastPerturb = perturbImpulse; return; }
+        if (_perturbWindow.Count < 20) return;
+
+        float avgWalk = 0f;
+        for (int i = 0; i < _perturbWindow.Count; i++) avgWalk += _perturbWindow[i];
+        avgWalk /= _perturbWindow.Count;
+        if (avgWalk >= successNeed && perturbImpulse < maxI)
+            perturbImpulse = Mathf.Min(maxI, perturbImpulse + stepI);
+        else if (avgWalk < successNeed * 0.7f && perturbImpulse > Mathf.Max(startI, _perturbFloor))
+            perturbImpulse = Mathf.Max(Mathf.Max(startI, _perturbFloor), perturbImpulse * 0.8f);
+        LastPerturb = perturbImpulse;
+        return;
+
         // RAN16: окно 40 эпизодов, рост только при среднем >= 12 с, откат x0.8
         // при среднем < 8 с; после первого достижения 10 Н вниз не опускаемся.
         _perturbWindow.Add(_episodeTime);
@@ -1010,6 +1044,16 @@ public class RoxyStanceAgent : Agent
         LastPerturb = perturbImpulse;
     }
     float _perturbFloor = 0f;
+    // ---- RAN 23: раздельные толчки по типу эпизода + floor порога успеха ----
+    /// <summary>Эпизод относится к walk-режиму (свой курикулум толчков 4→40 Н·с).</summary>
+    public bool walkEpisodeMode = false;
+    public float perturbStartWalk = 4f;
+    public float perturbStepWalk = 2f;
+    public float perturbMaxWalk = 40f;
+    public float perturbSuccessFloor = 5f;     // медиана выживания, ниже которой толчки не растут
+    public float perturbSuccessFrac = 0.6f;    // success = 60% медианы выживания
+    float holdMedianSec = 0f;                  // медиана выживания (обновляется в EndPerturb-статистике)
+    public System.Collections.Generic.List<float> _episodeTimes = new System.Collections.Generic.List<float>();
     System.Collections.Generic.List<float> _perturbWindow = new System.Collections.Generic.List<float>();
     public float LastPerturb { get; private set; }
     public float LastRecoverPaid { get; private set; }
