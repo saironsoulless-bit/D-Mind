@@ -4349,6 +4349,71 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
+--- !u!1 &715336253
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 715336255}
+  - component: {fileID: 715336254}
+  m_Layer: 0
+  m_Name: BallShooter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &715336254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 715336253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5d9d46b27543d645907f6185980550b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallShooter
+  target: {fileID: 3944499279718094914}
+  aimAt: {fileID: 4709543475641909812}
+  autoFire: 1
+  minInterval: 3
+  maxInterval: 5
+  firstShotDelay: 1.5
+  impactScale: 0.35
+  rampEpisodes: 800
+  ballMassMin: 14
+  ballMassMax: 30
+  ballRadiusMin: 0.22
+  ballRadiusMax: 0.36
+  speedMin: 5
+  speedMax: 8.5
+  distanceMin: 4
+  distanceMax: 7
+  elevationMinDeg: 2
+  elevationMaxDeg: 55
+  aimSpreadY: 0.25
+  aimSpreadDeg: 5
+  ballLifetime: 7
+--- !u!4 &715336255
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 715336253}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &726279002
 GameObject:
   m_ObjectHideFlags: 0
@@ -9359,71 +9424,6 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
---- !u!1 &1956063693
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1956063695}
-  - component: {fileID: 1956063694}
-  m_Layer: 0
-  m_Name: BallShooter
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1956063694
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1956063693}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b5d9d46b27543d645907f6185980550b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BallShooter
-  target: {fileID: 3944499279718094914}
-  aimAt: {fileID: 4709543475641909812}
-  autoFire: 1
-  minInterval: 3
-  maxInterval: 5
-  firstShotDelay: 1.5
-  impactScale: 0.35
-  rampEpisodes: 800
-  ballMassMin: 14
-  ballMassMax: 30
-  ballRadiusMin: 0.22
-  ballRadiusMax: 0.36
-  speedMin: 5
-  speedMax: 8.5
-  distanceMin: 4
-  distanceMax: 7
-  elevationMinDeg: 2
-  elevationMaxDeg: 55
-  aimSpreadY: 0.25
-  aimSpreadDeg: 5
-  ballLifetime: 7
---- !u!4 &1956063695
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1956063693}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1981049418
 GameObject:
   m_ObjectHideFlags: 0
@@ -16701,8 +16701,8 @@ GameObject:
   - component: {fileID: 4464894201008603898}
   - component: {fileID: 4464894201008603907}
   - component: {fileID: 4464894201008603906}
+  - component: {fileID: 4464894201008603905}
   - component: {fileID: 4464894201008603904}
-  - component: {fileID: 4464894201008603908}
   m_Layer: 0
   m_Name: ROXY_MASTER
   m_TagString: Untagged
@@ -17680,8 +17680,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoxyStanceHud
   agent: {fileID: 4464894201008603906}
-  shooter: {fileID: 1956063694}
+  shooter: {fileID: 715336254}
   show: 1
+--- !u!114 &4464894201008603905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4464894201008603896}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a5c9d521e5ef4759a8246a07d52221e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.DecisionRequester
+  DecisionPeriod: 1
+  DecisionStep: 0
+  TakeActionsBetweenDecisions: 1
 --- !u!114 &4464894201008603906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17701,8 +17716,8 @@ MonoBehaviour:
   rig: {fileID: 4464894201008603903}
   muscles: {fileID: 4464894201008603901}
   balance: {fileID: 4464894201008603900}
-  shooter: {fileID: 1956063694}
-  episodeSeconds: 15
+  shooter: {fileID: 715336254}
+  episodeSeconds: 60
   maxTiltDeg: 65
   fallHeightFrac: 0.4
   heightWeight: 1
@@ -17816,6 +17831,7 @@ MonoBehaviour:
   postReward: 1.5
   postSharp: 3
   supportEmptyFalls: 1
+  refLog: 1
   LastActionsDump: 
   LastTeacher: []
   LastTeacherShare: 0
@@ -17881,33 +17897,15 @@ MonoBehaviour:
     VectorActionDescriptions: []
     VectorActionSpaceType: 1
     hasUpgradedBrainParametersWithActionSpec: 1
-  m_Model: {fileID: 0}
+  m_Model: {fileID: 5022602860645237092, guid: 91dad97a99cb80841859bb56238b5116, type: 3}
   m_InferenceDevice: 0
-  m_BehaviorType: 1
+  m_BehaviorType: 2
   m_BehaviorName: RoxyStance
   TeamId: 0
   m_UseChildSensors: 1
   m_UseChildActuators: 1
-  m_DeterministicInference: 0
+  m_DeterministicInference: 1
   m_ObservableAttributeHandling: 0
---- !u!114 &4464894201008603908
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4464894201008603896}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c838bfafaff537d4fb7d1a39a33b9b1e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RoxyHoldPose
-  muscles: {fileID: 4464894201008603901}
-  balance: {fileID: 4464894201008603900}
-  rig: {fileID: 4464894201008603903}
-  stanceWidth: 0.228
-  captureTime: 0
-  logPath: C:\SAIRON\RoxyBase\Docs\ref_pose.log
 --- !u!1 &4571450723568592396
 GameObject:
   m_ObjectHideFlags: 0
@@ -31861,4 +31859,4 @@ SceneRoots:
   - {fileID: 218213789}
   - {fileID: 3944499279718094914}
   - {fileID: 1640377912}
-  - {fileID: 1956063695}
+  - {fileID: 715336255}

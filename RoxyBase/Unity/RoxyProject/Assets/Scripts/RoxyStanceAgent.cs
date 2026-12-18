@@ -1,4 +1,4 @@
-﻿using Unity.MLAgents;
+using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Sensors;
 using UnityEngine;
@@ -719,7 +719,8 @@ public class RoxyStanceAgent : Agent
     // RAN19: 84 + руки (8 суставов x3) + контакты (6) + локальная геометрия
     // кистей/стоп (12) + скорость ЦМ и наклон мгновенные/EMA (8) +
     // флаг REF (1) + ошибка позы корпуса (3) = 138.
-    public const int ObsSize = 138;
+    // RAN 22: 138 + 2 (флаги IDLE/RIGHT; REF_A — старый флаг) + 39 (цели 13 суставов × 3 оси)
+    public const int ObsSize = 179;
     public static int ActionSize => LegJoints.Length * 2;   // 20 (10 суставов)
 
     // ---- RAN19 ----
@@ -750,47 +751,165 @@ public class RoxyStanceAgent : Agent
     // Референсы корпуса: REF_A — симметричная стойка (углы в радианах от позы
     // покоя), REF_B — поза с опорой на одну ногу. Эпизод получает один из них
     // (50/50) и держит весь эпизод.
-    // ЗАМЕР (RoxyRefPoseProbe): в позе покоя модели Neck = +12.8°, Head = -12.7° по X
-    // (голова слегка наклонена вперёд — анатомическая стойка). REF_A = эта поза.
-    static readonly float[][] RefA = new float[][]
+    // ================= RAN 20: REF_A / REF_B ИЗ ЛОГОВ =================
+    // Источники истины (единственные): Docs/ref_pose.log (REF_A, утверждён)
+    // и Docs/ref_pose_B.log (REF_B, снят с клона IDLE на t=4.35 с, одна опора).
+    // Трекинг — только Chest/Neck/Head, руки и ноги свободны.
+    // Углы — МИРОВЫЕ (от гравитации): pitch_fwd = atan2(up.z, |up.y|) в градусах,
+    // получены применением локальных углов логов на тело Roxy (RoxyRefWorldPitch):
+    //   REF_A: Chest -1.25°, Neck 12.26°, Head -1.47°
+    //   REF_B: Chest  3.78°, Neck 16.82°, Head  4.43°
+    // (REF_B: корпус вперёд 3.8° — поза естественного покоя с опорой на одну ногу).
+    // ============ RAN 21: ЦЕЛИ — ЛОКАЛЬНЫЕ УГЛЫ 13 СУСТАВОВ ИЗ ЛОГОВ ============
+    // Источник истины: Docs/ref_pose.log (REF_A) и Docs/ref_pose_B.log (REF_B),
+    // значения ЛОКАЛЬНЫЕ (localRotation.eulerAngles), радианы, оси X/Y/Z.
+    // Никакого пересчёта в мировые углы (все мировые цели удалены как устаревшие).
+    // Порядок: Hips, Spine, Chest, Neck, Head, L/R Shoulder, L/R Arm, L/R Elbow, L/R Hand.
+    public static readonly string[] RefJoints = {
+        "Hips", "Spine", "Chest", "Neck", "Head",
+        "Left Shoulder", "Right Shoulder", "Left Arm", "Right Arm",
+        "Left Elbow", "Right Elbow", "Left Hand", "Right Hand" };
+    static readonly float[][] RefA_local = new float[][]   // 13 x (x,y,z) рад
     {
-        new[] { -0.002f, 0f, 0f },   // Chest  (~-0.1°)
-        new[] { 0.223f, 0f, 0f },    // Neck   (+12.8°)
-        new[] { -0.222f, 0f, 0f },   // Head   (-12.7°)
+        new[] { -1.5670f, -1.3384f,  1.3180f },   // Hips
+        new[] { -0.0108f,  3.1416f,  3.1370f },   // Spine
+        new[] {  0.0083f, -0.0007f, -0.0028f },   // Chest
+        new[] {  0.2369f,  0.0013f,  0.0018f },   // Neck
+        new[] { -0.2404f, -0.0006f,  0.0009f },   // Head
+        new[] { -1.3264f, -2.2849f, -2.4431f },   // Left Shoulder
+        new[] { -1.3276f,  2.2901f,  2.4375f },   // Right Shoulder
+        new[] { -1.2165f, -0.1674f,  0.0055f },   // Left Arm
+        new[] { -1.2179f,  0.1675f, -0.0062f },   // Right Arm
+        new[] {  0.0011f, -0.0974f,  0.0217f },   // Left Elbow
+        new[] {  0.0009f,  0.0974f, -0.0223f },   // Right Elbow
+        new[] { -0.2639f, -0.1320f, -0.1216f },   // Left Hand
+        new[] { -0.2396f,  0.1246f,  0.1349f },   // Right Hand
     };
-    static readonly float[][] RefB = new float[][]
+    static readonly float[][] RefB_local = new float[][]
     {
-        new[] { 0.06f, 0f, 0f },     // Chest: наклон корпуса вперёд 3.4° (опора на одну ногу)
-        new[] { -0.07f, 0f, 0f },    // Neck: компенсация (голова ровнее)
-        new[] { -0.02f, 0f, 0f },    // Head: чуть вперёд
+        new[] { -1.5708f,  0.0000f,  0.0000f },   // Hips
+        new[] { -0.0300f,  3.1392f,  3.0900f },   // Spine
+        new[] {  0.0559f,  0.0036f, -0.1074f },   // Chest
+        new[] {  0.2282f,  0.0120f, -0.0043f },   // Neck
+        new[] { -0.2176f,  0.0132f, -0.0071f },   // Head
+        new[] { -1.0857f, -1.7421f, -2.8218f },   // Left Shoulder
+        new[] { -1.3135f,  1.8963f,  2.8514f },   // Right Shoulder
+        new[] { -0.7415f, -0.4903f,  0.1678f },   // Left Arm
+        new[] { -0.8520f,  0.4875f, -0.2129f },   // Right Arm
+        new[] { -0.0096f,  0.0227f,  0.3974f },   // Left Elbow
+        new[] { -0.0011f, -0.0048f, -0.3846f },   // Right Elbow
+        new[] { -0.1226f,  0.3902f, -0.1378f },   // Left Hand
+        new[] { -0.3247f, -0.0325f,  0.0149f },   // Right Hand
     };
     public int RefIndex { get { return _refIndex; } }
-    public float[] RefPoseAngles
+    public string RefName { get { return _refIndex == 0 ? "REF_A" : (_refIndex == 1 ? "IDLE_L" : "IDLE_R"); } }
+    /// <summary>Писать в лог выбранную позу каждого эпизода (для плеера/замера).</summary>
+    public bool refLog = true;
+    // ---- ПЛЕЕР: ручное переключение позы (1 — REF_A, 2 — REF_B, -1 — случайно 50/50) ----
+    int _forcedRef = -1;
+    public int ForcedRefIndex { get { return _forcedRef; } }
+    public void ForceRef(int idx)
     {
-        get { return _refIndex == 0 ? RefA[0] : RefB[0]; }
+        _forcedRef = (idx >= 0 && idx <= 2) ? idx : -1;
     }
-    public float RefTarget(int jointIdx)
+    /// <summary>Смена позы на лету: выставить референс и перезапустить эпизод.</summary>
+    public void ForceRefAndRestart(int idx)
     {
-        var t = _refIndex == 0 ? RefA : RefB;
-        return t[Mathf.Clamp(jointIdx, 0, t.Length - 1)][0];
+        _forcedRef = (idx >= 0 && idx <= 2) ? idx : -1;
+        if (isActiveAndEnabled) EndEpisode();
     }
+    // ================= RAN 22: КОМАНДА «СМИРНО» / IDLE-ЛЕВО / IDLE-ПРАВО =================
+    // Команды (RefIndex): 0 — REF_A (статика, Docs/ref_pose.log);
+    //                     1 — IDLE-лево (клип RoxyIdleClip, вес ~70/30 на левую ногу);
+    //                     2 — IDLE-право (тот же клип, зеркало: L<->R, Y и Z инвертируются, X сохраняется).
+    public bool ran22Clip = false;
+    float _clipT;
+    public float ClipTime { get { return _clipT; } }
+    public int ClipFrameIndex
+    {
+        get { int n = RoxyIdleClip.Frames - 1; return ((int)(_clipT * RoxyIdleClip.Fps)) % n; }
+    }
+    /// <summary>Зеркальное отображение кадра: L<->R, Y и Z инвертируются, X (сагитталь) сохраняется.</summary>
+    static readonly int[] MirrorMap = { 0, 1, 2, 3, 4, 6, 5, 8, 7, 10, 9, 12, 11 };
+    public static float[][] MirrorTargets(float[][] src)
+    {
+        var m = new float[13][];
+        for (int i = 0; i < 13; i++)
+        {
+            var s = src[MirrorMap[i]];
+            m[i] = new[] { s[0], -s[1], -s[2] };   // X сохраняется, Y/Z инвертируются
+        }
+        return m;
+    }
+    /// <summary>Цели активного референса на текущий кадр (13 суставов × 3 оси, рад).</summary>
+    public float[][] RefLocal
+    {
+        get
+        {
+            if (!ran22Clip || _refIndex == 0) return RefA_local;
+            var fr = RoxyIdleClip.Frame(ClipFrameIndex);
+            return _refIndex == 1 ? fr : MirrorTargets(fr);
+        }
+    }
+    public float RefLocalAngle(int jointIdx, int axis)
+    {
+        return RefLocal[Mathf.Clamp(jointIdx, 0, 12)][Mathf.Clamp(axis, 0, 2)];
+    }
+    /// <summary>Угол цели клипа по X на кадре (для замера «ошибка от клипа по кадрам»).</summary>
+    public float ClipTargetX(int jointIdx) { return RefLocal[Mathf.Clamp(jointIdx, 0, 12)][0]; }
 
-    /// <summary>Угол сустава корпуса в мировых осях (рад) минус референс.</summary>
+    /// <summary>
+    /// Ошибка трекинга (рад) = ФАКТИЧЕСКИЙ ЛОКАЛЬНЫЙ УГОЛ минус ЭТАЛОННЫЙ (из лога).
+    /// Локальные углы по X (сагитталь) в радианах; ref — из Docs/ref_pose.log /
+    /// ref_pose_B.log (REF_A / REF_B). Мировые цели удалены.
+    /// Знак: при сдвиге вперёд (+0.2) ошибка +0.2 → корректирующее направление −0.2
+    /// (против сдвига, «наклон назад»).
+    /// </summary>
     public float RefPoseError(string joint)
     {
         Transform tr = FindBone(transform, joint);
         if (tr == null) return 0f;
-        Vector3 e = tr.localRotation.eulerAngles;
-        if (e.x > 180f) e.x -= 360f;
-        if (e.y > 180f) e.y -= 360f;
-        if (e.z > 180f) e.z -= 360f;
         int idx = 0;
         for (int i = 0; i < BodyTrackJoints.Length; i++) if (BodyTrackJoints[i] == joint) idx = i;
-        // ВАЖНО: кивок (наклон вперёд/назад) — это X (сагитталь), а не Z (крен).
-        // Раньше брали e.z — трекинг мерил боковой крен вместо кивка.
-        return Mathf.Deg2Rad * e.x - (_refIndex == 0 ? RefA[idx][0] : RefB[idx][0]);
+        // индекс сустава в полной таблице 13 (Chest=2, Neck=3, Head=4)
+        int full = joint == "Chest" ? 2 : joint == "Neck" ? 3 : joint == "Head" ? 4 : 2;
+        float cur = LocalXRad(tr);
+        float refX = RefLocal[full][0];
+        return cur - refX;
     }
 
+    /// <summary>Локальный угол по X (сагитталь, рад) с разворотом в [-π, π].</summary>
+    static float LocalXRad(Transform tr)
+    {
+        Vector3 e = tr.localRotation.eulerAngles;
+        if (e.x > 180f) e.x -= 360f;
+        return e.x * Mathf.Deg2Rad;
+    }
+
+    /// <summary>Эталонный локальный угол по X (рад) для трекаемого сустава.</summary>
+    public float RefTargetLocalRad(string joint)
+    {
+        int full = joint == "Chest" ? 2 : joint == "Neck" ? 3 : joint == "Head" ? 4 : 2;
+        return RefLocal[full][0];
+    }
+
+    /// <summary>
+    /// Постурный член награды БЕЗ домножения на dt: exp(-k*mean_err^2),
+    /// mean_err = (2*err_head^2 + err_neck^2 + err_chest^2)/4 (голова x2).
+    /// Используется в награде (postReward*post*dt) и в тесте градиента.
+    /// </summary>
+    public float PostureFit()
+    {
+        float sq = 0f;
+        for (int bi = 0; bi < BodyTrackJoints.Length; bi++)
+        {
+            float err = RefPoseError(BodyTrackJoints[bi]);
+            float wgt = BodyTrackJoints[bi] == "Head" ? 2f : 1f;
+            sq += wgt * err * err;
+        }
+        sq /= 4f;
+        return Mathf.Exp(-postSharp * sq);
+    }
     Transform[] _legs, _toes;
     Quaternion[] _rest;
     Transform _chest;
@@ -898,6 +1017,10 @@ public class RoxyStanceAgent : Agent
     public float LastProbe { get; private set; }
     public string LastActionsDump = "";
     float[] _lastA = new float[20];
+    /// <summary>Последние действия политики (для статистики в измерителе).</summary>
+    public float[] LastActions { get { return _lastA; } }
+    /// <summary>Сколько кадров агент реально получал действия.</summary>
+    public int ActionSteps { get { return _steps; } }
     public float LastSharpUpright { get; private set; }
     public float LastImitation { get; private set; }
     public float[] LastTeacher;
@@ -1055,6 +1178,25 @@ public class RoxyStanceAgent : Agent
 
         Physics.simulationMode = SimulationMode.FixedUpdate;
         Physics.gravity = new Vector3(0f, -9.81f, 0f);
+
+        // ПЛЕЕР/ЗАМЕР: -ref 0|1 — принудительный референс (иначе случайно 50/50)
+        {
+            var argv = System.Environment.GetCommandLineArgs();
+            for (int ai = 0; ai < argv.Length - 1; ai++)
+                if (argv[ai] == "-ref")
+                {
+                    int ri;
+                    if (int.TryParse(argv[ai + 1], out ri)) ForceRef(ri);
+                }
+            // RAN 22: клип IDLE (3 команды). Включается переменной окружения, чтобы
+            // не менять аргументы сборки; переопределяется флагом -clip 1.
+            // ВАЖНО: сериализованное значение (из сцены) НЕ затираем, если флага нет —
+            // только включаем по env или по -clip 1.
+            if (System.Environment.GetEnvironmentVariable("ROXY_RAN22_CLIP") == "1") ran22Clip = true;
+            for (int ai = 0; ai < argv.Length - 1; ai++)
+                if (argv[ai] == "-clip") ran22Clip = argv[ai + 1] == "1";
+            Debug.Log("[RAN22] ran22Clip=" + ran22Clip + " ObsSize=" + ObsSize);
+        }
 
         _legs = new Transform[LegJoints.Length];
         for (int i = 0; i < LegJoints.Length; i++) _legs[i] = FindBone(transform, LegJoints[i]);
@@ -1444,7 +1586,14 @@ public class RoxyStanceAgent : Agent
 
         // ---- КОМАНДА НА ЭПИЗОД: чередование режимов, ничего не забываем ----
         // RAN19: референс на весь эпизод (50/50 REF_A / REF_B), НЕ мигает внутри.
-        _refIndex = Random.value < 0.5f ? 0 : 1;
+        // ПЛЕЕР: если референс задан вручную (ForceRef), эпизод получает его,
+        // иначе — случайно 50/50 (как в обучении).
+        // RAN 22: REF_A / IDLE-лево / IDLE-право — поровну
+        _refIndex = _forcedRef >= 0 ? _forcedRef : (ran22Clip ? Random.Range(0, 3) : (Random.value < 0.5f ? 0 : 1));
+        _clipT = 0f;   // клип IDLE воспроизводится с начала каждого эпизода
+        if (refLog)
+            Debug.Log($"[REF] эпизод {_episodeIndex}: выбрана поза {(ran22Clip ? RefName : (_refIndex == 0 ? "REF_A" : "REF_B"))}" +
+                      (_forcedRef >= 0 ? " (принудительно)" : " (случайно 50/50)"));
         _emaComVel = Vector3.zero; _emaTiltFwd = 0f; _emaTiltSide = 0f;
         _comVelEma = Vector3.zero;
         LastSupportPoints = 0; LastSupportHull = 0; LastSupportDist = 0f; LastPostFit = 0f;
@@ -1769,10 +1918,24 @@ public class RoxyStanceAgent : Agent
         // ОШИБКА ПОЗЫ по трекаемым суставам КОРПУСА (Chest, Neck, Head).
         // Ноги и руки НЕ включаем — они свободны для ловли ЦМ.
         o.Add(_refIndex == 0 ? 1f : 0f);
+        {
+            // RAN 22: флаги режима — IDLE (любое направление) и IDLE-право
+            float idle = ran22Clip ? ((_refIndex == 1 || _refIndex == 2) ? 1f : 0f) : (_refIndex == 1 ? 0.5f : 0f);
+            o.Add(idle);
+            o.Add(ran22Clip && _refIndex == 2 ? 1f : 0f);
+        }
         for (int i = 0; i < BodyTrackJoints.Length; i++)
         {
             float err = RefPoseError(BodyTrackJoints[i]);
             o.Add(Mathf.Clamp(err / 0.6f, -1f, 1f));
+        }
+        // ---- RAN 22: ЦЕЛЕВЫЕ ЛОКАЛЬНЫЕ УГЛЫ ВСЕХ 13 СУСТАВОВ (текущий кадр клипа) ----
+        // Без этого у сети не было целей различать позы — первопричина «среднего арифметического».
+        {
+            var tg = RefLocal;
+            for (int ji = 0; ji < 13; ji++)
+                for (int ax = 0; ax < 3; ax++)
+                    o.Add(Mathf.Clamp(tg[ji][ax] / Mathf.PI, -1f, 1f));
         }
     }
 
@@ -1885,6 +2048,8 @@ public class RoxyStanceAgent : Agent
         for (int q = 0; q < a.Length && q < _lastA.Length; q++) _lastA[q] = a[q];
         LastActionsDump = $"{a[0]:F2},{a[4]:F2},{a[8]:F2}";
         _episodeTime += dt;
+        // RAN 22: время клипа IDLE идёт по времени эпизода, зациклено на 8 с
+        _clipT = _episodeTime;
         _decision++;
         _steps++;
 
@@ -2207,15 +2372,7 @@ public class RoxyStanceAgent : Agent
             // exp(-k * mean((q - q_ref)^2)), q в радианах.
             // RAN19c: голова в mean-ошибке с множителем x2:
             // mean_err = (2*err_head + err_neck + err_spine) / 4.
-            float sq = 0f;
-            for (int bi = 0; bi < BodyTrackJoints.Length; bi++)
-            {
-                float err = RefPoseError(BodyTrackJoints[bi]);
-                float wgt = BodyTrackJoints[bi] == "Head" ? 2f : 1f;
-                sq += wgt * err * err;
-            }
-            sq /= 4f;
-            float post = Mathf.Exp(-postSharp * sq);
+            float post = PostureFit();
             LastPostFit = post;
             AddReward(postReward * post * dt);
         }

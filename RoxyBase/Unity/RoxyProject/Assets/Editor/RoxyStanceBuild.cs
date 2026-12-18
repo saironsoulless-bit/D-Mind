@@ -169,6 +169,24 @@ public static class RoxyStanceBuild
         Finish(c);
     }
 
+    // ---- ПЛЕЕР «RAN 21c LIVE»: длинный эпизод (60 с) + переключение позы [ / ] ----
+    public static void BuildViewLive()
+    {
+        string model = ArgValue("-model");
+        string secsArg = ArgValue("-secs");
+        float secs = secsArg != null ? float.Parse(secsArg, System.Globalization.CultureInfo.InvariantCulture) : 60f;
+        int c = PrepareModel(model);
+        if (c == 0) c = BuildScene(false, "Assets/MLModels/" + Path.GetFileName(model), false);
+        if (c == 0)
+        {
+            var live = GameObject.Find("ROXY_MASTER");
+            var ag = live != null ? live.GetComponent<RoxyStanceAgent>() : null;
+            if (ag != null) { ag.episodeSeconds = secs; L($"ПЛЕЕР LIVE: эпизод {secs} с"); }
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            c = BuildPlayer(MeasureScene, @"C:\SAIRON\RoxyBase\Players\ROXY_RAN21C_LIVE", "RoxyStanceView.exe");
+        }
+        Finish(c);
+    }
     static int PrepareModel(string model)
     {
         if (string.IsNullOrEmpty(model) || !File.Exists(model))
@@ -331,7 +349,7 @@ public static class RoxyStanceBuild
         agent.compareStabilizer = ArgValue("-cmpstab") == "1";
         agent.actionDump = ArgValue("-actdump") == "1";
         // RAN19: новая награда — ЦМ над полигоном контактов + трекинг позы корпуса
-        agent.ran19Reward = ArgValue("-ran19") == "1";
+        agent.ran19Reward = ArgValue("-ran19") == "1" || ArgValue("-clip") == "1";
         if (agent.ran19Reward)
         {
             agent.imitationEnabled = false; agent.assistEnabled = false;
@@ -341,7 +359,13 @@ public static class RoxyStanceBuild
             agent.comVelPenalty = 0f; agent.recoverNoPerturb = false;
             agent.perturbEnabled = false;
             agent.neckOmegaPenalty = 2.5f; agent.headTiltPenalty = 0.05f; agent.chestTiltPenalty = 0.02f;
-            L($"RAN19c: баланс {agent.supportReward}*exp(-20*d_ЦМ_до_полигона) + поза(corpus, head x2) {agent.postReward}*exp(-3*mean_err^2) - EMA скорость ЦМ 0.5 + штрафы шеи/головы");
+            // RAN 21: цели — ЛОКАЛЬНЫЕ углы из логов, w_post=6.0
+            agent.postReward = 6.0f;
+            // RAN 21c: штраф за резкость УБРАН полностью (w_rate = 0).
+            agent.actionRatePenalty = 0f;
+            // RAN 22: клип IDLE (3 команды: REF_A / IDLE-лево / IDLE-право), 179 наблюдений
+            agent.ran22Clip = ArgValue("-clip") == "1";
+            L($"RAN21: REF_A/REF_B локальные углы из логов 50/50; w_post={agent.postReward}; баланс {agent.supportReward}*exp(-20*d) + поза exp(-3*mean_err^2, head x2)");
         }
         // BC-политика в C# (обход ONNX): -bcweights <файл> [ -bcscale 1 ]
         {
@@ -612,6 +636,11 @@ public static class RoxyStanceBuild
             var m = AssetDatabase.LoadAssetAtPath<Unity.InferenceEngine.ModelAsset>(modelAssetPath);
             if (m == null) { L($"не смог загрузить модель {modelAssetPath}"); return 1; }
             bp.Model = m;
+            // ДЕТЕРМИНИРОВАННЫЙ ИНФЕРЕНС: mean действия (без сэмплирования).
+            // Плеер (view, withMeasure=false) — всегда ON; замер — только с -det 1
+            // (старый протокол замера шёл со сэмплированием, чтобы сравнивать как есть).
+            bp.DeterministicInference = ArgValue("-det") == "1" || !withMeasure;
+            L($"deterministic inference: {(bp.DeterministicInference ? "ON (mean действия)" : "OFF (сэмплирование, старый протокол)")}");
         }
         else bp.Model = null;
 

@@ -1,0 +1,258 @@
+{
+ "W_Glamrock_Roxy_PounceAntic": {
+  "frames": 12,
+  "fps": 30,
+  "compared": 59,
+  "stats": {
+   "non_tail": {
+    "n": 54,
+    "max_deg": 4.5167,
+    "median_of_max_deg": 1.66005,
+    "p95_max_deg": 3.4466449999999993,
+    "over_1deg": 36,
+    "worst": [
+     [
+      "Right Hand",
+      {
+       "max_deg": 4.5167,
+       "mean_deg": 1.5555
+      }
+     ],
+     [
+      "Left Upper EyeLID",
+      {
+       "max_deg": 3.5316,
+       "mean_deg": 1.1213
+      }
+     ],
+     [
+      "Right Upper EyeLID",
+      {
+       "max_deg": 3.5316,
+       "mean_deg": 1.1215
+      }
+     ],
+     [
+      "Right Middle 1",
+      {
+       "max_deg": 3.4009,
+       "mean_deg": 0.91
+      }
+     ],
+     [
+      "Right Pinky 1",
+      {
+       "max_deg": 3.266,
+       "mean_deg": 0.9058
+      }
+     ],
+     [
+      "Left Pinky 1",
+      {
+       "max_deg": 3.1569,
+       "mean_deg": 0.9323
+      }
+     ],
+     [
+      "Left Middle 1",
+      {
+       "max_deg": 3.05,
+       "mean_deg": 0.8205
+      }
+     ],
+     [
+      "Right Index 1",
+      {
+       "max_deg": 2.5879,
+       "mean_deg": 0.7723
+      }
+     ]
+    ]
+   },
+   "tail": {
+    "n": 5,
+    "max_deg": 88.3209,
+    "median_of_max_deg": 27.5099,
+    "p95_max_deg": 76.40403999999998,
+    "over_1deg": 5,
+    "worst": [
+     [
+      "Tail 5",
+      {
+       "max_deg": 88.3209,
+       "mean_deg": 84.4067
+      }
+     ],
+     [
+      "Tail 3",
+      {
+       "max_deg": 28.7366,
+       "mean_deg": 26.2085
+      }
+     ],
+     [
+      "Tail 2",
+      {
+       "max_deg": 27.5099,
+       "mean_deg": 25.6009
+      }
+     ],
+     [
+      "Tail 1",
+      {
+       "max_deg": 26.949,
+       "mean_deg": 24.806
+      }
+     ],
+     [
+      "Tail 4",
+      {
+       "max_deg": 21.1471,
+       "mean_deg": 14.3411
+      }
+     ]
+    ]
+   }
+  },
+  "robust": {
+   "non_tail": {
+    "inliers_le5deg": 54,
+    "max_deg": 4.5167,
+    "median_of_max_deg": 1.66005
+   },
+   "tail": {
+    "inliers_le5deg": 0,
+    "max_deg": null,
+    "median_of_max_deg": null
+   }
+  }
+ },
+ "W_Roxy_Idle_LOOP": {
+  "frames": 355,
+  "fps": 30,
+  "compared": 59,
+  "stats": {
+   "non_tail": {
+    "n": 54,
+    "max_deg": 15.0451,
+    "median_of_max_deg": 1.80205,
+    "p95_max_deg": 14.592079999999997,
+    "over_1deg": 34,
+    "worst": [
+     [
+      "Right Lower EyeLID",
+      {
+       "max_deg": 15.0451,
+       "mean_deg": 0.8443
+      }
+     ],
+     [
+      "Right EyeBall",
+      {
+       "max_deg": 14.9984,
+       "mean_deg": 0.6307
+      }
+     ],
+     [
+      "Right Upper EyeLID",
+      {
+       "max_deg": 14.9514,
+       "mean_deg": 0.751
+      }
+     ],
+     [
+      "Left Lower EyeLID",
+      {
+       "max_deg": 14.3986,
+       "mean_deg": 0.8024
+      }
+     ],
+     [
+      "Left EyeBall",
+      {
+       "max_deg": 14.2956,
+       "mean_deg": 0.5839
+      }
+     ],
+     [
+      "Left Upper EyeLID",
+      {
+       "max_deg": 14.1785,
+       "mean_deg": 0.7029
+      }
+     ],
+     [
+      "Head",
+      {
+       "max_deg": 13.9751,
+       "mean_deg": 0.9582
+      }
+     ],
+     [
+      "Right Ear",
+      {
+       "max_deg": 6.6899,
+       "mean_deg": 0.4934
+      }
+     ]
+    ]
+   },
+   "tail": {
+    "n": 5,
+    "max_deg": 85.119,
+    "median_of_max_deg": 25.0929,
+    "p95_max_deg": 73.21091999999999,
+    "over_1deg": 5,
+    "worst": [
+     [
+      "Tail 5",
+      {
+       "max_deg": 85.119,
+       "mean_deg": 85.0017
+      }
+     ],
+     [
+      "Tail 3",
+      {
+       "max_deg": 25.5786,
+       "mean_deg": 25.1875
+      }
+     ],
+     [
+      "Tail 2",
+      {
+       "max_deg": 25.0929,
+       "mean_deg": 25.0124
+      }
+     ],
+     [
+      "Tail 1",
+      {
+       "max_deg": 25.0511,
+       "mean_deg": 24.9996
+      }
+     ],
+     [
+      "Tail 4",
+      {
+       "max_deg": 11.8201,
+       "mean_deg": 10.71
+      }
+     ]
+    ]
+   }
+  },
+  "robust": {
+   "non_tail": {
+    "inliers_le5deg": 46,
+    "max_deg": 4.7249,
+    "median_of_max_deg": 1.4726
+   },
+   "tail": {
+    "inliers_le5deg": 0,
+    "max_deg": null,
+    "median_of_max_deg": null
+   }
+  }
+ }
+}

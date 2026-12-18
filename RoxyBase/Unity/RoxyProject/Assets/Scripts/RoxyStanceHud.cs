@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// HUD «ЧИСТАЯ СТОЙКА»: режим один — стоять. Видно высоту таза, наклон,
@@ -53,8 +53,17 @@ public class RoxyStanceHud : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F) && shooter != null) shooter.autoFire = !shooter.autoFire;
         // 1 — полная сила лодыжки, 2 — 40%. Проверка гипотезы: стойка
         // обучена под полную силу, и ослабление сбивает её с толку.
-        if (Input.GetKeyDown(KeyCode.Alpha1)) agent.muscles.ankleForceScale = 1.0f;
-        if (Input.GetKeyDown(KeyCode.Alpha2)) agent.muscles.ankleForceScale = 0.4f;
+        // ПЛЕЕР (RAN 21c): 1 — REF_A (смирно), 2 — REF_B (IDLE), 0 — случайно 50/50.
+        // Поза применяется сразу: выставляем референс и перезапускаем эпизод.
+        if (agent != null)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1)) { agent.ForceRefAndRestart(0); _path = 0f; _flips = 0; }
+            if (Input.GetKeyDown(KeyCode.Alpha2)) { agent.ForceRefAndRestart(1); _path = 0f; _flips = 0; }
+            if (Input.GetKeyDown(KeyCode.Alpha0)) { agent.ForceRef(-1); agent.EndEpisode(); _path = 0f; _flips = 0; }
+        }
+        // сила лодыжки — на 3 / 4 (в этом плеере не нужна, оставлена для других)
+        if (Input.GetKeyDown(KeyCode.Alpha3)) agent.muscles.ankleForceScale = 1.0f;
+        if (Input.GetKeyDown(KeyCode.Alpha4)) agent.muscles.ankleForceScale = 0.4f;
 
         if (agent != null)
         {

@@ -79,3 +79,5 @@ _tmp_pip/
 acl-recovery/
 Roxy/_old_Stage17_Motion/
 RoxyBase/.git
+# ===== Диагностика ретаргета: тяжёлые копии билда (level0/sharedassets) — не в git =====
+RoxyDiag_Retarget/stage12_copy/

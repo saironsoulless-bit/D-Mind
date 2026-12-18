@@ -1,0 +1,8420 @@
+{
+ "\\SAIRON\\RoxyDiag_Retarget\\Roxy_master_T-Pose_Tail.fbx": {
+  "objects": [
+   "Armature",
+   "Body"
+  ],
+  "armature": "Armature",
+  "bones": [
+   {
+    "name": "Hips",
+    "path": "Hips",
+    "parent": null,
+    "head": [
+     -0.0,
+     0.0012,
+     1.0592
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     1.0,
+     0.0225,
+     0.0,
+     -1.0,
+     -0.0,
+     2.9639,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Spine",
+    "path": "Hips/Spine",
+    "parent": "Hips",
+    "head": [
+     -0.0,
+     0.0012,
+     1.0592
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     -0.0012,
+     -1.0,
+     0.0225,
+     -0.0,
+     1.0,
+     -0.0012,
+     2.9639,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Chest",
+    "path": "Hips/Spine/Chest",
+    "parent": "Spine",
+    "head": [
+     -0.0,
+     0.001,
+     1.2227
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     0.0,
+     -0.0,
+     0.0009,
+     -1.0,
+     0.022,
+     -0.0,
+     1.0,
+     0.0009,
+     3.421,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Neck",
+    "path": "Hips/Spine/Chest/Neck",
+    "parent": "Chest",
+    "head": [
+     -0.0,
+     0.0012,
+     1.4229
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     0.0,
+     -0.0,
+     -0.2206,
+     -0.9754,
+     0.0225,
+     -0.0,
+     0.9754,
+     -0.2206,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Head",
+    "path": "Hips/Spine/Chest/Neck/Head",
+    "parent": "Neck",
+    "head": [
+     -0.0,
+     -0.0228,
+     1.5289
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     -1.0,
+     -0.0445,
+     -0.0,
+     1.0,
+     -0.0,
+     4.2775,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Jaw",
+    "path": "Hips/Spine/Chest/Neck/Head/Jaw",
+    "parent": "Head",
+    "head": [
+     -0.0,
+     -0.0864,
+     1.5725
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     0.0,
+     -0.0,
+     -0.9859,
+     0.1674,
+     -0.2223,
+     -0.0,
+     -0.1674,
+     -0.9859,
+     4.3997,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Jaw_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Jaw/Jaw_end",
+    "parent": "Jaw",
+    "head": [
+     -0.0,
+     -0.2626,
+     1.5426
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     -0.9859,
+     0.1674,
+     -0.7152,
+     -0.0,
+     -0.1674,
+     -0.9859,
+     4.316,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left EyeBall",
+    "path": "Hips/Spine/Chest/Neck/Head/Left EyeBall",
+    "parent": "Head",
+    "head": [
+     0.0505,
+     -0.128,
+     1.6714
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left EyeBall_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left EyeBall/Left EyeBall_end",
+    "parent": "Left EyeBall",
+    "head": [
+     0.0505,
+     -0.128,
+     1.7073
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Upper EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Upper EyeLID",
+    "parent": "Head",
+    "head": [
+     0.0505,
+     -0.128,
+     1.6714
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Upper EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Upper EyeLID/Left Upper EyeLID_end",
+    "parent": "Left Upper EyeLID",
+    "head": [
+     0.0505,
+     -0.128,
+     1.7073
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Lower EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Lower EyeLID",
+    "parent": "Head",
+    "head": [
+     0.0505,
+     -0.128,
+     1.6714
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Lower EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Lower EyeLID/Left Lower EyeLID_end",
+    "parent": "Left Lower EyeLID",
+    "head": [
+     0.0505,
+     -0.128,
+     1.7073
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right EyeBall",
+    "path": "Hips/Spine/Chest/Neck/Head/Right EyeBall",
+    "parent": "Head",
+    "head": [
+     -0.0505,
+     -0.128,
+     1.6714
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right EyeBall_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right EyeBall/Right EyeBall_end",
+    "parent": "Right EyeBall",
+    "head": [
+     -0.0505,
+     -0.128,
+     1.7073
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Upper EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Upper EyeLID",
+    "parent": "Head",
+    "head": [
+     -0.0505,
+     -0.128,
+     1.6714
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Upper EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Upper EyeLID/Right Upper EyeLID_end",
+    "parent": "Right Upper EyeLID",
+    "head": [
+     -0.0505,
+     -0.128,
+     1.7073
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Lower EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Lower EyeLID",
+    "parent": "Head",
+    "head": [
+     -0.0505,
+     -0.128,
+     1.6714
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Lower EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Lower EyeLID/Right Lower EyeLID_end",
+    "parent": "Right Lower EyeLID",
+    "head": [
+     -0.0505,
+     -0.128,
+     1.7073
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear",
+    "parent": "Head",
+    "head": [
+     0.0915,
+     -0.0302,
+     1.7495
+    ],
+    "matrix_local": [
+     0.2059,
+     0.8422,
+     -0.4984,
+     0.2559,
+     -0.8422,
+     -0.1069,
+     -0.5285,
+     -0.0653,
+     -0.4984,
+     0.5285,
+     0.6872,
+     4.8947,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear Ring",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear/Left Ear Ring",
+    "parent": "Left Ear",
+    "head": [
+     0.2022,
+     -0.0387,
+     1.795
+    ],
+    "matrix_local": [
+     0.6585,
+     0.5822,
+     0.4768,
+     0.5657,
+     -0.5822,
+     -0.0072,
+     0.813,
+     -0.089,
+     0.4768,
+     -0.813,
+     0.3343,
+     5.0219,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear Ring_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear/Left Ear Ring/Left Ear Ring_end",
+    "parent": "Left Ear Ring",
+    "head": [
+     0.2368,
+     -0.0391,
+     1.7468
+    ],
+    "matrix_local": [
+     0.6585,
+     0.5822,
+     0.4768,
+     0.6623,
+     -0.5822,
+     -0.0072,
+     0.813,
+     -0.0902,
+     0.4768,
+     -0.813,
+     0.3343,
+     4.8871,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear",
+    "parent": "Head",
+    "head": [
+     -0.0915,
+     -0.0302,
+     1.7495
+    ],
+    "matrix_local": [
+     0.2058,
+     -0.8422,
+     0.4984,
+     -0.2559,
+     0.8422,
+     -0.1069,
+     -0.5285,
+     -0.0653,
+     0.4984,
+     0.5285,
+     0.6873,
+     4.8947,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear Ring",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear/Right Ear Ring",
+    "parent": "Right Ear",
+    "head": [
+     -0.2022,
+     -0.0387,
+     1.795
+    ],
+    "matrix_local": [
+     0.6585,
+     -0.5823,
+     -0.4768,
+     -0.5657,
+     0.5823,
+     -0.0072,
+     0.813,
+     -0.089,
+     -0.4768,
+     -0.813,
+     0.3343,
+     5.0219,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear Ring_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear/Right Ear Ring/Right Ear Ring_end",
+    "parent": "Right Ear Ring",
+    "head": [
+     -0.2368,
+     -0.0391,
+     1.7468
+    ],
+    "matrix_local": [
+     0.6585,
+     -0.5823,
+     -0.4768,
+     -0.6623,
+     0.5823,
+     -0.0072,
+     0.813,
+     -0.0902,
+     -0.4768,
+     -0.813,
+     0.3343,
+     4.8871,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 1",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1",
+    "parent": "Head",
+    "head": [
+     -0.0071,
+     -0.1013,
+     1.7908
+    ],
+    "matrix_local": [
+     0.5499,
+     0.6152,
+     -0.5649,
+     -0.0199,
+     -0.6152,
+     -0.1591,
+     -0.7721,
+     -0.264,
+     -0.5649,
+     0.7721,
+     0.291,
+     5.0101,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 2",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2",
+    "parent": "Green Hair 1",
+    "head": [
+     0.0344,
+     -0.112,
+     1.8428
+    ],
+    "matrix_local": [
+     -0.0347,
+     0.943,
+     0.3309,
+     0.0961,
+     -0.943,
+     -0.1405,
+     0.3016,
+     -0.294,
+     0.3309,
+     -0.3016,
+     0.8941,
+     5.1557,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 3",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3",
+    "parent": "Green Hair 2",
+    "head": [
+     0.151,
+     -0.1294,
+     1.8055
+    ],
+    "matrix_local": [
+     0.8686,
+     0.3195,
+     0.3787,
+     0.4224,
+     -0.3195,
+     -0.2228,
+     0.921,
+     -0.3426,
+     0.3787,
+     -0.921,
+     -0.0914,
+     5.0514,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 4",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3/Green Hair 4",
+    "parent": "Green Hair 3",
+    "head": [
+     0.1763,
+     -0.147,
+     1.7326
+    ],
+    "matrix_local": [
+     0.917,
+     -0.2272,
+     -0.3278,
+     0.4932,
+     0.2272,
+     -0.378,
+     0.8975,
+     -0.392,
+     -0.3278,
+     -0.8975,
+     -0.295,
+     4.8474,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 4_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3/Green Hair 4/Green Hair 4_end",
+    "parent": "Green Hair 4",
+    "head": [
+     0.1605,
+     -0.1733,
+     1.6702
+    ],
+    "matrix_local": [
+     0.917,
+     -0.2272,
+     -0.3278,
+     0.4491,
+     0.2272,
+     -0.378,
+     0.8975,
+     -0.4654,
+     -0.3278,
+     -0.8975,
+     -0.295,
+     4.6729,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 1",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1",
+    "parent": "Head",
+    "head": [
+     -0.0,
+     0.0659,
+     1.7346
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.6434,
+     0.7655,
+     0.2035,
+     0.0,
+     -0.7655,
+     0.6434,
+     4.853,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 2",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2",
+    "parent": "Back Hair 1",
+    "head": [
+     -0.0,
+     0.1664,
+     1.615
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     0.1882,
+     0.9821,
+     0.4848,
+     -0.0,
+     -0.9821,
+     0.1882,
+     4.5184,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 3",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3",
+    "parent": "Back Hair 2",
+    "head": [
+     -0.0,
+     0.2056,
+     1.4105
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.1104,
+     0.9939,
+     0.5943,
+     0.0,
+     -0.9939,
+     0.1104,
+     3.9466,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 4",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3/Back Hair 4",
+    "parent": "Back Hair 3",
+    "head": [
+     -0.0,
+     0.224,
+     1.2453
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.0844,
+     0.9964,
+     0.6457,
+     0.0,
+     -0.9964,
+     0.0844,
+     3.4843,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 4_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3/Back Hair 4/Back Hair 4_end",
+    "parent": "Back Hair 4",
+    "head": [
+     -0.0,
+     0.2389,
+     1.0684
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     0.0844,
+     0.9964,
+     0.6876,
+     0.0,
+     -0.9964,
+     0.0844,
+     2.9895,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Shoulder",
+    "path": "Hips/Spine/Chest/Left Shoulder",
+    "parent": "Chest",
+    "head": [
+     0.1391,
+     -0.0069,
+     1.4229
+    ],
+    "matrix_local": [
+     0.0256,
+     0.9871,
+     0.1579,
+     0.389,
+     -0.9871,
+     0.0,
+     0.1599,
+     0.0,
+     0.1579,
+     -0.1599,
+     0.9744,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Arm",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm",
+    "parent": "Left Shoulder",
+    "head": [
+     0.1748,
+     -0.0069,
+     1.4172
+    ],
+    "matrix_local": [
+     0.0167,
+     0.9999,
+     -0.0021,
+     0.489,
+     -0.9999,
+     0.0167,
+     -0.0021,
+     0.0,
+     -0.0021,
+     0.0021,
+     1.0,
+     3.9651,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Elbow",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow",
+    "parent": "Left Arm",
+    "head": [
+     0.5154,
+     -0.0012,
+     1.4179
+    ],
+    "matrix_local": [
+     -0.0026,
+     1.0,
+     0.003,
+     1.4418,
+     -1.0,
+     -0.0026,
+     0.003,
+     0.0159,
+     0.003,
+     -0.003,
+     1.0,
+     3.9671,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Hand",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand",
+    "parent": "Left Elbow",
+    "head": [
+     0.7915,
+     -0.0019,
+     1.4171
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.2139,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0139,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9648,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9132,
+     0.0388,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0029,
+     1.0,
+     0.0023,
+     2.5545,
+     -1.0,
+     -0.0029,
+     0.0023,
+     0.1279,
+     0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2",
+    "parent": "Left Pinky 1",
+    "head": [
+     0.9597,
+     0.0387,
+     1.4164
+    ],
+    "matrix_local": [
+     0.0096,
+     1.0,
+     -0.0013,
+     2.6846,
+     -1.0,
+     0.0096,
+     -0.0013,
+     0.1275,
+     -0.0013,
+     0.0013,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2/Left Pinky 3",
+    "parent": "Left Pinky 2",
+    "head": [
+     0.9737,
+     0.0388,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0,
+     2.7236,
+     -1.0,
+     -0.0022,
+     0.0,
+     0.1279,
+     0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2/Left Pinky 3/Left Pinky 3_end",
+    "parent": "Left Pinky 3",
+    "head": [
+     1.0342,
+     0.0387,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0,
+     2.8928,
+     -1.0,
+     -0.0022,
+     -0.0,
+     0.1275,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9161,
+     -0.0056,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0029,
+     1.0,
+     0.0023,
+     2.5626,
+     -1.0,
+     -0.0029,
+     0.0023,
+     0.0035,
+     0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2",
+    "parent": "Left Middle 1",
+    "head": [
+     0.9624,
+     -0.0058,
+     1.4164
+    ],
+    "matrix_local": [
+     0.0095,
+     0.9999,
+     -0.0088,
+     2.6921,
+     -0.9999,
+     0.0095,
+     -0.0089,
+     0.0031,
+     -0.0088,
+     0.0089,
+     0.9999,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2/Left Middle 3",
+    "parent": "Left Middle 2",
+    "head": [
+     0.9766,
+     -0.0056,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.7318,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0035,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2/Left Middle 3/Left Middle 3_end",
+    "parent": "Left Middle 3",
+    "head": [
+     1.0371,
+     -0.0058,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.901,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0031,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9126,
+     -0.049,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0028,
+     1.0,
+     0.0022,
+     2.5528,
+     -1.0,
+     -0.0028,
+     0.0022,
+     -0.1179,
+     0.0022,
+     -0.0022,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2",
+    "parent": "Left Index 1",
+    "head": [
+     0.9602,
+     -0.0492,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0012,
+     2.6858,
+     -1.0,
+     -0.0,
+     -0.0001,
+     -0.1182,
+     -0.0001,
+     -0.0012,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2/Left Index 3",
+    "parent": "Left Index 2",
+    "head": [
+     0.9731,
+     -0.0492,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0,
+     2.7219,
+     -1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     -0.0003,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2/Left Index 3/Left Index 3_end",
+    "parent": "Left Index 3",
+    "head": [
+     1.0336,
+     -0.0492,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0,
+     2.8911,
+     -1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     -0.0003,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1",
+    "parent": "Left Hand",
+    "head": [
+     0.8369,
+     -0.0702,
+     1.4109
+    ],
+    "matrix_local": [
+     0.3282,
+     -0.0028,
+     0.9446,
+     2.3411,
+     0.0028,
+     -1.0,
+     -0.004,
+     -0.1772,
+     0.9446,
+     0.004,
+     -0.3282,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2",
+    "parent": "Left Thumb 1",
+    "head": [
+     0.8368,
+     -0.1173,
+     1.4111
+    ],
+    "matrix_local": [
+     -0.2573,
+     0.0158,
+     0.9662,
+     2.3407,
+     -0.0158,
+     -0.9998,
+     0.0121,
+     -0.3088,
+     0.9662,
+     -0.0121,
+     0.2575,
+     3.9481,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2/Left Thumb 3",
+    "parent": "Left Thumb 2",
+    "head": [
+     0.837,
+     -0.1307,
+     1.4109
+    ],
+    "matrix_local": [
+     0.3283,
+     -0.0022,
+     -0.9446,
+     2.3413,
+     -0.0036,
+     -1.0,
+     0.0011,
+     -0.3464,
+     -0.9446,
+     0.0031,
+     -0.3283,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2/Left Thumb 3/Left Thumb 3_end",
+    "parent": "Left Thumb 3",
+    "head": [
+     0.8369,
+     -0.1912,
+     1.4111
+    ],
+    "matrix_local": [
+     0.3258,
+     -0.0022,
+     -0.9455,
+     2.3409,
+     -0.0036,
+     -1.0,
+     0.0011,
+     -0.5155,
+     -0.9454,
+     0.0031,
+     -0.3258,
+     3.9482,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9166,
+     0.0187,
+     1.4169
+    ],
+    "matrix_local": [
+     -0.0358,
+     0.9994,
+     0.0,
+     2.5639,
+     -0.9994,
+     -0.0358,
+     0.0,
+     0.0715,
+     0.0,
+     -0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2",
+    "parent": "Left Ring 1",
+    "head": [
+     0.9592,
+     0.0172,
+     1.4169
+    ],
+    "matrix_local": [
+     -0.037,
+     0.9993,
+     -0.0,
+     2.683,
+     -0.9993,
+     -0.037,
+     -0.0,
+     0.0673,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2/Left Ring 3",
+    "parent": "Left Ring 2",
+    "head": [
+     0.9769,
+     0.0165,
+     1.4169
+    ],
+    "matrix_local": [
+     0.0115,
+     0.9999,
+     -0.0,
+     2.7326,
+     -0.9999,
+     0.0115,
+     0.0,
+     0.0654,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2/Left Ring 3/Left Ring 3_end",
+    "parent": "Left Ring 3",
+    "head": [
+     1.0339,
+     0.0172,
+     1.4169
+    ],
+    "matrix_local": [
+     0.0115,
+     0.9999,
+     -0.0,
+     2.8921,
+     -0.9999,
+     0.0115,
+     -0.0,
+     0.0673,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Shoulder",
+    "path": "Hips/Spine/Chest/Right Shoulder",
+    "parent": "Chest",
+    "head": [
+     -0.1391,
+     -0.0069,
+     1.4229
+    ],
+    "matrix_local": [
+     0.0256,
+     -0.9871,
+     -0.1579,
+     -0.389,
+     0.9871,
+     0.0,
+     0.1599,
+     0.0,
+     -0.1579,
+     -0.1599,
+     0.9744,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Arm",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm",
+    "parent": "Right Shoulder",
+    "head": [
+     -0.1748,
+     -0.0069,
+     1.4172
+    ],
+    "matrix_local": [
+     0.0167,
+     -0.9999,
+     0.0021,
+     -0.489,
+     0.9999,
+     0.0167,
+     -0.0021,
+     0.0,
+     0.0021,
+     0.0021,
+     1.0,
+     3.9651,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Elbow",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow",
+    "parent": "Right Arm",
+    "head": [
+     -0.5154,
+     -0.0012,
+     1.4179
+    ],
+    "matrix_local": [
+     -0.0026,
+     -1.0,
+     -0.003,
+     -1.4418,
+     1.0,
+     -0.0026,
+     0.003,
+     0.0159,
+     -0.003,
+     -0.003,
+     1.0,
+     3.9671,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Hand",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand",
+    "parent": "Right Elbow",
+    "head": [
+     -0.7915,
+     -0.0019,
+     1.4171
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.2139,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0139,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9648,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.9132,
+     0.0388,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0029,
+     -1.0,
+     -0.0023,
+     -2.5545,
+     1.0,
+     -0.0029,
+     0.0023,
+     0.1279,
+     -0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2",
+    "parent": "Right Pinky 1",
+    "head": [
+     -0.9597,
+     0.0387,
+     1.4164
+    ],
+    "matrix_local": [
+     0.0096,
+     -1.0,
+     0.0012,
+     -2.6846,
+     1.0,
+     0.0096,
+     -0.0013,
+     0.1275,
+     0.0012,
+     0.0013,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2/Right Pinky 3",
+    "parent": "Right Pinky 2",
+    "head": [
+     -0.9737,
+     0.0388,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0,
+     -2.7236,
+     1.0,
+     -0.0022,
+     0.0,
+     0.1279,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2/Right Pinky 3/Right Pinky 3_end",
+    "parent": "Right Pinky 3",
+    "head": [
+     -1.0342,
+     0.0387,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0,
+     -2.8928,
+     1.0,
+     -0.0022,
+     -0.0,
+     0.1275,
+     0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.9161,
+     -0.0056,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0029,
+     -1.0,
+     -0.0023,
+     -2.5626,
+     1.0,
+     -0.0029,
+     0.0023,
+     0.0035,
+     -0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2",
+    "parent": "Right Middle 1",
+    "head": [
+     -0.9624,
+     -0.0058,
+     1.4164
+    ],
+    "matrix_local": [
+     0.0095,
+     -0.9999,
+     0.0087,
+     -2.6921,
+     0.9999,
+     0.0095,
+     -0.0088,
+     0.0031,
+     0.0087,
+     0.0088,
+     0.9999,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2/Right Middle 3",
+    "parent": "Right Middle 2",
+    "head": [
+     -0.9766,
+     -0.0056,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.7318,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0035,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2/Right Middle 3/Right Middle 3_end",
+    "parent": "Right Middle 3",
+    "head": [
+     -1.0371,
+     -0.0058,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.901,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0031,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.9126,
+     -0.049,
+     1.4165
+    ],
+    "matrix_local": [
+     -0.0028,
+     -1.0,
+     -0.0022,
+     -2.5528,
+     1.0,
+     -0.0028,
+     0.0022,
+     -0.1179,
+     -0.0022,
+     -0.0022,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2",
+    "parent": "Right Index 1",
+    "head": [
+     -0.9602,
+     -0.0492,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0,
+     -2.6858,
+     1.0,
+     -0.0,
+     0.0,
+     -0.1182,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2/Right Index 3",
+    "parent": "Right Index 2",
+    "head": [
+     -0.9731,
+     -0.0492,
+     1.4164
+    ],
+    "matrix_local": [
+     0.0,
+     -1.0,
+     -0.0001,
+     -2.7219,
+     1.0,
+     0.0,
+     -0.0003,
+     -0.1182,
+     0.0003,
+     -0.0001,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2/Right Index 3/Right Index 3_end",
+    "parent": "Right Index 3",
+    "head": [
+     -1.0336,
+     -0.0492,
+     1.4164
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0,
+     -2.8911,
+     1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     0.0003,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.8369,
+     -0.0702,
+     1.4109
+    ],
+    "matrix_local": [
+     0.3301,
+     0.0028,
+     -0.9439,
+     -2.3411,
+     -0.0028,
+     -1.0,
+     -0.004,
+     -0.1772,
+     -0.9439,
+     0.004,
+     -0.3301,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2",
+    "parent": "Right Thumb 1",
+    "head": [
+     -0.8368,
+     -0.1173,
+     1.4111
+    ],
+    "matrix_local": [
+     -0.2403,
+     -0.0157,
+     -0.9706,
+     -2.3407,
+     0.0157,
+     -0.9998,
+     0.0123,
+     -0.3088,
+     -0.9706,
+     -0.0123,
+     0.2405,
+     3.9481,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2/Right Thumb 3",
+    "parent": "Right Thumb 2",
+    "head": [
+     -0.837,
+     -0.1307,
+     1.4109
+    ],
+    "matrix_local": [
+     0.3237,
+     0.0022,
+     0.9461,
+     -2.3413,
+     0.0036,
+     -1.0,
+     0.0011,
+     -0.3464,
+     0.9461,
+     0.0031,
+     -0.3238,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2/Right Thumb 3/Right Thumb 3_end",
+    "parent": "Right Thumb 3",
+    "head": [
+     -0.8369,
+     -0.1912,
+     1.4111
+    ],
+    "matrix_local": [
+     0.3281,
+     0.0022,
+     0.9446,
+     -2.3409,
+     0.0036,
+     -1.0,
+     0.0011,
+     -0.5155,
+     0.9446,
+     0.0031,
+     -0.3281,
+     3.9482,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.9166,
+     0.0187,
+     1.4169
+    ],
+    "matrix_local": [
+     -0.0358,
+     -0.9994,
+     -0.0,
+     -2.5639,
+     0.9994,
+     -0.0358,
+     0.0,
+     0.0715,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2",
+    "parent": "Right Ring 1",
+    "head": [
+     -0.9592,
+     0.0172,
+     1.4169
+    ],
+    "matrix_local": [
+     -0.037,
+     -0.9993,
+     0.0,
+     -2.683,
+     0.9993,
+     -0.037,
+     -0.0,
+     0.0673,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2/Right Ring 3",
+    "parent": "Right Ring 2",
+    "head": [
+     -0.9769,
+     0.0165,
+     1.4169
+    ],
+    "matrix_local": [
+     0.0115,
+     -0.9999,
+     -0.0,
+     -2.7326,
+     0.9999,
+     0.0115,
+     0.0,
+     0.0654,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2/Right Ring 3/Right Ring 3_end",
+    "parent": "Right Ring 3",
+    "head": [
+     -1.0339,
+     0.0172,
+     1.4169
+    ],
+    "matrix_local": [
+     0.0115,
+     -0.9999,
+     0.0,
+     -2.8921,
+     0.9999,
+     0.0115,
+     -0.0,
+     0.0673,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left leg",
+    "path": "Hips/Left leg",
+    "parent": "Hips",
+    "head": [
+     0.1046,
+     0.0012,
+     0.9213
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     0.2927,
+     -0.0,
+     0.0,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     -0.0,
+     2.5781,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Knee",
+    "path": "Hips/Left leg/Left Knee",
+    "parent": "Left leg",
+    "head": [
+     0.1152,
+     0.0013,
+     0.5482
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     0.0122,
+     0.9999,
+     0.0229,
+     -0.0,
+     -0.9999,
+     0.0122,
+     1.5343,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Foot",
+    "path": "Hips/Left leg/Left Knee/Left Foot",
+    "parent": "Left Knee",
+    "head": [
+     0.1152,
+     0.0066,
+     0.1111
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.3222,
+     -0.0,
+     -0.8463,
+     0.5327,
+     0.0378,
+     0.0,
+     -0.5327,
+     -0.8463,
+     0.3118,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Toe",
+    "path": "Hips/Left leg/Left Knee/Left Foot/Left Toe",
+    "parent": "Left Foot",
+    "head": [
+     0.1152,
+     -0.0785,
+     0.0575
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     -1.0,
+     -0.0,
+     -0.2004,
+     -0.0,
+     -0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Toe_end",
+    "path": "Hips/Left leg/Left Knee/Left Foot/Left Toe/Left Toe_end",
+    "parent": "Left Toe",
+    "head": [
+     0.1152,
+     -0.1827,
+     0.0575
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     -1.0,
+     -0.0,
+     -0.4919,
+     -0.0,
+     -0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right leg",
+    "path": "Hips/Right leg",
+    "parent": "Hips",
+    "head": [
+     -0.1046,
+     0.0012,
+     0.9213
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     -0.2927,
+     -0.0,
+     0.0,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     -0.0,
+     2.5781,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Knee",
+    "path": "Hips/Right leg/Right Knee",
+    "parent": "Right leg",
+    "head": [
+     -0.1152,
+     0.0013,
+     0.5482
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.3222,
+     -0.0,
+     0.0123,
+     0.9999,
+     0.0229,
+     0.0,
+     -0.9999,
+     0.0123,
+     1.5343,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Foot",
+    "path": "Hips/Right leg/Right Knee/Right Foot",
+    "parent": "Right Knee",
+    "head": [
+     -0.1152,
+     0.0066,
+     0.1111
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.3222,
+     -0.0,
+     -0.8449,
+     0.5349,
+     0.0378,
+     -0.0,
+     -0.5349,
+     -0.8449,
+     0.3118,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Toe",
+    "path": "Hips/Right leg/Right Knee/Right Foot/Right Toe",
+    "parent": "Right Foot",
+    "head": [
+     -0.1152,
+     -0.0783,
+     0.0575
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     -0.3222,
+     0.0,
+     -1.0,
+     0.0,
+     -0.1999,
+     -0.0,
+     0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Toe_end",
+    "path": "Hips/Right leg/Right Knee/Right Foot/Right Toe/Right Toe_end",
+    "parent": "Right Toe",
+    "head": [
+     -0.1152,
+     -0.1824,
+     0.0575
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     -0.3222,
+     0.0,
+     -1.0,
+     0.0,
+     -0.491,
+     -0.0,
+     0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 1",
+    "path": "Hips/Tail 1",
+    "parent": "Hips",
+    "head": [
+     -0.0,
+     0.2626,
+     0.9844
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     1.0,
+     -0.0,
+     0.7537,
+     -0.0,
+     -0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 2",
+    "path": "Hips/Tail 1/Tail 2",
+    "parent": "Tail 1",
+    "head": [
+     -0.0,
+     0.3915,
+     0.9844
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     1.0,
+     -0.0,
+     1.1144,
+     -0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 3",
+    "path": "Hips/Tail 1/Tail 2/Tail 3",
+    "parent": "Tail 2",
+    "head": [
+     -0.0,
+     0.5205,
+     0.9844
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     1.0,
+     0.0,
+     1.4752,
+     -0.0,
+     -0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 4",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4",
+    "parent": "Tail 3",
+    "head": [
+     -0.0,
+     0.6495,
+     0.9844
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     1.0,
+     -0.0,
+     1.8359,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 5",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5",
+    "parent": "Tail 4",
+    "head": [
+     -0.0,
+     0.7784,
+     0.9844
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     1.0,
+     0.0,
+     2.1966,
+     -0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 5_end",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5/Tail 5_end",
+    "parent": "Tail 5",
+    "head": [
+     -0.0,
+     0.9214,
+     0.9844
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     1.0,
+     0.0,
+     2.5966,
+     0.0,
+     -0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "TipA",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5/TipA",
+    "parent": "Tail 5",
+    "head": [
+     -0.0,
+     0.9214,
+     0.9844
+    ],
+    "matrix_local": [
+     0.9771,
+     0.204,
+     0.0608,
+     -0.0,
+     -0.204,
+     0.8159,
+     0.541,
+     2.5966,
+     0.0608,
+     -0.541,
+     0.8389,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "TipB",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5/TipA/TipB",
+    "parent": "TipA",
+    "head": [
+     0.0146,
+     0.9798,
+     0.9458
+    ],
+    "matrix_local": [
+     0.9771,
+     0.204,
+     0.0608,
+     0.0408,
+     -0.204,
+     0.8159,
+     0.541,
+     2.7598,
+     0.0608,
+     -0.541,
+     0.8389,
+     2.6465,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "actions": []
+ },
+ "\\SAIRON\\RoxyDiag_Retarget\\T-Pose@Walking.fbx": {
+  "objects": [
+   "Armature",
+   "Body"
+  ],
+  "armature": "Armature",
+  "bones": [
+   {
+    "name": "Hips",
+    "path": "Hips",
+    "parent": null,
+    "head": [
+     0.0011,
+     -0.0004,
+     1.0441
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0225,
+     0.0,
+     -1.0,
+     0.0,
+     2.9639,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Spine",
+    "path": "Hips/Spine",
+    "parent": "Hips",
+    "head": [
+     0.0011,
+     -0.0004,
+     1.0441
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0012,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     -0.0012,
+     2.9639,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Chest",
+    "path": "Hips/Spine/Chest",
+    "parent": "Spine",
+    "head": [
+     0.0051,
+     -0.0033,
+     1.2074
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0009,
+     -1.0,
+     0.022,
+     0.0,
+     1.0,
+     0.0009,
+     3.421,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Neck",
+    "path": "Hips/Spine/Chest/Neck",
+    "parent": "Chest",
+    "head": [
+     0.0099,
+     -0.0065,
+     1.4076
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.2206,
+     -0.9754,
+     0.0225,
+     0.0,
+     0.9754,
+     -0.2206,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Head",
+    "path": "Hips/Spine/Chest/Neck/Head",
+    "parent": "Neck",
+    "head": [
+     0.0136,
+     -0.0322,
+     1.5131
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.0445,
+     0.0,
+     1.0,
+     -0.0,
+     4.2775,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Jaw",
+    "path": "Hips/Spine/Chest/Neck/Head/Jaw",
+    "parent": "Head",
+    "head": [
+     0.0176,
+     -0.0964,
+     1.5556
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.9859,
+     0.1674,
+     -0.2223,
+     0.0,
+     -0.1674,
+     -0.9859,
+     4.3997,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Jaw_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Jaw/Jaw_end",
+    "parent": "Jaw",
+    "head": [
+     0.0251,
+     -0.2719,
+     1.5226
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.9859,
+     0.1674,
+     -0.7152,
+     0.0,
+     -0.1674,
+     -0.9859,
+     4.316,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left EyeBall",
+    "path": "Hips/Spine/Chest/Neck/Head/Left EyeBall",
+    "parent": "Head",
+    "head": [
+     0.0723,
+     -0.1372,
+     1.6525
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left EyeBall_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left EyeBall/Left EyeBall_end",
+    "parent": "Left EyeBall",
+    "head": [
+     0.0732,
+     -0.1378,
+     1.6884
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Upper EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Upper EyeLID",
+    "parent": "Head",
+    "head": [
+     0.0723,
+     -0.1372,
+     1.6525
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Upper EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Upper EyeLID/Left Upper EyeLID_end",
+    "parent": "Left Upper EyeLID",
+    "head": [
+     0.0732,
+     -0.1378,
+     1.6884
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Lower EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Lower EyeLID",
+    "parent": "Head",
+    "head": [
+     0.0723,
+     -0.1372,
+     1.6525
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Lower EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Lower EyeLID/Left Lower EyeLID_end",
+    "parent": "Left Lower EyeLID",
+    "head": [
+     0.0732,
+     -0.1378,
+     1.6884
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right EyeBall",
+    "path": "Hips/Spine/Chest/Neck/Head/Right EyeBall",
+    "parent": "Head",
+    "head": [
+     -0.0284,
+     -0.1419,
+     1.6549
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right EyeBall_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right EyeBall/Right EyeBall_end",
+    "parent": "Right EyeBall",
+    "head": [
+     -0.0276,
+     -0.1425,
+     1.6907
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Upper EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Upper EyeLID",
+    "parent": "Head",
+    "head": [
+     -0.0284,
+     -0.1419,
+     1.6549
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Upper EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Upper EyeLID/Right Upper EyeLID_end",
+    "parent": "Right Upper EyeLID",
+    "head": [
+     -0.0276,
+     -0.1425,
+     1.6907
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Lower EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Lower EyeLID",
+    "parent": "Head",
+    "head": [
+     -0.0284,
+     -0.1419,
+     1.6549
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Lower EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Lower EyeLID/Right Lower EyeLID_end",
+    "parent": "Right Lower EyeLID",
+    "head": [
+     -0.0276,
+     -0.1425,
+     1.6907
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear",
+    "parent": "Head",
+    "head": [
+     0.1106,
+     -0.039,
+     1.7314
+    ],
+    "matrix_local": [
+     0.2059,
+     0.8422,
+     -0.4984,
+     0.2559,
+     -0.8422,
+     -0.1069,
+     -0.5285,
+     -0.0653,
+     -0.4984,
+     0.5285,
+     0.6872,
+     4.8947,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear Ring",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear/Left Ear Ring",
+    "parent": "Left Ear",
+    "head": [
+     0.2227,
+     -0.0429,
+     1.7741
+    ],
+    "matrix_local": [
+     0.6585,
+     0.5822,
+     0.4768,
+     0.5657,
+     -0.5822,
+     -0.0072,
+     0.813,
+     -0.089,
+     0.4768,
+     -0.813,
+     0.3343,
+     5.0219,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear Ring_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear/Left Ear Ring/Left Ear Ring_end",
+    "parent": "Left Ear Ring",
+    "head": [
+     0.2561,
+     -0.0409,
+     1.7251
+    ],
+    "matrix_local": [
+     0.6585,
+     0.5822,
+     0.4768,
+     0.6623,
+     -0.5822,
+     -0.0072,
+     0.813,
+     -0.0902,
+     0.4768,
+     -0.813,
+     0.3343,
+     4.8871,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear",
+    "parent": "Head",
+    "head": [
+     -0.0721,
+     -0.0476,
+     1.7356
+    ],
+    "matrix_local": [
+     0.2058,
+     -0.8422,
+     0.4984,
+     -0.2559,
+     0.8422,
+     -0.1069,
+     -0.5285,
+     -0.0653,
+     0.4984,
+     0.5285,
+     0.6873,
+     4.8947,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear Ring",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear/Right Ear Ring",
+    "parent": "Right Ear",
+    "head": [
+     -0.1812,
+     -0.062,
+     1.7835
+    ],
+    "matrix_local": [
+     0.6585,
+     -0.5823,
+     -0.4768,
+     -0.5657,
+     0.5823,
+     -0.0072,
+     0.813,
+     -0.089,
+     -0.4768,
+     -0.813,
+     0.3343,
+     5.0219,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear Ring_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear/Right Ear Ring/Right Ear Ring_end",
+    "parent": "Right Ear Ring",
+    "head": [
+     -0.2168,
+     -0.0632,
+     1.7361
+    ],
+    "matrix_local": [
+     0.6585,
+     -0.5823,
+     -0.4768,
+     -0.6623,
+     0.5823,
+     -0.0072,
+     0.813,
+     -0.0902,
+     -0.4768,
+     -0.813,
+     0.3343,
+     4.8871,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 1",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1",
+    "parent": "Head",
+    "head": [
+     0.0165,
+     -0.1152,
+     1.7736
+    ],
+    "matrix_local": [
+     0.5499,
+     0.6152,
+     -0.5649,
+     -0.0199,
+     -0.6152,
+     -0.1591,
+     -0.7721,
+     -0.264,
+     -0.5649,
+     0.7721,
+     0.291,
+     5.0101,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 2",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2",
+    "parent": "Green Hair 1",
+    "head": [
+     0.0596,
+     -0.1248,
+     1.8245
+    ],
+    "matrix_local": [
+     -0.0347,
+     0.943,
+     0.3309,
+     0.0961,
+     -0.943,
+     -0.1405,
+     0.3016,
+     -0.294,
+     0.3309,
+     -0.3016,
+     0.8941,
+     5.1557,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 3",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3",
+    "parent": "Green Hair 2",
+    "head": [
+     0.1761,
+     -0.1361,
+     1.7842
+    ],
+    "matrix_local": [
+     0.8686,
+     0.3195,
+     0.3787,
+     0.4224,
+     -0.3195,
+     -0.2228,
+     0.921,
+     -0.3426,
+     0.3787,
+     -0.921,
+     -0.0914,
+     5.0514,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 4",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3/Green Hair 4",
+    "parent": "Green Hair 3",
+    "head": [
+     0.2004,
+     -0.1513,
+     1.7104
+    ],
+    "matrix_local": [
+     0.917,
+     -0.2272,
+     -0.3278,
+     0.4932,
+     0.2272,
+     -0.378,
+     0.8975,
+     -0.392,
+     -0.3278,
+     -0.8975,
+     -0.295,
+     4.8474,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 4_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3/Green Hair 4/Green Hair 4_end",
+    "parent": "Green Hair 4",
+    "head": [
+     0.1843,
+     -0.1773,
+     1.648
+    ],
+    "matrix_local": [
+     0.917,
+     -0.2272,
+     -0.3278,
+     0.4491,
+     0.2272,
+     -0.378,
+     0.8975,
+     -0.4654,
+     -0.3278,
+     -0.8975,
+     -0.295,
+     4.6729,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 1",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1",
+    "parent": "Head",
+    "head": [
+     0.0144,
+     0.053,
+     1.7203
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.6434,
+     0.7655,
+     0.2035,
+     0.0,
+     -0.7655,
+     0.6434,
+     4.853,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 2",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2",
+    "parent": "Back Hair 1",
+    "head": [
+     0.0069,
+     0.1554,
+     1.6025
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     0.1882,
+     0.9821,
+     0.4848,
+     -0.0,
+     -0.9821,
+     0.1882,
+     4.5184,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 3",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3",
+    "parent": "Back Hair 2",
+    "head": [
+     0.0001,
+     0.1979,
+     1.3989
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.1104,
+     0.9939,
+     0.5943,
+     0.0,
+     -0.9939,
+     0.1104,
+     3.9466,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 4",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3/Back Hair 4",
+    "parent": "Back Hair 3",
+    "head": [
+     -0.0047,
+     0.219,
+     1.234
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.0844,
+     0.9964,
+     0.6457,
+     0.0,
+     -0.9964,
+     0.0844,
+     3.4843,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 4_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3/Back Hair 4/Back Hair 4_end",
+    "parent": "Back Hair 4",
+    "head": [
+     -0.0097,
+     0.2369,
+     1.0574
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     0.0844,
+     0.9964,
+     0.6876,
+     0.0,
+     -0.9964,
+     0.0844,
+     2.9895,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Shoulder",
+    "path": "Hips/Spine/Chest/Left Shoulder",
+    "parent": "Chest",
+    "head": [
+     0.1492,
+     -0.008,
+     1.4042
+    ],
+    "matrix_local": [
+     0.0256,
+     0.9871,
+     0.1579,
+     0.389,
+     -0.9871,
+     0.0,
+     0.1599,
+     0.0,
+     0.1579,
+     -0.1599,
+     0.9744,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Arm",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm",
+    "parent": "Left Shoulder",
+    "head": [
+     0.1847,
+     -0.0062,
+     1.3976
+    ],
+    "matrix_local": [
+     0.0167,
+     0.9999,
+     -0.0021,
+     0.489,
+     -0.9999,
+     0.0167,
+     -0.0021,
+     0.0,
+     -0.0021,
+     0.0021,
+     1.0,
+     3.9651,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Elbow",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow",
+    "parent": "Left Arm",
+    "head": [
+     0.5247,
+     0.0155,
+     1.3905
+    ],
+    "matrix_local": [
+     -0.0026,
+     1.0,
+     0.003,
+     1.4418,
+     -1.0,
+     -0.0026,
+     0.003,
+     0.0159,
+     0.003,
+     -0.003,
+     1.0,
+     3.9671,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Hand",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand",
+    "parent": "Left Elbow",
+    "head": [
+     0.8003,
+     0.0278,
+     1.3832
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.2139,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0139,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9648,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1",
+    "parent": "Left Hand",
+    "head": [
+     0.92,
+     0.0742,
+     1.3805
+    ],
+    "matrix_local": [
+     -0.0029,
+     1.0,
+     0.0023,
+     2.5545,
+     -1.0,
+     -0.0029,
+     0.0023,
+     0.1279,
+     0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2",
+    "parent": "Left Pinky 1",
+    "head": [
+     0.9664,
+     0.0763,
+     1.3793
+    ],
+    "matrix_local": [
+     0.0096,
+     1.0,
+     -0.0013,
+     2.6846,
+     -1.0,
+     0.0096,
+     -0.0013,
+     0.1275,
+     -0.0013,
+     0.0013,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2/Left Pinky 3",
+    "parent": "Left Pinky 2",
+    "head": [
+     0.9804,
+     0.0771,
+     1.379
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0,
+     2.7236,
+     -1.0,
+     -0.0022,
+     0.0,
+     0.1279,
+     0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2/Left Pinky 3/Left Pinky 3_end",
+    "parent": "Left Pinky 3",
+    "head": [
+     1.0408,
+     0.0798,
+     1.3776
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0,
+     2.8928,
+     -1.0,
+     -0.0022,
+     0.0,
+     0.1275,
+     0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1",
+    "parent": "Left Hand",
+    "head": [
+     0.925,
+     0.0299,
+     1.3797
+    ],
+    "matrix_local": [
+     -0.0029,
+     1.0,
+     0.0023,
+     2.5626,
+     -1.0,
+     -0.0029,
+     0.0023,
+     0.0035,
+     0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2",
+    "parent": "Left Middle 1",
+    "head": [
+     0.9712,
+     0.032,
+     1.3785
+    ],
+    "matrix_local": [
+     0.0095,
+     0.9999,
+     -0.0088,
+     2.6921,
+     -0.9999,
+     0.0095,
+     -0.0089,
+     0.0031,
+     -0.0088,
+     0.0089,
+     0.9999,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2/Left Middle 3",
+    "parent": "Left Middle 2",
+    "head": [
+     0.9854,
+     0.0328,
+     1.3783
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.7318,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0035,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2/Left Middle 3/Left Middle 3_end",
+    "parent": "Left Middle 3",
+    "head": [
+     1.0458,
+     0.0355,
+     1.3768
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.901,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0031,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9235,
+     -0.0136,
+     1.379
+    ],
+    "matrix_local": [
+     -0.0028,
+     1.0,
+     0.0022,
+     2.5528,
+     -1.0,
+     -0.0028,
+     0.0022,
+     -0.1179,
+     0.0022,
+     -0.0022,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2",
+    "parent": "Left Index 1",
+    "head": [
+     0.971,
+     -0.0115,
+     1.3778
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0012,
+     2.6858,
+     -1.0,
+     -0.0,
+     -0.0001,
+     -0.1182,
+     -0.0001,
+     -0.0012,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2/Left Index 3",
+    "parent": "Left Index 2",
+    "head": [
+     0.9839,
+     -0.0109,
+     1.3775
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0,
+     2.7219,
+     -1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     -0.0003,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2/Left Index 3/Left Index 3_end",
+    "parent": "Left Index 3",
+    "head": [
+     1.0443,
+     -0.008,
+     1.3761
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0,
+     2.8911,
+     -1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     -0.0003,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1",
+    "parent": "Left Hand",
+    "head": [
+     0.8488,
+     -0.0382,
+     1.3748
+    ],
+    "matrix_local": [
+     0.3282,
+     -0.0028,
+     0.9446,
+     2.3411,
+     0.0028,
+     -1.0,
+     -0.004,
+     -0.1772,
+     0.9446,
+     0.004,
+     -0.3282,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2",
+    "parent": "Left Thumb 1",
+    "head": [
+     0.8508,
+     -0.0852,
+     1.3742
+    ],
+    "matrix_local": [
+     -0.2573,
+     0.0158,
+     0.9662,
+     2.3407,
+     -0.0158,
+     -0.9998,
+     0.0121,
+     -0.3088,
+     0.9662,
+     -0.0121,
+     0.2575,
+     3.9481,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2/Left Thumb 3",
+    "parent": "Left Thumb 2",
+    "head": [
+     0.8516,
+     -0.0986,
+     1.3737
+    ],
+    "matrix_local": [
+     0.3287,
+     -0.0022,
+     -0.9444,
+     2.3413,
+     -0.0036,
+     -1.0,
+     0.0011,
+     -0.3464,
+     -0.9444,
+     0.0031,
+     -0.3287,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2/Left Thumb 3/Left Thumb 3_end",
+    "parent": "Left Thumb 3",
+    "head": [
+     0.8543,
+     -0.159,
+     1.3729
+    ],
+    "matrix_local": [
+     0.3277,
+     -0.0022,
+     -0.9448,
+     2.3409,
+     -0.0036,
+     -1.0,
+     0.0011,
+     -0.5155,
+     -0.9448,
+     0.0031,
+     -0.3278,
+     3.9482,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9243,
+     0.0542,
+     1.3805
+    ],
+    "matrix_local": [
+     -0.0358,
+     0.9994,
+     0.0,
+     2.5638,
+     -0.9994,
+     -0.0358,
+     0.0,
+     0.0715,
+     0.0,
+     -0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2",
+    "parent": "Left Ring 1",
+    "head": [
+     0.9669,
+     0.0547,
+     1.3794
+    ],
+    "matrix_local": [
+     -0.037,
+     0.9993,
+     -0.0,
+     2.683,
+     -0.9993,
+     -0.037,
+     -0.0,
+     0.0673,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2/Left Ring 3",
+    "parent": "Left Ring 2",
+    "head": [
+     0.9846,
+     0.0549,
+     1.379
+    ],
+    "matrix_local": [
+     0.0115,
+     0.9999,
+     -0.0,
+     2.7325,
+     -0.9999,
+     0.0115,
+     0.0,
+     0.0654,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2/Left Ring 3/Left Ring 3_end",
+    "parent": "Left Ring 3",
+    "head": [
+     1.0415,
+     0.0582,
+     1.3777
+    ],
+    "matrix_local": [
+     0.0115,
+     0.9999,
+     -0.0,
+     2.8921,
+     -0.9999,
+     0.0115,
+     -0.0,
+     0.0673,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Shoulder",
+    "path": "Hips/Spine/Chest/Right Shoulder",
+    "parent": "Chest",
+    "head": [
+     -0.1286,
+     -0.021,
+     1.4107
+    ],
+    "matrix_local": [
+     0.0256,
+     -0.9871,
+     -0.1579,
+     -0.389,
+     0.9871,
+     0.0,
+     0.1599,
+     0.0,
+     -0.1579,
+     -0.1599,
+     0.9744,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Arm",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm",
+    "parent": "Right Shoulder",
+    "head": [
+     -0.1644,
+     -0.0226,
+     1.4058
+    ],
+    "matrix_local": [
+     0.0167,
+     -0.9999,
+     0.0021,
+     -0.489,
+     0.9999,
+     0.0167,
+     -0.0021,
+     0.0,
+     0.0021,
+     0.0021,
+     1.0,
+     3.9651,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Elbow",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow",
+    "parent": "Right Arm",
+    "head": [
+     -0.5048,
+     -0.033,
+     1.4146
+    ],
+    "matrix_local": [
+     -0.0026,
+     -1.0,
+     -0.003,
+     -1.4418,
+     1.0,
+     -0.0026,
+     0.003,
+     0.0159,
+     -0.003,
+     -0.003,
+     1.0,
+     3.9671,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Hand",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand",
+    "parent": "Right Elbow",
+    "head": [
+     -0.7805,
+     -0.0467,
+     1.4202
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.2139,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0139,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9648,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.9039,
+     -0.0117,
+     1.4232
+    ],
+    "matrix_local": [
+     -0.0029,
+     -1.0,
+     -0.0023,
+     -2.5545,
+     1.0,
+     -0.0029,
+     0.0023,
+     0.1279,
+     -0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2",
+    "parent": "Right Pinky 1",
+    "head": [
+     -0.9504,
+     -0.014,
+     1.4241
+    ],
+    "matrix_local": [
+     0.0096,
+     -1.0,
+     0.0013,
+     -2.6846,
+     1.0,
+     0.0096,
+     -0.0013,
+     0.1275,
+     0.0012,
+     0.0013,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2/Right Pinky 3",
+    "parent": "Right Pinky 2",
+    "head": [
+     -0.9643,
+     -0.0145,
+     1.4245
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0,
+     -2.7236,
+     1.0,
+     -0.0022,
+     0.0,
+     0.1279,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2/Right Pinky 3/Right Pinky 3_end",
+    "parent": "Right Pinky 3",
+    "head": [
+     -1.0247,
+     -0.0175,
+     1.4259
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0,
+     -2.8928,
+     1.0,
+     -0.0022,
+     0.0,
+     0.1275,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.9048,
+     -0.0562,
+     1.4224
+    ],
+    "matrix_local": [
+     -0.0029,
+     -1.0,
+     -0.0023,
+     -2.5626,
+     1.0,
+     -0.0029,
+     0.0023,
+     0.0035,
+     -0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2",
+    "parent": "Right Middle 1",
+    "head": [
+     -0.951,
+     -0.0585,
+     1.4234
+    ],
+    "matrix_local": [
+     0.0095,
+     -0.9999,
+     0.0087,
+     -2.6921,
+     0.9999,
+     0.0095,
+     -0.0088,
+     0.0031,
+     0.0087,
+     0.0088,
+     0.9999,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2/Right Middle 3",
+    "parent": "Right Middle 2",
+    "head": [
+     -0.9652,
+     -0.0591,
+     1.4239
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.7318,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0035,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2/Right Middle 3/Right Middle 3_end",
+    "parent": "Right Middle 3",
+    "head": [
+     -1.0256,
+     -0.0621,
+     1.4252
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.901,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0031,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.8992,
+     -0.0994,
+     1.4216
+    ],
+    "matrix_local": [
+     -0.0028,
+     -1.0,
+     -0.0022,
+     -2.5528,
+     1.0,
+     -0.0028,
+     0.0022,
+     -0.1179,
+     -0.0022,
+     -0.0022,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2",
+    "parent": "Right Index 1",
+    "head": [
+     -0.9467,
+     -0.1018,
+     1.4226
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0,
+     -2.6858,
+     1.0,
+     -0.0,
+     0.0,
+     -0.1182,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2/Right Index 3",
+    "parent": "Right Index 2",
+    "head": [
+     -0.9596,
+     -0.1024,
+     1.4229
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0001,
+     -2.7219,
+     1.0,
+     0.0,
+     -0.0003,
+     -0.1182,
+     0.0003,
+     -0.0001,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2/Right Index 3/Right Index 3_end",
+    "parent": "Right Index 3",
+    "head": [
+     -1.02,
+     -0.1052,
+     1.4243
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0001,
+     -2.8911,
+     1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     0.0003,
+     -0.0001,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.8228,
+     -0.1169,
+     1.4139
+    ],
+    "matrix_local": [
+     0.3301,
+     0.0028,
+     -0.9439,
+     -2.3411,
+     -0.0028,
+     -1.0,
+     -0.004,
+     -0.1772,
+     -0.9439,
+     0.004,
+     -0.3301,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2",
+    "parent": "Right Thumb 1",
+    "head": [
+     -0.8205,
+     -0.1639,
+     1.4132
+    ],
+    "matrix_local": [
+     -0.242,
+     -0.0157,
+     -0.9701,
+     -2.3407,
+     0.0157,
+     -0.9998,
+     0.0123,
+     -0.3088,
+     -0.9701,
+     -0.0123,
+     0.2422,
+     3.9481,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2/Right Thumb 3",
+    "parent": "Right Thumb 2",
+    "head": [
+     -0.8201,
+     -0.1773,
+     1.4128
+    ],
+    "matrix_local": [
+     0.3271,
+     0.0022,
+     0.945,
+     -2.3413,
+     0.0036,
+     -1.0,
+     0.0011,
+     -0.3464,
+     0.945,
+     0.0031,
+     -0.3271,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2/Right Thumb 3/Right Thumb 3_end",
+    "parent": "Right Thumb 3",
+    "head": [
+     -0.8171,
+     -0.2377,
+     1.4119
+    ],
+    "matrix_local": [
+     0.3277,
+     0.0022,
+     0.9448,
+     -2.3409,
+     0.0036,
+     -1.0,
+     0.0011,
+     -0.5155,
+     0.9448,
+     0.0031,
+     -0.3277,
+     3.9482,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.9063,
+     -0.032,
+     1.4232
+    ],
+    "matrix_local": [
+     -0.0358,
+     -0.9994,
+     -0.0,
+     -2.5639,
+     0.9994,
+     -0.0358,
+     0.0,
+     0.0715,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2",
+    "parent": "Right Ring 1",
+    "head": [
+     -0.9488,
+     -0.0355,
+     1.4242
+    ],
+    "matrix_local": [
+     -0.037,
+     -0.9993,
+     0.0,
+     -2.683,
+     0.9993,
+     -0.037,
+     -0.0,
+     0.0673,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2/Right Ring 3",
+    "parent": "Right Ring 2",
+    "head": [
+     -0.9665,
+     -0.037,
+     1.4246
+    ],
+    "matrix_local": [
+     0.0115,
+     -0.9999,
+     0.0,
+     -2.7326,
+     0.9999,
+     0.0115,
+     0.0,
+     0.0654,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2/Right Ring 3/Right Ring 3_end",
+    "parent": "Right Ring 3",
+    "head": [
+     -1.0235,
+     -0.039,
+     1.426
+    ],
+    "matrix_local": [
+     0.0115,
+     -0.9999,
+     0.0,
+     -2.8921,
+     0.9999,
+     0.0115,
+     -0.0,
+     0.0673,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left leg",
+    "path": "Hips/Left leg",
+    "parent": "Hips",
+    "head": [
+     0.1023,
+     0.0068,
+     0.9038
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     0.2927,
+     -0.0,
+     0.0,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     0.0,
+     2.5781,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Knee",
+    "path": "Hips/Left leg/Left Knee",
+    "parent": "Left leg",
+    "head": [
+     0.1038,
+     0.0136,
+     0.5305
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     0.0122,
+     0.9999,
+     0.0229,
+     -0.0,
+     -0.9999,
+     0.0122,
+     1.5343,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Foot",
+    "path": "Hips/Left leg/Left Knee/Left Foot",
+    "parent": "Left Knee",
+    "head": [
+     0.093,
+     0.0262,
+     0.0938
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.3222,
+     -0.0,
+     -0.8463,
+     0.5327,
+     0.0378,
+     -0.0,
+     -0.5327,
+     -0.8463,
+     0.3118,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Toe",
+    "path": "Hips/Left leg/Left Knee/Left Foot/Left Toe",
+    "parent": "Left Foot",
+    "head": [
+     0.0957,
+     -0.0579,
+     0.0386
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     -1.0,
+     -0.0,
+     -0.2004,
+     -0.0,
+     -0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Toe_end",
+    "path": "Hips/Left leg/Left Knee/Left Foot/Left Toe/Left Toe_end",
+    "parent": "Left Toe",
+    "head": [
+     0.1006,
+     -0.162,
+     0.0368
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     -1.0,
+     -0.0,
+     -0.4919,
+     -0.0,
+     -0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right leg",
+    "path": "Hips/Right leg",
+    "parent": "Hips",
+    "head": [
+     -0.1067,
+     -0.003,
+     0.9086
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     -0.2927,
+     -0.0,
+     0.0,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     0.0,
+     2.5781,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Knee",
+    "path": "Hips/Right leg/Right Knee",
+    "parent": "Right leg",
+    "head": [
+     -0.1262,
+     0.0028,
+     0.5359
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.3222,
+     -0.0,
+     0.0123,
+     0.9999,
+     0.0229,
+     0.0,
+     -0.9999,
+     0.0123,
+     1.5343,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Foot",
+    "path": "Hips/Right leg/Right Knee/Right Foot",
+    "parent": "Right Knee",
+    "head": [
+     -0.137,
+     0.0154,
+     0.0992
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.3222,
+     -0.0,
+     -0.8449,
+     0.5349,
+     0.0378,
+     -0.0,
+     -0.5349,
+     -0.8449,
+     0.3118,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Toe",
+    "path": "Hips/Right leg/Right Knee/Right Foot/Right Toe",
+    "parent": "Right Foot",
+    "head": [
+     -0.1343,
+     -0.0686,
+     0.044
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     -0.3222,
+     0.0,
+     -1.0,
+     0.0,
+     -0.1999,
+     -0.0,
+     0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Toe_end",
+    "path": "Hips/Right leg/Right Knee/Right Foot/Right Toe/Right Toe_end",
+    "parent": "Right Toe",
+    "head": [
+     -0.1295,
+     -0.1725,
+     0.0422
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     -0.3222,
+     0.0,
+     -1.0,
+     0.0,
+     -0.491,
+     -0.0,
+     0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 1",
+    "path": "Hips/Tail 1",
+    "parent": "Hips",
+    "head": [
+     -0.0128,
+     0.2619,
+     0.974
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.7537,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 2",
+    "path": "Hips/Tail 1/Tail 2",
+    "parent": "Tail 1",
+    "head": [
+     -0.0189,
+     0.3907,
+     0.9763
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     1.1144,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 3",
+    "path": "Hips/Tail 1/Tail 2/Tail 3",
+    "parent": "Tail 2",
+    "head": [
+     -0.0249,
+     0.5195,
+     0.9785
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     1.4752,
+     0.0,
+     -0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 4",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4",
+    "parent": "Tail 3",
+    "head": [
+     -0.0309,
+     0.6483,
+     0.9808
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     1.8359,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 5",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5",
+    "parent": "Tail 4",
+    "head": [
+     -0.0369,
+     0.7771,
+     0.9831
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     2.1966,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 5_end",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5/Tail 5_end",
+    "parent": "Tail 5",
+    "head": [
+     -0.0436,
+     0.9199,
+     0.9857
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     2.5966,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "actions": [
+   {
+    "name": "Armature|mixamo.com|Layer0",
+    "frame_range": [
+     1.0,
+     62.0
+    ]
+   }
+  ]
+ },
+ "\\SAIRON\\RoxyDiag_Retarget\\T-Pose@Dwarf Idle.fbx": {
+  "objects": [
+   "Armature",
+   "Body"
+  ],
+  "armature": "Armature",
+  "bones": [
+   {
+    "name": "Hips",
+    "path": "Hips",
+    "parent": null,
+    "head": [
+     0.0107,
+     0.0066,
+     1.0299
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0225,
+     0.0,
+     -1.0,
+     0.0,
+     2.9639,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Spine",
+    "path": "Hips/Spine",
+    "parent": "Hips",
+    "head": [
+     0.0107,
+     0.0066,
+     1.0299
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0012,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     -0.0012,
+     2.9639,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Chest",
+    "path": "Hips/Spine/Chest",
+    "parent": "Spine",
+    "head": [
+     0.0196,
+     0.0129,
+     1.1929
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0009,
+     -1.0,
+     0.022,
+     0.0,
+     1.0,
+     0.0009,
+     3.421,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Neck",
+    "path": "Hips/Spine/Chest/Neck",
+    "parent": "Chest",
+    "head": [
+     0.0303,
+     0.0211,
+     1.3928
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.2206,
+     -0.9754,
+     0.0225,
+     0.0,
+     0.9754,
+     -0.2206,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Head",
+    "path": "Hips/Spine/Chest/Neck/Head",
+    "parent": "Neck",
+    "head": [
+     0.0393,
+     0.0016,
+     1.4992
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.0445,
+     0.0,
+     1.0,
+     -0.0,
+     4.2775,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Jaw",
+    "path": "Hips/Spine/Chest/Neck/Head/Jaw",
+    "parent": "Head",
+    "head": [
+     0.0503,
+     -0.0596,
+     1.5448
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.9859,
+     0.1674,
+     -0.2223,
+     0.0,
+     -0.1674,
+     -0.9859,
+     4.3997,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Jaw_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Jaw/Jaw_end",
+    "parent": "Jaw",
+    "head": [
+     0.0726,
+     -0.2353,
+     1.5207
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.9859,
+     0.1674,
+     -0.7152,
+     0.0,
+     -0.1674,
+     -0.9859,
+     4.316,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left EyeBall",
+    "path": "Hips/Spine/Chest/Neck/Head/Left EyeBall",
+    "parent": "Head",
+    "head": [
+     0.1112,
+     -0.0901,
+     1.6419
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left EyeBall_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left EyeBall/Left EyeBall_end",
+    "parent": "Left EyeBall",
+    "head": [
+     0.1131,
+     -0.0887,
+     1.6776
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Upper EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Upper EyeLID",
+    "parent": "Head",
+    "head": [
+     0.1112,
+     -0.0901,
+     1.6419
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Upper EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Upper EyeLID/Left Upper EyeLID_end",
+    "parent": "Left Upper EyeLID",
+    "head": [
+     0.1131,
+     -0.0887,
+     1.6776
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Lower EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Lower EyeLID",
+    "parent": "Head",
+    "head": [
+     0.1112,
+     -0.0901,
+     1.6419
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Lower EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Lower EyeLID/Left Lower EyeLID_end",
+    "parent": "Left Lower EyeLID",
+    "head": [
+     0.1131,
+     -0.0887,
+     1.6776
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.1411,
+     0.0,
+     -0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     -0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right EyeBall",
+    "path": "Hips/Spine/Chest/Neck/Head/Right EyeBall",
+    "parent": "Head",
+    "head": [
+     0.0114,
+     -0.1037,
+     1.6478
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right EyeBall_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right EyeBall/Right EyeBall_end",
+    "parent": "Right EyeBall",
+    "head": [
+     0.0133,
+     -0.1022,
+     1.6836
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Upper EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Upper EyeLID",
+    "parent": "Head",
+    "head": [
+     0.0114,
+     -0.1037,
+     1.6478
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Upper EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Upper EyeLID/Right Upper EyeLID_end",
+    "parent": "Right Upper EyeLID",
+    "head": [
+     0.0133,
+     -0.1022,
+     1.6836
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Lower EyeLID",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Lower EyeLID",
+    "parent": "Head",
+    "head": [
+     0.0114,
+     -0.1037,
+     1.6478
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.6763,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Lower EyeLID_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Lower EyeLID/Right Lower EyeLID_end",
+    "parent": "Right Lower EyeLID",
+    "head": [
+     0.0133,
+     -0.1022,
+     1.6836
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.1411,
+     0.0,
+     0.0,
+     -1.0,
+     -0.3387,
+     0.0,
+     1.0,
+     0.0,
+     4.7766,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear",
+    "parent": "Head",
+    "head": [
+     0.1427,
+     0.0152,
+     1.7142
+    ],
+    "matrix_local": [
+     0.2059,
+     0.8422,
+     -0.4984,
+     0.2559,
+     -0.8422,
+     -0.1069,
+     -0.5285,
+     -0.0653,
+     -0.4984,
+     0.5285,
+     0.6872,
+     4.8947,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear Ring",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear/Left Ear Ring",
+    "parent": "Left Ear",
+    "head": [
+     0.2559,
+     0.0235,
+     1.7534
+    ],
+    "matrix_local": [
+     0.6585,
+     0.5822,
+     0.4768,
+     0.5657,
+     -0.5822,
+     -0.0072,
+     0.813,
+     -0.089,
+     0.4768,
+     -0.813,
+     0.3343,
+     5.0219,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ear Ring_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Left Ear/Left Ear Ring/Left Ear Ring_end",
+    "parent": "Left Ear Ring",
+    "head": [
+     0.2875,
+     0.0258,
+     1.7032
+    ],
+    "matrix_local": [
+     0.6585,
+     0.5822,
+     0.4768,
+     0.6623,
+     -0.5822,
+     -0.0072,
+     0.813,
+     -0.0902,
+     0.4768,
+     -0.813,
+     0.3343,
+     4.8871,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear",
+    "parent": "Head",
+    "head": [
+     -0.0383,
+     -0.0093,
+     1.725
+    ],
+    "matrix_local": [
+     0.2058,
+     -0.8422,
+     0.4984,
+     -0.2559,
+     0.8422,
+     -0.1069,
+     -0.5285,
+     -0.0653,
+     0.4984,
+     0.5285,
+     0.6873,
+     4.8947,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear Ring",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear/Right Ear Ring",
+    "parent": "Right Ear",
+    "head": [
+     -0.1443,
+     -0.0307,
+     1.7771
+    ],
+    "matrix_local": [
+     0.6585,
+     -0.5823,
+     -0.4768,
+     -0.5657,
+     0.5823,
+     -0.0072,
+     0.813,
+     -0.089,
+     -0.4768,
+     -0.813,
+     0.3343,
+     5.0219,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ear Ring_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Right Ear/Right Ear Ring/Right Ear Ring_end",
+    "parent": "Right Ear Ring",
+    "head": [
+     -0.181,
+     -0.0376,
+     1.7311
+    ],
+    "matrix_local": [
+     0.6585,
+     -0.5823,
+     -0.4768,
+     -0.6623,
+     0.5823,
+     -0.0072,
+     0.813,
+     -0.0902,
+     -0.4768,
+     -0.813,
+     0.3343,
+     4.8871,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 1",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1",
+    "parent": "Head",
+    "head": [
+     0.057,
+     -0.0667,
+     1.7635
+    ],
+    "matrix_local": [
+     0.5499,
+     0.6152,
+     -0.5649,
+     -0.0199,
+     -0.6152,
+     -0.1591,
+     -0.7721,
+     -0.264,
+     -0.5649,
+     0.7721,
+     0.291,
+     5.0101,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 2",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2",
+    "parent": "Green Hair 1",
+    "head": [
+     0.1023,
+     -0.0697,
+     1.8133
+    ],
+    "matrix_local": [
+     -0.0347,
+     0.943,
+     0.3309,
+     0.0961,
+     -0.943,
+     -0.1405,
+     0.3016,
+     -0.294,
+     0.3309,
+     -0.3016,
+     0.8941,
+     5.1557,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 3",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3",
+    "parent": "Green Hair 2",
+    "head": [
+     0.2181,
+     -0.0727,
+     1.7698
+    ],
+    "matrix_local": [
+     0.8686,
+     0.3195,
+     0.3787,
+     0.4224,
+     -0.3195,
+     -0.2228,
+     0.921,
+     -0.3426,
+     0.3787,
+     -0.921,
+     -0.0914,
+     5.0514,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 4",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3/Green Hair 4",
+    "parent": "Green Hair 3",
+    "head": [
+     0.2416,
+     -0.0897,
+     1.6961
+    ],
+    "matrix_local": [
+     0.917,
+     -0.2272,
+     -0.3278,
+     0.4932,
+     0.2272,
+     -0.378,
+     0.8975,
+     -0.392,
+     -0.3278,
+     -0.8975,
+     -0.295,
+     4.8474,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Green Hair 4_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Green Hair 1/Green Hair 2/Green Hair 3/Green Hair 4/Green Hair 4_end",
+    "parent": "Green Hair 4",
+    "head": [
+     0.2262,
+     -0.1203,
+     1.6357
+    ],
+    "matrix_local": [
+     0.917,
+     -0.2272,
+     -0.3278,
+     0.4491,
+     0.2272,
+     -0.378,
+     0.8975,
+     -0.4654,
+     -0.3278,
+     -0.8975,
+     -0.295,
+     4.6729,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 1",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1",
+    "parent": "Head",
+    "head": [
+     0.0383,
+     0.0976,
+     1.7016
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.6434,
+     0.7655,
+     0.2035,
+     0.0,
+     -0.7655,
+     0.6434,
+     4.853,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 2",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2",
+    "parent": "Back Hair 1",
+    "head": [
+     0.0182,
+     0.1924,
+     1.579
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     0.1882,
+     0.9821,
+     0.4848,
+     -0.0,
+     -0.9821,
+     0.1882,
+     4.5184,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 3",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3",
+    "parent": "Back Hair 2",
+    "head": [
+     0.0019,
+     0.223,
+     1.3738
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.1104,
+     0.9939,
+     0.5943,
+     0.0,
+     -0.9939,
+     0.1104,
+     3.9466,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 4",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3/Back Hair 4",
+    "parent": "Back Hair 3",
+    "head": [
+     -0.0095,
+     0.2346,
+     1.2083
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     -0.0,
+     0.0844,
+     0.9964,
+     0.6457,
+     0.0,
+     -0.9964,
+     0.0844,
+     3.4843,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Back Hair 4_end",
+    "path": "Hips/Spine/Chest/Neck/Head/Back Hair 1/Back Hair 2/Back Hair 3/Back Hair 4/Back Hair 4_end",
+    "parent": "Back Hair 4",
+    "head": [
+     -0.0211,
+     0.2424,
+     1.0313
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     -0.0,
+     0.0844,
+     0.9964,
+     0.6876,
+     0.0,
+     -0.9964,
+     0.0844,
+     2.9895,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Shoulder",
+    "path": "Hips/Spine/Chest/Left Shoulder",
+    "parent": "Chest",
+    "head": [
+     0.169,
+     0.0317,
+     1.3848
+    ],
+    "matrix_local": [
+     0.0256,
+     0.9871,
+     0.1579,
+     0.389,
+     -0.9871,
+     0.0,
+     0.1599,
+     0.0,
+     0.1579,
+     -0.1599,
+     0.9744,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Arm",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm",
+    "parent": "Left Shoulder",
+    "head": [
+     0.204,
+     0.0363,
+     1.377
+    ],
+    "matrix_local": [
+     0.0167,
+     0.9999,
+     -0.0021,
+     0.489,
+     -0.9999,
+     0.0167,
+     -0.0021,
+     0.0,
+     -0.0021,
+     0.0021,
+     1.0,
+     3.9651,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Elbow",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow",
+    "parent": "Left Arm",
+    "head": [
+     0.5403,
+     0.0876,
+     1.3575
+    ],
+    "matrix_local": [
+     -0.0026,
+     1.0,
+     0.003,
+     1.4418,
+     -1.0,
+     -0.0026,
+     0.003,
+     0.0159,
+     0.003,
+     -0.003,
+     1.0,
+     3.9671,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Hand",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand",
+    "parent": "Left Elbow",
+    "head": [
+     0.8134,
+     0.1238,
+     1.3405
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.2139,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0139,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9648,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9283,
+     0.1804,
+     1.3314
+    ],
+    "matrix_local": [
+     -0.0029,
+     1.0,
+     0.0023,
+     2.5545,
+     -1.0,
+     -0.0029,
+     0.0023,
+     0.1279,
+     0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2",
+    "parent": "Left Pinky 1",
+    "head": [
+     0.9743,
+     0.1865,
+     1.3286
+    ],
+    "matrix_local": [
+     0.0096,
+     1.0,
+     -0.0013,
+     2.6846,
+     -1.0,
+     0.0096,
+     -0.0013,
+     0.1275,
+     -0.0013,
+     0.0013,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2/Left Pinky 3",
+    "parent": "Left Pinky 2",
+    "head": [
+     0.9881,
+     0.1885,
+     1.3278
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0,
+     2.7236,
+     -1.0,
+     -0.0022,
+     0.0,
+     0.1279,
+     0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Pinky 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Pinky 1/Left Pinky 2/Left Pinky 3/Left Pinky 3_end",
+    "parent": "Left Pinky 3",
+    "head": [
+     1.0479,
+     0.1965,
+     1.3242
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0,
+     2.8928,
+     -1.0,
+     -0.0022,
+     0.0,
+     0.1275,
+     0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9372,
+     0.1368,
+     1.3327
+    ],
+    "matrix_local": [
+     -0.0029,
+     1.0,
+     0.0023,
+     2.5626,
+     -1.0,
+     -0.0029,
+     0.0023,
+     0.0035,
+     0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2",
+    "parent": "Left Middle 1",
+    "head": [
+     0.983,
+     0.1428,
+     1.3299
+    ],
+    "matrix_local": [
+     0.0095,
+     0.9999,
+     -0.0088,
+     2.6921,
+     -0.9999,
+     0.0095,
+     -0.0089,
+     0.0031,
+     -0.0088,
+     0.0089,
+     0.9999,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2/Left Middle 3",
+    "parent": "Left Middle 2",
+    "head": [
+     0.997,
+     0.1449,
+     1.3291
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.7318,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0035,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Middle 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Middle 1/Left Middle 2/Left Middle 3/Left Middle 3_end",
+    "parent": "Left Middle 3",
+    "head": [
+     1.0569,
+     0.1528,
+     1.3255
+    ],
+    "matrix_local": [
+     -0.0022,
+     1.0,
+     0.0018,
+     2.901,
+     -1.0,
+     -0.0022,
+     0.0018,
+     0.0031,
+     0.0018,
+     -0.0018,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9396,
+     0.0934,
+     1.3343
+    ],
+    "matrix_local": [
+     -0.0028,
+     1.0,
+     0.0022,
+     2.5528,
+     -1.0,
+     -0.0028,
+     0.0022,
+     -0.1179,
+     0.0022,
+     -0.0022,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2",
+    "parent": "Left Index 1",
+    "head": [
+     0.9866,
+     0.0996,
+     1.3314
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0012,
+     2.6858,
+     -1.0,
+     -0.0,
+     -0.0001,
+     -0.1182,
+     -0.0001,
+     -0.0012,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2/Left Index 3",
+    "parent": "Left Index 2",
+    "head": [
+     0.9994,
+     0.1013,
+     1.3306
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0,
+     2.7219,
+     -1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     -0.0003,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Index 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Index 1/Left Index 2/Left Index 3/Left Index 3_end",
+    "parent": "Left Index 3",
+    "head": [
+     1.0593,
+     0.1094,
+     1.3271
+    ],
+    "matrix_local": [
+     -0.0,
+     1.0,
+     0.0,
+     2.8911,
+     -1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     -0.0003,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1",
+    "parent": "Left Hand",
+    "head": [
+     0.8673,
+     0.062,
+     1.3339
+    ],
+    "matrix_local": [
+     0.3282,
+     -0.0028,
+     0.9446,
+     2.3411,
+     0.0028,
+     -1.0,
+     -0.004,
+     -0.1772,
+     0.9446,
+     0.004,
+     -0.3282,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2",
+    "parent": "Left Thumb 1",
+    "head": [
+     0.8736,
+     0.0154,
+     1.3356
+    ],
+    "matrix_local": [
+     -0.2573,
+     0.0158,
+     0.9662,
+     2.3407,
+     -0.0158,
+     -0.9998,
+     0.0121,
+     -0.3088,
+     0.9662,
+     -0.0121,
+     0.2575,
+     3.9481,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2/Left Thumb 3",
+    "parent": "Left Thumb 2",
+    "head": [
+     0.8756,
+     0.0021,
+     1.3358
+    ],
+    "matrix_local": [
+     0.3287,
+     -0.0022,
+     -0.9444,
+     2.3413,
+     -0.0036,
+     -1.0,
+     0.0011,
+     -0.3464,
+     -0.9444,
+     0.0031,
+     -0.3287,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Thumb 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Thumb 1/Left Thumb 2/Left Thumb 3/Left Thumb 3_end",
+    "parent": "Left Thumb 3",
+    "head": [
+     0.8837,
+     -0.0578,
+     1.338
+    ],
+    "matrix_local": [
+     0.3277,
+     -0.0022,
+     -0.9448,
+     2.3409,
+     -0.0036,
+     -1.0,
+     0.0011,
+     -0.5155,
+     -0.9448,
+     0.0031,
+     -0.3278,
+     3.9482,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 1",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1",
+    "parent": "Left Hand",
+    "head": [
+     0.9343,
+     0.1609,
+     1.3322
+    ],
+    "matrix_local": [
+     -0.0358,
+     0.9994,
+     0.0,
+     2.5638,
+     -0.9994,
+     -0.0358,
+     0.0,
+     0.0715,
+     0.0,
+     -0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 2",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2",
+    "parent": "Left Ring 1",
+    "head": [
+     0.9767,
+     0.1651,
+     1.3298
+    ],
+    "matrix_local": [
+     -0.037,
+     0.9993,
+     -0.0,
+     2.683,
+     -0.9993,
+     -0.037,
+     -0.0,
+     0.0673,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 3",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2/Left Ring 3",
+    "parent": "Left Ring 2",
+    "head": [
+     0.9943,
+     0.1669,
+     1.3288
+    ],
+    "matrix_local": [
+     0.0115,
+     0.9999,
+     -0.0,
+     2.7325,
+     -0.9999,
+     0.0115,
+     0.0,
+     0.0654,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Ring 3_end",
+    "path": "Hips/Spine/Chest/Left Shoulder/Left Arm/Left Elbow/Left Hand/Left Ring 1/Left Ring 2/Left Ring 3/Left Ring 3_end",
+    "parent": "Left Ring 3",
+    "head": [
+     1.0506,
+     0.1752,
+     1.3254
+    ],
+    "matrix_local": [
+     0.0115,
+     0.9999,
+     -0.0,
+     2.8921,
+     -0.9999,
+     0.0115,
+     -0.0,
+     0.0673,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Shoulder",
+    "path": "Hips/Spine/Chest/Right Shoulder",
+    "parent": "Chest",
+    "head": [
+     -0.1061,
+     -0.0055,
+     1.4012
+    ],
+    "matrix_local": [
+     0.0256,
+     -0.9871,
+     -0.1579,
+     -0.389,
+     0.9871,
+     0.0,
+     0.1599,
+     0.0,
+     -0.1579,
+     -0.1599,
+     0.9744,
+     3.9813,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Arm",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm",
+    "parent": "Right Shoulder",
+    "head": [
+     -0.1418,
+     -0.0105,
+     1.3975
+    ],
+    "matrix_local": [
+     0.0167,
+     -0.9999,
+     0.0021,
+     -0.489,
+     0.9999,
+     0.0167,
+     -0.0021,
+     0.0,
+     0.0021,
+     0.0021,
+     1.0,
+     3.9651,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Elbow",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow",
+    "parent": "Right Arm",
+    "head": [
+     -0.4795,
+     -0.0505,
+     1.4181
+    ],
+    "matrix_local": [
+     -0.0026,
+     -1.0,
+     -0.003,
+     -1.4418,
+     1.0,
+     -0.0026,
+     0.003,
+     0.0159,
+     -0.003,
+     -0.003,
+     1.0,
+     3.9671,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Hand",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand",
+    "parent": "Right Elbow",
+    "head": [
+     -0.7525,
+     -0.0882,
+     1.4335
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.2139,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0139,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9648,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.8785,
+     -0.0642,
+     1.4388
+    ],
+    "matrix_local": [
+     -0.0029,
+     -1.0,
+     -0.0023,
+     -2.5545,
+     1.0,
+     -0.0029,
+     0.0023,
+     0.1279,
+     -0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2",
+    "parent": "Right Pinky 1",
+    "head": [
+     -0.9245,
+     -0.0706,
+     1.4414
+    ],
+    "matrix_local": [
+     0.0096,
+     -1.0,
+     0.0013,
+     -2.6846,
+     1.0,
+     0.0096,
+     -0.0013,
+     0.1275,
+     0.0012,
+     0.0013,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2/Right Pinky 3",
+    "parent": "Right Pinky 2",
+    "head": [
+     -0.9384,
+     -0.0723,
+     1.4422
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0,
+     -2.7236,
+     1.0,
+     -0.0022,
+     0.0,
+     0.1279,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Pinky 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Pinky 1/Right Pinky 2/Right Pinky 3/Right Pinky 3_end",
+    "parent": "Right Pinky 3",
+    "head": [
+     -0.9982,
+     -0.0805,
+     1.4458
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0,
+     -2.8928,
+     1.0,
+     -0.0022,
+     0.0,
+     0.1275,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.8754,
+     -0.1086,
+     1.4404
+    ],
+    "matrix_local": [
+     -0.0029,
+     -1.0,
+     -0.0023,
+     -2.5626,
+     1.0,
+     -0.0029,
+     0.0023,
+     0.0035,
+     -0.0023,
+     -0.0023,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2",
+    "parent": "Right Middle 1",
+    "head": [
+     -0.9211,
+     -0.115,
+     1.443
+    ],
+    "matrix_local": [
+     0.0095,
+     -0.9999,
+     0.0087,
+     -2.6921,
+     0.9999,
+     0.0095,
+     -0.0088,
+     0.0031,
+     0.0087,
+     0.0088,
+     0.9999,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2/Right Middle 3",
+    "parent": "Right Middle 2",
+    "head": [
+     -0.9352,
+     -0.1167,
+     1.444
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.7318,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0035,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Middle 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Middle 1/Right Middle 2/Right Middle 3/Right Middle 3_end",
+    "parent": "Right Middle 3",
+    "head": [
+     -0.995,
+     -0.125,
+     1.4474
+    ],
+    "matrix_local": [
+     -0.0022,
+     -1.0,
+     -0.0018,
+     -2.901,
+     1.0,
+     -0.0022,
+     0.0018,
+     0.0031,
+     -0.0018,
+     -0.0018,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.866,
+     -0.1511,
+     1.4416
+    ],
+    "matrix_local": [
+     -0.0028,
+     -1.0,
+     -0.0022,
+     -2.5528,
+     1.0,
+     -0.0028,
+     0.0022,
+     -0.1179,
+     -0.0022,
+     -0.0022,
+     1.0,
+     3.9632,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2",
+    "parent": "Right Index 1",
+    "head": [
+     -0.913,
+     -0.1576,
+     1.4443
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0,
+     -2.6858,
+     1.0,
+     -0.0,
+     0.0,
+     -0.1182,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2/Right Index 3",
+    "parent": "Right Index 2",
+    "head": [
+     -0.9258,
+     -0.1594,
+     1.445
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0001,
+     -2.7219,
+     1.0,
+     0.0,
+     -0.0003,
+     -0.1182,
+     0.0003,
+     -0.0001,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Index 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Index 1/Right Index 2/Right Index 3/Right Index 3_end",
+    "parent": "Right Index 3",
+    "head": [
+     -0.9856,
+     -0.1675,
+     1.4486
+    ],
+    "matrix_local": [
+     -0.0,
+     -1.0,
+     -0.0001,
+     -2.8911,
+     1.0,
+     -0.0,
+     -0.0003,
+     -0.1182,
+     0.0003,
+     -0.0001,
+     1.0,
+     3.9629,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.7885,
+     -0.1622,
+     1.4322
+    ],
+    "matrix_local": [
+     0.3301,
+     0.0028,
+     -0.9439,
+     -2.3411,
+     -0.0028,
+     -1.0,
+     -0.004,
+     -0.1772,
+     -0.9439,
+     0.004,
+     -0.3301,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2",
+    "parent": "Right Thumb 1",
+    "head": [
+     -0.782,
+     -0.2088,
+     1.4339
+    ],
+    "matrix_local": [
+     -0.242,
+     -0.0157,
+     -0.9701,
+     -2.3407,
+     0.0157,
+     -0.9998,
+     0.0123,
+     -0.3088,
+     -0.9701,
+     -0.0123,
+     0.2422,
+     3.9481,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2/Right Thumb 3",
+    "parent": "Right Thumb 2",
+    "head": [
+     -0.7804,
+     -0.2221,
+     1.4342
+    ],
+    "matrix_local": [
+     0.3271,
+     0.0022,
+     0.945,
+     -2.3413,
+     0.0036,
+     -1.0,
+     0.0011,
+     -0.3464,
+     0.945,
+     0.0031,
+     -0.3271,
+     3.9476,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Thumb 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Thumb 1/Right Thumb 2/Right Thumb 3/Right Thumb 3_end",
+    "parent": "Right Thumb 3",
+    "head": [
+     -0.772,
+     -0.2819,
+     1.4363
+    ],
+    "matrix_local": [
+     0.3277,
+     0.0022,
+     0.9448,
+     -2.3409,
+     0.0036,
+     -1.0,
+     0.0011,
+     -0.5155,
+     0.9448,
+     0.0031,
+     -0.3277,
+     3.9482,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 1",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1",
+    "parent": "Right Hand",
+    "head": [
+     -0.8791,
+     -0.0846,
+     1.44
+    ],
+    "matrix_local": [
+     -0.0358,
+     -0.9994,
+     -0.0,
+     -2.5639,
+     0.9994,
+     -0.0358,
+     0.0,
+     0.0715,
+     -0.0,
+     -0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 2",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2",
+    "parent": "Right Ring 1",
+    "head": [
+     -0.921,
+     -0.0918,
+     1.4425
+    ],
+    "matrix_local": [
+     -0.037,
+     -0.9993,
+     0.0,
+     -2.683,
+     0.9993,
+     -0.037,
+     -0.0,
+     0.0673,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 3",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2/Right Ring 3",
+    "parent": "Right Ring 2",
+    "head": [
+     -0.9385,
+     -0.0948,
+     1.4436
+    ],
+    "matrix_local": [
+     0.0115,
+     -0.9999,
+     0.0,
+     -2.7326,
+     0.9999,
+     0.0115,
+     0.0,
+     0.0654,
+     -0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Ring 3_end",
+    "path": "Hips/Spine/Chest/Right Shoulder/Right Arm/Right Elbow/Right Hand/Right Ring 1/Right Ring 2/Right Ring 3/Right Ring 3_end",
+    "parent": "Right Ring 3",
+    "head": [
+     -0.995,
+     -0.1018,
+     1.4469
+    ],
+    "matrix_local": [
+     0.0115,
+     -0.9999,
+     0.0,
+     -2.8921,
+     0.9999,
+     0.0115,
+     -0.0,
+     0.0673,
+     0.0,
+     0.0,
+     1.0,
+     3.9642,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left leg",
+    "path": "Hips/Left leg",
+    "parent": "Hips",
+    "head": [
+     0.1068,
+     0.0151,
+     0.8861
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     0.2927,
+     -0.0,
+     0.0,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     0.0,
+     2.5781,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Knee",
+    "path": "Hips/Left leg/Left Knee",
+    "parent": "Left leg",
+    "head": [
+     0.0971,
+     0.0018,
+     0.5132
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     0.0122,
+     0.9999,
+     0.0229,
+     -0.0,
+     -0.9999,
+     0.0122,
+     1.5343,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Foot",
+    "path": "Hips/Left leg/Left Knee/Left Foot",
+    "parent": "Left Knee",
+    "head": [
+     0.0728,
+     -0.0103,
+     0.0769
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     0.3222,
+     -0.0,
+     -0.8463,
+     0.5327,
+     0.0378,
+     -0.0,
+     -0.5327,
+     -0.8463,
+     0.3118,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Toe",
+    "path": "Hips/Left leg/Left Knee/Left Foot/Left Toe",
+    "parent": "Left Foot",
+    "head": [
+     0.0815,
+     -0.0968,
+     0.0261
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     -1.0,
+     -0.0,
+     -0.2004,
+     -0.0,
+     -0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Left Toe_end",
+    "path": "Hips/Left leg/Left Knee/Left Foot/Left Toe/Left Toe_end",
+    "parent": "Left Toe",
+    "head": [
+     0.0957,
+     -0.1999,
+     0.0295
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     0.3222,
+     0.0,
+     -1.0,
+     -0.0,
+     -0.4919,
+     -0.0,
+     -0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right leg",
+    "path": "Hips/Right leg",
+    "parent": "Hips",
+    "head": [
+     -0.1002,
+     -0.0129,
+     0.8984
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     -0.0,
+     -0.2927,
+     -0.0,
+     0.0,
+     -1.0,
+     0.0225,
+     0.0,
+     1.0,
+     0.0,
+     2.5781,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Knee",
+    "path": "Hips/Right leg/Right Knee",
+    "parent": "Right leg",
+    "head": [
+     -0.1308,
+     -0.0291,
+     0.5267
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     -0.3222,
+     -0.0,
+     0.0123,
+     0.9999,
+     0.0229,
+     0.0,
+     -0.9999,
+     0.0123,
+     1.5343,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Foot",
+    "path": "Hips/Right leg/Right Knee/Right Foot",
+    "parent": "Right Knee",
+    "head": [
+     -0.1551,
+     -0.0412,
+     0.0905
+    ],
+    "matrix_local": [
+     1.0,
+     -0.0,
+     0.0,
+     -0.3222,
+     -0.0,
+     -0.8449,
+     0.5349,
+     0.0378,
+     -0.0,
+     -0.5349,
+     -0.8449,
+     0.3118,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Toe",
+    "path": "Hips/Right leg/Right Knee/Right Foot/Right Toe",
+    "parent": "Right Foot",
+    "head": [
+     -0.1464,
+     -0.1274,
+     0.0397
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     -0.3222,
+     0.0,
+     -1.0,
+     0.0,
+     -0.1999,
+     -0.0,
+     0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Right Toe_end",
+    "path": "Hips/Right leg/Right Knee/Right Foot/Right Toe/Right Toe_end",
+    "parent": "Right Toe",
+    "head": [
+     -0.1322,
+     -0.2305,
+     0.043
+    ],
+    "matrix_local": [
+     -1.0,
+     -0.0,
+     -0.0,
+     -0.3222,
+     0.0,
+     -1.0,
+     0.0,
+     -0.491,
+     -0.0,
+     0.0,
+     1.0,
+     0.1617,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 1",
+    "path": "Hips/Tail 1",
+    "parent": "Hips",
+    "head": [
+     -0.0288,
+     0.2625,
+     0.9468
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.7537,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 2",
+    "path": "Hips/Tail 1/Tail 2",
+    "parent": "Tail 1",
+    "head": [
+     -0.0464,
+     0.3901,
+     0.9427
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     1.1144,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 3",
+    "path": "Hips/Tail 1/Tail 2/Tail 3",
+    "parent": "Tail 2",
+    "head": [
+     -0.0639,
+     0.5178,
+     0.9385
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     1.4752,
+     0.0,
+     -0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 4",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4",
+    "parent": "Tail 3",
+    "head": [
+     -0.0815,
+     0.6455,
+     0.9344
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     1.8359,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 5",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5",
+    "parent": "Tail 4",
+    "head": [
+     -0.099,
+     0.7732,
+     0.9302
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     2.1966,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "name": "Tail 5_end",
+    "path": "Hips/Tail 1/Tail 2/Tail 3/Tail 4/Tail 5/Tail 5_end",
+    "parent": "Tail 5",
+    "head": [
+     -0.1184,
+     0.9148,
+     0.9256
+    ],
+    "matrix_local": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     -0.0,
+     2.5966,
+     0.0,
+     0.0,
+     1.0,
+     2.7547,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "actions": [
+   {
+    "name": "Armature|mixamo.com|Layer0",
+    "frame_range": [
+     1.0,
+     266.0
+    ]
+   }
+  ]
+ }
+}

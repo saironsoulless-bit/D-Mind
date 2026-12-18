@@ -47,6 +47,46 @@ public class RoxyStanceMeasure : MonoBehaviour
     // Опорный многоугольник ~ 0.37 x 0.155 м; берём допуск 0.12 (вперёд/назад)
     // и 0.10 (вбок) от центра опоры.
     float _comInSupport; int _comSupportN;
+    // ---- РАЗБОР ЦМ-В-ПОЛИГОНЕ (запрос заказчика) ----
+    // Считаем ДВА способа по ФАКТИЧЕСКОМУ полигону контактов (как в награде):
+    //   (1) за первые 2.0 с эпизода, (2) за всё время эпизода.
+    // Плюс площадь полигона по кадрам и переключения контактов в секунду —
+    // чтобы увидеть, не схлопывается ли полигон от дребезга.
+    int _comPolyIn2s, _comPolyN2s;      // первые 2 с
+    int _comPolyInAll, _comPolyNAll;    // весь эпизод
+    float _polyAreaSum, _polyAreaMin = 99f; int _polyFrames, _polyEmpty;
+    readonly List<Vector3> _mPts = new List<Vector3>(8);
+    readonly List<Vector3> _mHull = new List<Vector3>(8);
+    public float ComPolyPct2s => _comPolyN2s > 0 ? (float)_comPolyIn2s / _comPolyN2s : 0f;
+    public float ComPolyPctAll => _comPolyNAll > 0 ? (float)_comPolyInAll / _comPolyNAll : 0f;
+    public float PolyAreaMean => _polyFrames > 0 ? _polyAreaSum / _polyFrames : 0f;
+    public float PolyAreaMin => _polyFrames > 0 ? _polyAreaMin : 0f;
+    public float PolyEmptyPct => _polyFrames > 0 ? (float)_polyEmpty / _polyFrames : 0f;
+    public float ContactFlipsPerSec => _t > 0.01f ? _flips / _t : 0f;
+    // ---- КОНТРОЛЬ КИВКОВ: RMS локального pitch (X) шеи и головы, пока СТОИТ (наклон<10°) ----
+    float _neckPitchSq, _headPitchSq; int _pitchN;
+    public float NeckPitchRmsDeg => _pitchN > 0 ? Mathf.Sqrt(_neckPitchSq / _pitchN) : 0f;
+    public float HeadPitchRmsDeg => _pitchN > 0 ? Mathf.Sqrt(_headPitchSq / _pitchN) : 0f;
+    // ---- ОФФЛАЙН-РАЗЛИЧИЕ ПОЗ: средние локальные углы 13 суставов в стойке ----
+    // Храним среднее отклонение (рад) от эталона по каждой оси: факт = эталон + Δ.
+    float[,] _locDelta = new float[13, 3]; int _locN;
+    // RAN 22: средняя ошибка от КЛИПА по кадрам (все 13 суставов, |ΔX|, рад) — только для IDLE-эпизодов
+    float _clipErrSum; int _clipErrN;
+    public float ClipErrRad => _clipErrN > 0 ? _clipErrSum / _clipErrN : 0f;
+    // ---- СТАТИСТИКА ДЕЙСТВИЙ (запрос заказчика): по каждому из 20 действий ----
+    // mean|a|, доля шагов |a|<0.05 (мёртвая зона), доля шагов |a|>0.95 (насыщение).
+    const int NA = 20;
+    float[] _aAbsSum = new float[NA];
+    int[] _aN = new int[NA];
+    int[] _aDead = new int[NA];
+    int[] _aSaturated = new int[NA];
+    public void ActionStat(int i, out float meanAbs, out float deadPct, out float satPct)
+    {
+        int n = (i >= 0 && i < NA) ? _aN[i] : 0;
+        meanAbs = n > 0 ? _aAbsSum[i] / n : 0f;
+        deadPct = n > 0 ? (float)_aDead[i] / n : 0f;
+        satPct = n > 0 ? (float)_aSaturated[i] / n : 0f;
+    }
     // АУДИТ ШЕИ/ГОЛОВЫ: средняя угловая скорость шеи и головы (рад/с) — «болтание».
     float _neckW; float _headW; int _headN;
     // МОТАНИЕ: амплитуда (макс-мин) наклона торса и головы + число реверсов/с
@@ -69,10 +109,11 @@ public class RoxyStanceMeasure : MonoBehaviour
     public float AnkleSepMean => _sepN > 0 ? _ankleSepSum / _sepN : 0f;
     public float SoleSepMean => _sepN > 0 ? _soleSepSum / _sepN : 0f;
     // ТРЕКИНГ ПОЗЫ (RAN19c): средняя |q - q_ref| за эпизод по суставам корпуса, рад.
-    float _headErr, _neckErr, _spineErr; int _errN;
+    float _headErr, _neckErr, _spineErr; int _errN; int _refIdx;
     public float HeadErrRad => _errN > 0 ? _headErr / _errN : 0f;
     public float NeckErrRad => _errN > 0 ? _neckErr / _errN : 0f;
     public float SpineErrRad => _errN > 0 ? _spineErr / _errN : 0f;
+    public int RefIdx => _refIdx;
     public float NeckWSpeed => _headN > 0 ? _neckW / _headN : 0f;
     public float HeadWSpeed => _headN > 0 ? _headW / _headN : 0f;
     public float ComInSupportPct => _comSupportN > 0 ? _comInSupport / _comSupportN : 0f;
@@ -136,6 +177,17 @@ public class RoxyStanceMeasure : MonoBehaviour
     {
         if (agent == null) { Debug.LogError("[STMEASURE] нет агента"); enabled = false; return; }
         agent.episodeSeconds = episodeSeconds;
+        // ДЕТЕРМИНИРОВАННЫЙ ИНФЕРЕНС: -det 1 (mean действия, без сэмплирования).
+        // По умолчанию — как в старом протоколе (сэмплирование), чтобы 10M-детерм.
+        // можно было сравнить с текущей точкой 10M.
+        {
+            var bpM = agent.GetComponent<Unity.MLAgents.Policies.BehaviorParameters>();
+            bool det = false;
+            var ar = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < ar.Length - 1; i++) if (ar[i] == "-det" && ar[i + 1] == "1") det = true;
+            if (bpM != null) bpM.DeterministicInference = det;
+            Debug.Log("[STMEASURE] deterministic inference: " + (det ? "ON (mean)" : "OFF (сэмплирование)"));
+        }
         // CLI: -balls 0 (замер вибрации без ударов) и -ankle 0.4|1.0
         bool balls = true;
         float ankle = -1f;
@@ -147,6 +199,11 @@ public class RoxyStanceMeasure : MonoBehaviour
             if (argv[i] == "-ankle")
                 float.TryParse(argv[i + 1], System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out ankle);
+            if (argv[i] == "-ref")
+            {
+                int ri;
+                if (int.TryParse(argv[i + 1], out ri)) { agent.ForceRef(ri); Debug.Log("[STMEASURE] REF зафиксирован: " + (ri == 0 ? "REF_A" : (ri == 1 ? "REF_B" : "случайно"))); }
+            }
         }
         if (ankle > 0f && agent.muscles != null) agent.muscles.ankleForceScale = ankle;
 
@@ -209,6 +266,12 @@ public class RoxyStanceMeasure : MonoBehaviour
         _lifts = 0; _liftDispSum = 0f; _prevUpL = false; _prevUpR = false;
         _comSpeedSqSum = 0f; _comSpeedN = 0;
         _comInSupport = 0f; _comSupportN = 0;
+        _comPolyIn2s = 0; _comPolyN2s = 0; _comPolyInAll = 0; _comPolyNAll = 0;
+        _polyAreaSum = 0f; _polyAreaMin = 99f; _polyFrames = 0; _polyEmpty = 0;
+        _neckPitchSq = 0f; _headPitchSq = 0f; _pitchN = 0;
+        _locN = 0; _clipErrSum = 0f; _clipErrN = 0;
+        for (int li = 0; li < 13; li++) for (int ax = 0; ax < 3; ax++) _locDelta[li, ax] = 0f;
+        for (int ai = 0; ai < NA; ai++) { _aAbsSum[ai] = 0f; _aN[ai] = 0; _aDead[ai] = 0; _aSaturated[ai] = 0; }
         _neckW = 0f; _headW = 0f; _headN = 0;
         _tiltMin = 999f; _tiltMax = -999f; _headPitchMin = 999f; _headPitchMax = -999f;
         _headRev = 0; _hasHeadPrev = false;
@@ -244,6 +307,17 @@ public class RoxyStanceMeasure : MonoBehaviour
         bool l = agent.FootContact(0), r = agent.FootContact(1);
         if (l != _prevL) _flips++;
         if (r != _prevR) _flips++;
+        // статистика действий политики (что реально выдаёт сеть)
+        {
+            var la = agent.LastActions;
+            for (int ai = 0; ai < NA && la != null && ai < la.Length; ai++)
+            {
+                float av = Mathf.Abs(la[ai]);
+                _aAbsSum[ai] += av; _aN[ai]++;
+                if (av < 0.05f) _aDead[ai]++;
+                if (av > 0.95f) _aSaturated[ai]++;
+            }
+        }
 
         // отрыв = переход «была на полу -> в воздухе»
         bool upL = !l, upR = !r;
@@ -289,6 +363,33 @@ public class RoxyStanceMeasure : MonoBehaviour
                     _neckErr += Mathf.Abs(agent.RefPoseError("Neck"));
                     _spineErr += Mathf.Abs(agent.RefPoseError("Chest"));
                     _errN++;
+                    _refIdx = agent.RefIndex;
+                    // контроль кивков: RMS локального pitch шеи и головы, пока СТОИТ
+                    if (agent.TiltDeg < 10f)
+                    {
+                        var nT = FindBone(agent, "Neck"); var hT = FindBone(agent, "Head");
+                        if (nT != null && hT != null)
+                        {
+                            float nx = nT.localRotation.eulerAngles.x; if (nx > 180f) nx -= 360f;
+                            float hx = hT.localRotation.eulerAngles.x; if (hx > 180f) hx -= 360f;
+                            _neckPitchSq += nx * nx; _headPitchSq += hx * hx; _pitchN++;
+                        }
+                        // средние локальные углы 13 суставов в стойке (факт − эталон), рад
+                        var refTab = agent.RefLocal;
+                        for (int li = 0; li < 13; li++)
+                        {
+                            var lt = FindBone(agent, RoxyStanceAgent.RefJoints[li]);
+                            if (lt == null) continue;
+                            Vector3 le = lt.localRotation.eulerAngles;
+                            for (int ax = 0; ax < 3; ax++)
+                            {
+                                float v = ax == 0 ? le.x : (ax == 1 ? le.y : le.z);
+                                if (v > 180f) v -= 360f;
+                                _locDelta[li, ax] += v * Mathf.Deg2Rad - refTab[li][ax];
+                            }
+                        }
+                        _locN++;
+                    }
                 }
                 // наклон торса (Chest-Hips) и наклон головы (Head up)
                 float tiltT = Vector3.Angle(agent.TorsoUp, Vector3.up);
@@ -331,6 +432,24 @@ public class RoxyStanceMeasure : MonoBehaviour
                 Vector3 dc = comM - support;
                 if (Mathf.Abs(dc.x) <= 0.10f && Mathf.Abs(dc.z) <= 0.12f) _comInSupport += 1f;
                 _comSupportN++;
+
+                // ---- ЧЕСТНЫЙ ПОЛИГОН ИЗ ФАКТИЧЕСКИХ КОНТАКТОВ (как в награде) ----
+                _mPts.Clear(); _mHull.Clear();
+                RoxySupport.CollectContacts(agent, 0.06f, _mPts);
+                RoxySupport.ConvexHull(_mPts, _mHull);
+                float area = PolygonArea(_mHull);
+                _polyFrames++;
+                if (_mHull.Count < 3) _polyEmpty++;
+                _polyAreaSum += area;
+                if (area < _polyAreaMin) _polyAreaMin = area;
+                bool inside = _mHull.Count >= 3 && RoxySupport.DistanceToPolygon(comM, _mHull) <= 0f;
+                if (inside) _comPolyInAll++;
+                _comPolyNAll++;
+                if (_t <= 2.0f)
+                {
+                    if (inside) _comPolyIn2s++;
+                    _comPolyN2s++;
+                }
             }
         }
 
@@ -443,7 +562,7 @@ public class RoxyStanceMeasure : MonoBehaviour
         _hitCount += hN; _stepCount += sN; _recoverCount += rN;
 
         _rows.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-            "{0},{1:F2},{2},{3},{4:F3},{5:F3},{6:F1},{7:F1},{8:F3},{9:F3},{10},{11:F2},{12:F1},{13:F2},{14:F3},{15:F1},{16:F1},{17:F3},{18:F3},{19},{20},{21},{22:F3},{23:F3},{24:F1},{25},{26:F2},{27:F3},{28},{29:F3},{30:F3},{31:F3},{32:F3},{33:F1},{34:F1},{35:F2},{36:F1},{37:F1},{38:F1},{39:F1},{40:F3},{41:F3},{42:F3},{43:F3},{44:F3}",
+            "{0},{1:F2},{2},{3},{4:F3},{5:F3},{6:F1},{7:F1},{8:F3},{9:F3},{10},{11:F2},{12:F1},{13:F2},{14:F3},{15:F1},{16:F1},{17:F3},{18:F3},{19},{20},{21},{22:F3},{23:F3},{24:F1},{25},{26:F2},{27:F3},{28},{29:F3},{30:F3},{31:F3},{32:F3},{33:F1},{34:F1},{35:F2},{36:F1},{37:F1},{38:F1},{39:F1},{40:F3},{41:F3},{42:F3},{43:F3},{44:F3},{45},{46:F3},{47:F3},{48:F4},{49:F4},{50:F3},{51:F2},{52:F2},{53:F2},{54:F3}",
             _episode, _t, fell ? 0 : 1, _hits, meanH, _minH, meanTilt, _maxTilt,
             _footPath, _maxLift, _flips,
             _t > 0.01f ? _footPath / _t : 0f,
@@ -451,7 +570,8 @@ public class RoxyStanceMeasure : MonoBehaviour
             _t > 0.01f ? _jointTravel / _t : 0f,
             _t > 0.01f ? _swayX / _t : 0f, _maxAnkle, _sumAnkleDev / Mathf.Max(1, _samples), _minSep, agent.LastActionErg,
             hN, sN, rN, pL, pS, pA,
-            _lifts, LiftsPerSec, MeanLiftDisp, Spasm ? 1 : 0, RmsComSpeed, ComInSupportPct, NeckWSpeed, HeadWSpeed, TorsoAmpDeg, HeadAmpDeg, HeadRevPerSec, ColHipsAmp, ColChestAmp, ColHeadAmp, ColMaxAbs, HeadErrRad, NeckErrRad, SpineErrRad, AnkleSepMean, SoleSepMean));
+            _lifts, LiftsPerSec, MeanLiftDisp, Spasm ? 1 : 0, RmsComSpeed, ComInSupportPct, NeckWSpeed, HeadWSpeed, TorsoAmpDeg, HeadAmpDeg, HeadRevPerSec, ColHipsAmp, ColChestAmp, ColHeadAmp, ColMaxAbs, HeadErrRad, NeckErrRad, SpineErrRad, AnkleSepMean, SoleSepMean, RefIdx,
+            ComPolyPct2s, ComPolyPctAll, PolyAreaMean, PolyAreaMin, PolyEmptyPct, ContactFlipsPerSec, NeckPitchRmsDeg, HeadPitchRmsDeg, ClipErrRad));
 
         float fps = _t > 0.01f ? _footPath / _t : 0f;
         float rps = _t > 0.01f ? _reversals / _t : 0f;
@@ -474,7 +594,7 @@ public class RoxyStanceMeasure : MonoBehaviour
         foreach (var m in _masses) { massMin = Mathf.Min(massMin, m); massMax = Mathf.Max(massMax, m); massSum += m; }
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("episode,seconds,passed,hits,meanH,minH,meanTilt,maxTilt,footPath,footLiftMax,contactFlips,footPathPerSec,reversalsPerSec,jointDegPerSec,swayPerSec,ankleDevMax,ankleDevMean,minSoleSep,actionErg,hits,rescueSteps,recoveries,peakStepLift,peakStepShift,peakAnkleDev,lifts,liftsPerSec,meanLiftDisp,spasm,rmsComSpeed,comInSupportPct,neckWSpeed,headWSpeed,torsoAmpDeg,headAmpDeg,headRevPerSec,colHipsAmp,colChestAmp,colHeadAmp,colMaxAbs,headErrRad,neckErrRad,spineErrRad,ankleSepMean,soleSepMean");
+        sb.AppendLine("episode,seconds,passed,hits,meanH,minH,meanTilt,maxTilt,footPath,footLiftMax,contactFlips,footPathPerSec,reversalsPerSec,jointDegPerSec,swayPerSec,ankleDevMax,ankleDevMean,minSoleSep,actionErg,hits,rescueSteps,recoveries,peakStepLift,peakStepShift,peakAnkleDev,lifts,liftsPerSec,meanLiftDisp,spasm,rmsComSpeed,comInSupportPct,neckWSpeed,headWSpeed,torsoAmpDeg,headAmpDeg,headRevPerSec,colHipsAmp,colChestAmp,colHeadAmp,colMaxAbs,headErrRad,neckErrRad,spineErrRad,ankleSepMean,soleSepMean,refIdx,comPolyPct2s,comPolyPctAll,polyAreaMean,polyAreaMin,polyEmptyPct,contactFlipsPerSec,neckPitchRmsDeg,headPitchRmsDeg,clipErrRad");
         foreach (var r in _rows) sb.AppendLine(r);
         sb.AppendLine();
         sb.AppendLine("# SUMMARY");
@@ -509,6 +629,78 @@ public class RoxyStanceMeasure : MonoBehaviour
                 string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, ".."));
                 System.IO.File.WriteAllText(System.IO.Path.Combine(root, "stance_report.csv"), sb.ToString());
                 Debug.Log("[STMEASURE] отчёт: stance_report.csv");
+                // ---- СТАТИСТИКА ДЕЙСТВИЙ: отдельный файл, 20 строк (сустав x ось) ----
+                var ab = new System.Text.StringBuilder();
+                ab.AppendLine("idx,joint,axis,meanAbs,deadPct,satPct,steps");
+                string[] joints = RoxyStanceAgent.LegJoints;
+                float quiet = 99f, noisy = 0f; int activeJoints = 0;
+                for (int i = 0; i < NA; i++)
+                {
+                    float ma, dp, sp;
+                    ActionStat(i, out ma, out dp, out sp);
+                    string jn = (i / 2) < joints.Length ? joints[i / 2] : "?";
+                    string ax = (i % 2 == 0) ? "fwd(pitch)" : "side(roll)";
+                    ab.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "{0},{1},{2},{3:F4},{4:F4},{5:F4},{6}", i, jn, ax, ma, dp, sp, _aN[i]));
+                    if (dp < quiet) quiet = dp;
+                    if (ma > noisy) noisy = ma;
+                    if (ma > 0.15f) activeJoints++;
+                }
+                if (_aN[0] > 0)
+                {
+                    int totalDead = 0, totalSat = 0, totalAll = 0;
+                    for (int i = 0; i < NA; i++) { totalDead += _aDead[i]; totalSat += _aSaturated[i]; totalAll += _aN[i]; }
+                    float deadAll = (float)totalDead / totalAll, satAll = (float)totalSat / totalAll;
+                    string verdict = deadAll > 0.9f ? "ПОЛИТИКА МОЛЧИТ (все действия в мёртвой зоне)"
+                        : satAll > 0.3f ? "ПОЛИТИКА ХАОСИТ (насыщение на многих суставах)"
+                        : activeJoints <= 4 ? "ПОЛИТИКА ДЕЙСТВУЕТ АДРЕСНО (активны единицы, остальные молчат)"
+                        : "ПОЛИТИКА ДЕЙСТВУЕТ (активны многие суставы, насыщения мало)";
+                    ab.AppendLine();
+                    ab.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                        "# SUMMARY: dead_all={0:F3} sat_all={1:F3} active_joints(|a|>0.15)={2}/{3} min_dead={4:F3} max_mean|a|={5:F3}",
+                        deadAll, satAll, activeJoints, NA, quiet, noisy));
+                    ab.AppendLine("# VERDICT: " + verdict);
+                    Debug.Log("[ACTSTAT] " + verdict + $" dead_all={deadAll:F2} sat_all={satAll:F2} active={activeJoints}/{NA}");
+                }
+                System.IO.File.WriteAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(root, "actions_report.csv")), ab.ToString());
+                Debug.Log("[STMEASURE] отчёт действий: actions_report.csv");
+
+                // ---- ОФФЛАЙН-РАЗЛИЧИЕ ПОЗ: средние локальные углы 13 суставов в стойке ----
+                if (_locN > 0)
+                {
+                    var pb2 = new System.Text.StringBuilder();
+                    pb2.AppendLine("joint,axis,factMeanDeg,refDeg,diffDeg,refIdx,frames");
+                    int refUse = _refIdx;
+                    // эталон берём того REF, что был в этом прогоне (фиксируется -ref)
+                    var refTab2 = refUse == 0
+                        ? new float[][] {
+                            new[]{-1.5670f,-1.3384f,1.3180f}, new[]{-0.0108f,3.1416f,3.1370f}, new[]{0.0083f,-0.0007f,-0.0028f},
+                            new[]{0.2369f,0.0013f,0.0018f}, new[]{-0.2404f,-0.0006f,0.0009f},
+                            new[]{-1.3264f,-2.2849f,-2.4431f}, new[]{-1.3276f,2.2901f,2.4375f},
+                            new[]{-1.2165f,-0.1674f,0.0055f}, new[]{-1.2179f,0.1675f,-0.0062f},
+                            new[]{0.0011f,-0.0974f,0.0217f}, new[]{0.0009f,0.0974f,-0.0223f},
+                            new[]{-0.2639f,-0.1320f,-0.1216f}, new[]{-0.2396f,0.1246f,0.1349f} }
+                        : new float[][] {
+                            new[]{-1.5708f,0.0000f,0.0000f}, new[]{-0.0300f,3.1392f,3.0900f}, new[]{0.0559f,0.0036f,-0.1074f},
+                            new[]{0.2282f,0.0120f,-0.0043f}, new[]{-0.2176f,0.0132f,-0.0071f},
+                            new[]{-1.0857f,-1.7421f,-2.8218f}, new[]{-1.3135f,1.8963f,2.8514f},
+                            new[]{-0.7415f,-0.4903f,0.1678f}, new[]{-0.8520f,0.4875f,-0.2129f},
+                            new[]{-0.0096f,0.0227f,0.3974f}, new[]{-0.0011f,-0.0048f,-0.3846f},
+                            new[]{-0.1226f,0.3902f,-0.1378f}, new[]{-0.3247f,-0.0325f,0.0149f} };
+                    string[] axn = { "X", "Y", "Z" };
+                    for (int li = 0; li < 13; li++)
+                        for (int ax = 0; ax < 3; ax++)
+                        {
+                            float meanFact = refTab2[li][ax] + _locDelta[li, ax] / _locN;
+                            pb2.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                "{0},{1},{2:F2},{3:F2},{4:F2},{5},{6}",
+                                RoxyStanceAgent.RefJoints[li], axn[ax], meanFact * Mathf.Rad2Deg,
+                                refTab2[li][ax] * Mathf.Rad2Deg, (meanFact - refTab2[li][ax]) * Mathf.Rad2Deg,
+                                refUse, _locN));
+                        }
+                    System.IO.File.WriteAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(root, "pose_means.csv")), pb2.ToString());
+                    Debug.Log("[STMEASURE] pose_means.csv: средние локальные углы 13 суставов");
+                }
             }
             catch (System.Exception e) { Debug.LogWarning($"[STMEASURE] {e.Message}"); }
         }
@@ -520,5 +712,18 @@ public class RoxyStanceMeasure : MonoBehaviour
         if (a == null) return null;
         foreach (var t in a.GetComponentsInChildren<Transform>(true)) if (t.name == n) return t;
         return null;
+    }
+
+    /// <summary>Площадь выпуклой оболочки в плоскости XZ (м²), формула шнуровки.</summary>
+    static float PolygonArea(List<Vector3> hull)
+    {
+        if (hull == null || hull.Count < 3) return 0f;
+        float s = 0f;
+        for (int i = 0; i < hull.Count; i++)
+        {
+            Vector3 a = hull[i], b = hull[(i + 1) % hull.Count];
+            s += a.x * b.z - b.x * a.z;
+        }
+        return Mathf.Abs(s) * 0.5f;
     }
 }

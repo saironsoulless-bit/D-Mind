@@ -62,3 +62,9 @@ Docs/dataset/
 *.err
 _rollback/
 _backup_gait_v2/
+
+# ===== ЭТАЛОН СТОЙКИ: RAN21c 10M — хранить в git =====
+!Results/
+Results/*
+!Results/_ARCHIVE/
+!Results/_ARCHIVE/**

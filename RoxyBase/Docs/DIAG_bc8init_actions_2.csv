@@ -1,0 +1,24 @@
+idx,joint,axis,meanAbs,deadPct,satPct,steps
+0,Left leg,fwd(pitch),0.5737,0.0421,0.1029,10980
+1,Left leg,side(roll),0.1809,0.2093,0.0036,10980
+2,Right leg,fwd(pitch),0.5698,0.0595,0.0567,10980
+3,Right leg,side(roll),0.1986,0.1727,0.0036,10980
+4,Left Knee,fwd(pitch),0.0509,0.6259,0.0000,10980
+5,Left Knee,side(roll),0.0550,0.5080,0.0000,10980
+6,Right Knee,fwd(pitch),0.0543,0.5058,0.0000,10980
+7,Right Knee,side(roll),0.0519,0.5534,0.0000,10980
+8,Left Foot,fwd(pitch),0.7756,0.0337,0.5165,10980
+9,Left Foot,side(roll),0.1072,0.2122,0.0000,10980
+10,Right Foot,fwd(pitch),0.7655,0.0258,0.5130,10980
+11,Right Foot,side(roll),0.1075,0.2564,0.0000,10980
+12,Spine,fwd(pitch),0.5571,0.0883,0.1733,10980
+13,Spine,side(roll),0.0498,0.5995,0.0000,10980
+14,Chest,fwd(pitch),0.3302,0.1505,0.0117,10980
+15,Chest,side(roll),0.0635,0.4523,0.0000,10980
+16,Neck,fwd(pitch),0.0553,0.5660,0.0000,10980
+17,Neck,side(roll),0.0571,0.5321,0.0000,10980
+18,Head,fwd(pitch),0.0616,0.4988,0.0000,10980
+19,Head,side(roll),0.0509,0.6028,0.0000,10980
+
+# SUMMARY: dead_all=0.335 sat_all=0.069 active_joints(|a|>0.15)=8/20 min_dead=0.026 max_mean|a|=0.776
+# VERDICT: ПОЛИТИКА ДЕЙСТВУЕТ (активны многие суставы, насыщения мало)
