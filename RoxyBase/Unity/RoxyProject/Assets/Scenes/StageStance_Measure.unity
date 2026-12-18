@@ -4349,71 +4349,6 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
---- !u!1 &715336253
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 715336255}
-  - component: {fileID: 715336254}
-  m_Layer: 0
-  m_Name: BallShooter
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &715336254
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 715336253}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b5d9d46b27543d645907f6185980550b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BallShooter
-  target: {fileID: 3944499279718094914}
-  aimAt: {fileID: 4709543475641909812}
-  autoFire: 1
-  minInterval: 3
-  maxInterval: 5
-  firstShotDelay: 1.5
-  impactScale: 0.35
-  rampEpisodes: 800
-  ballMassMin: 14
-  ballMassMax: 30
-  ballRadiusMin: 0.22
-  ballRadiusMax: 0.36
-  speedMin: 5
-  speedMax: 8.5
-  distanceMin: 4
-  distanceMax: 7
-  elevationMinDeg: 2
-  elevationMaxDeg: 55
-  aimSpreadY: 0.25
-  aimSpreadDeg: 5
-  ballLifetime: 7
---- !u!4 &715336255
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 715336253}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &726279002
 GameObject:
   m_ObjectHideFlags: 0
@@ -7418,6 +7353,71 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
+--- !u!1 &1365856940
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1365856942}
+  - component: {fileID: 1365856941}
+  m_Layer: 0
+  m_Name: BallShooter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1365856941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1365856940}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5d9d46b27543d645907f6185980550b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallShooter
+  target: {fileID: 3944499279718094914}
+  aimAt: {fileID: 4709543475641909812}
+  autoFire: 1
+  minInterval: 3
+  maxInterval: 5
+  firstShotDelay: 1.5
+  impactScale: 0.35
+  rampEpisodes: 800
+  ballMassMin: 14
+  ballMassMax: 30
+  ballRadiusMin: 0.22
+  ballRadiusMax: 0.36
+  speedMin: 5
+  speedMax: 8.5
+  distanceMin: 4
+  distanceMax: 7
+  elevationMinDeg: 2
+  elevationMaxDeg: 55
+  aimSpreadY: 0.25
+  aimSpreadDeg: 5
+  ballLifetime: 7
+--- !u!4 &1365856942
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1365856940}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1393866600
 GameObject:
   m_ObjectHideFlags: 0
@@ -15870,7 +15870,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4085173896908451091}
   serializedVersion: 5
-  m_Mass: 0.5200816
+  m_Mass: 0.050000012
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -16337,7 +16337,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 159596540936385744}
   serializedVersion: 5
-  m_Mass: 3.8587341
+  m_Mass: 6.8
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -17676,12 +17676,20 @@ MonoBehaviour:
   m_GameObject: {fileID: 4464894201008603896}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 541cbb3fc595f314a8c18c0083ec3762, type: 3}
+  m_Script: {fileID: 11500000, guid: b2a0a743470f47d4f9866cc6ec870aea, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RoxyStanceHud
+  m_EditorClassIdentifier: Assembly-CSharp::RoxyStanceMeasure
   agent: {fileID: 4464894201008603906}
-  shooter: {fileID: 715336254}
-  show: 1
+  shooter: {fileID: 1365856941}
+  episodes: 12
+  episodeSeconds: 15
+  writeReport: 1
+  stepLift: 0.05
+  stepShift: 0.05
+  recoverTilt: 8
+  recoverHeightFrac: 0.95
+  recoverHold: 0.25
+  liftThreshold: 0.05
 --- !u!114 &4464894201008603905
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17694,7 +17702,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a5c9d521e5ef4759a8246a07d52221e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.DecisionRequester
-  DecisionPeriod: 1
+  DecisionPeriod: 2
   DecisionStep: 0
   TakeActionsBetweenDecisions: 1
 --- !u!114 &4464894201008603906
@@ -17716,8 +17724,8 @@ MonoBehaviour:
   rig: {fileID: 4464894201008603903}
   muscles: {fileID: 4464894201008603901}
   balance: {fileID: 4464894201008603900}
-  shooter: {fileID: 715336254}
-  episodeSeconds: 60
+  shooter: {fileID: 1365856941}
+  episodeSeconds: 15
   maxTiltDeg: 65
   fallHeightFrac: 0.4
   heightWeight: 1
@@ -17739,7 +17747,7 @@ MonoBehaviour:
   columnTol: 0.12
   kneeRefDeg: 0
   kneeRefReward: 0.5
-  uprightSharpReward: 3
+  uprightSharpReward: 0
   uprightSharpK: 10
   perturbEnabled: 0
   perturbStart: 2
@@ -17750,16 +17758,16 @@ MonoBehaviour:
   recoverStanceReward: 3
   perturbImpulse: 0
   recoverNoPerturb: 0
-  catchRateReward: 5
+  catchRateReward: 0
   catchRateLimit: 20
-  comStillRate: 2
+  comStillRate: 0
   comVelPenalty: 0
   tiltSqPenalty: 0
-  neckOmegaPenalty: 0
-  headTiltPenalty: 0
-  chestTiltPenalty: 0
+  neckOmegaPenalty: 2.5
+  headTiltPenalty: 0.05
+  chestTiltPenalty: 0.02
   comStillLimit: 0.35
-  widthReward: 1.5
+  widthReward: 0
   widthTol: 0.05
   rsiJointNoiseDeg: 4
   rsiHeightJitter: 0.03
@@ -17820,18 +17828,19 @@ MonoBehaviour:
   rescueActionReward: 1
   anticipateReward: 0.6
   anticipateShiftReward: 1.5
-  balanceReward: 1
+  balanceReward: 0
   balanceLimit: 0.15
   singleSupportBalanceLimit: 0.22
-  ran19Reward: 0
+  ran19Reward: 1
   supportReward: 8
   supportSharp: 20
   comSpeedPenalty: 0.5
   comSpeedEma: 0.25
-  postReward: 1.5
+  postReward: 6
   postSharp: 3
   supportEmptyFalls: 1
   refLog: 1
+  ran22Clip: 1
   LastActionsDump: 
   LastTeacher: []
   LastTeacherShare: 0
@@ -17888,7 +17897,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.ML-Agents::Unity.MLAgents.Policies.BehaviorParameters
   m_BrainParameters:
-    VectorObservationSize: 138
+    VectorObservationSize: 179
     NumStackedVectorObservations: 1
     m_ActionSpec:
       m_NumContinuousActions: 20
@@ -17897,14 +17906,14 @@ MonoBehaviour:
     VectorActionDescriptions: []
     VectorActionSpaceType: 1
     hasUpgradedBrainParametersWithActionSpec: 1
-  m_Model: {fileID: 5022602860645237092, guid: 91dad97a99cb80841859bb56238b5116, type: 3}
+  m_Model: {fileID: 5022602860645237092, guid: 31f8f4e05ef2fa24e895458b80db590f, type: 3}
   m_InferenceDevice: 0
   m_BehaviorType: 2
   m_BehaviorName: RoxyStance
   TeamId: 0
   m_UseChildSensors: 1
   m_UseChildActuators: 1
-  m_DeterministicInference: 1
+  m_DeterministicInference: 0
   m_ObservableAttributeHandling: 0
 --- !u!1 &4571450723568592396
 GameObject:
@@ -19659,7 +19668,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2407323588147993724}
   serializedVersion: 5
-  m_Mass: 0.06138895
+  m_Mass: 0.02
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -19845,7 +19854,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5618445395526748742}
   serializedVersion: 5
-  m_Mass: 0.3640571
+  m_Mass: 0.050000012
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -21968,7 +21977,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5885580368460101477}
   serializedVersion: 5
-  m_Mass: 0.7281142
+  m_Mass: 0.050000012
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -22713,7 +22722,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1172058035719958106}
   serializedVersion: 5
-  m_Mass: 0.41606528
+  m_Mass: 0.050000012
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -24109,7 +24118,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2008674615691516403}
   serializedVersion: 5
-  m_Mass: 0.1227779
+  m_Mass: 0.020000003
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -24808,7 +24817,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7142852737745838155}
   serializedVersion: 5
-  m_Mass: 0.1227779
+  m_Mass: 0.020000003
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -26139,7 +26148,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7824485950782505213}
   serializedVersion: 5
-  m_Mass: 0.06138895
+  m_Mass: 0.02
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -27819,7 +27828,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3667456600047576688}
   serializedVersion: 5
-  m_Mass: 0.1227779
+  m_Mass: 0.020000003
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -28677,7 +28686,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3986400718021169362}
   serializedVersion: 5
-  m_Mass: 1.052382
+  m_Mass: 1.4
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -28866,7 +28875,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8583534658994064844}
   serializedVersion: 5
-  m_Mass: 0.06138895
+  m_Mass: 0.02
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -29199,7 +29208,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2779634151046757958}
   serializedVersion: 5
-  m_Mass: 0.06138895
+  m_Mass: 0.02
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -30551,7 +30560,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1368777520949230187}
   serializedVersion: 5
-  m_Mass: 0.1227779
+  m_Mass: 0.020000003
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -31708,7 +31717,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5954115947010811300}
   serializedVersion: 5
-  m_Mass: 0.57208973
+  m_Mass: 0.050000012
   m_LinearDamping: 4
   m_AngularDamping: 12
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -31859,4 +31868,4 @@ SceneRoots:
   - {fileID: 218213789}
   - {fileID: 3944499279718094914}
   - {fileID: 1640377912}
-  - {fileID: 715336255}
+  - {fileID: 1365856942}

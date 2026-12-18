@@ -389,6 +389,22 @@ public class RoxyStanceMeasure : MonoBehaviour
                             }
                         }
                         _locN++;
+                        // RAN 22: средняя ошибка от КЛИПА по кадрам (13 суставов, |ΔX|),
+                        // для IDLE-эпизодов (RefIndex 1/2). Сравниваем ФАКТ с целью кадра.
+                        if (agent.RefIndex != 0)
+                        {
+                            var tgC = agent.RefLocal;
+                            float ce = 0f;
+                            for (int li = 0; li < 13; li++)
+                            {
+                                var ltC = FindBone(agent, RoxyStanceAgent.RefJoints[li]);
+                                if (ltC == null) continue;
+                                float vx = ltC.localRotation.eulerAngles.x;
+                                if (vx > 180f) vx -= 360f;
+                                ce += Mathf.Abs(vx * Mathf.Deg2Rad - tgC[li][0]);
+                            }
+                            _clipErrSum += ce / 13f; _clipErrN++;
+                        }
                     }
                 }
                 // наклон торса (Chest-Hips) и наклон головы (Head up)
@@ -580,7 +596,7 @@ public class RoxyStanceMeasure : MonoBehaviour
                   $"таз {meanH:F3} (мин {_minH:F3}), наклон {meanTilt:F1}° (макс {_maxTilt:F1}), " +
                   $"путь стоп {_footPath:F3} м ({fps:F3} м/с), подъём {_maxLift:F3} м, " +
                   $"контакт-флипов {_flips}, РЕВЕРСОВ/с {rps:F1}, углы {jps:F1}°/с, " +
-                  $"подошвы {_minSep:F3} м, erg {agent.LastActionErg:F3}" +
+                  $"подошвы {_minSep:F3} м, erg {agent.LastActionErg:F3}, clipErr={ClipErrRad:F4} (n={_clipErrN}, locN={_locN})" +
                   (fell ? " ПАДЕНИЕ" : ""));
 
         _episode++;
