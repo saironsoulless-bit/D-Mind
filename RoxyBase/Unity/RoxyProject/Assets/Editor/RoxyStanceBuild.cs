@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 using Unity.MLAgents;
@@ -175,6 +175,7 @@ public static class RoxyStanceBuild
         string model = ArgValue("-model");
         string secsArg = ArgValue("-secs");
         float secs = secsArg != null ? float.Parse(secsArg, System.Globalization.CultureInfo.InvariantCulture) : 60f;
+        string outDir = ArgValue("-outdir") != null ? ArgValue("-outdir") : @"C:\SAIRON\RoxyBase\Players\ROXY_RAN21C_LIVE";
         int c = PrepareModel(model);
         if (c == 0) c = BuildScene(false, "Assets/MLModels/" + Path.GetFileName(model), false);
         if (c == 0)
@@ -183,7 +184,7 @@ public static class RoxyStanceBuild
             var ag = live != null ? live.GetComponent<RoxyStanceAgent>() : null;
             if (ag != null) { ag.episodeSeconds = secs; L($"ПЛЕЕР LIVE: эпизод {secs} с"); }
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
-            c = BuildPlayer(MeasureScene, @"C:\SAIRON\RoxyBase\Players\ROXY_RAN21C_LIVE", "RoxyStanceView.exe");
+            c = BuildPlayer(MeasureScene, outDir, "RoxyStanceView.exe");
         }
         Finish(c);
     }

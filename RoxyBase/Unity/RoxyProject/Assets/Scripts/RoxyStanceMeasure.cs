@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -73,6 +73,17 @@ public class RoxyStanceMeasure : MonoBehaviour
     // RAN 22: средняя ошибка от КЛИПА по кадрам (все 13 суставов, |ΔX|, рад) — только для IDLE-эпизодов
     float _clipErrSum; int _clipErrN;
     public float ClipErrRad => _clipErrN > 0 ? _clipErrSum / _clipErrN : 0f;
+    // разложение clipErr по суставам (для диагноза «где именно не трекает»)
+    float[] _clipJointSum = new float[13];
+    float[] _clipJointFactMean = new float[13];
+    float[] _clipJointRefMean = new float[13];
+    public float ClipJointErrDeg(int i) { return _clipErrN > 0 ? _clipJointSum[i] / _clipErrN * Mathf.Rad2Deg : 0f; }
+    public float ClipJointFactDeg(int i) { return _clipErrN > 0 ? _clipJointFactMean[i] / _clipErrN * Mathf.Rad2Deg : 0f; }
+    public float ClipJointRefDeg(int i) { return _clipErrN > 0 ? _clipJointRefMean[i] / _clipErrN * Mathf.Rad2Deg : 0f; }
+    // средний ФАКТИЧЕСКИЙ локальный X по суставам за прогон (для сравнения команд: |поза(cmd1) − поза(cmd2)|)
+    float[] _factXSum = new float[13]; int _factXN;
+    public float FactMeanXDeg(int i) { return _factXN > 0 ? _factXSum[i] / _factXN * Mathf.Rad2Deg : 0f; }
+    public int FactXN { get { return _factXN; } }
     // ---- СТАТИСТИКА ДЕЙСТВИЙ (запрос заказчика): по каждому из 20 действий ----
     // mean|a|, доля шагов |a|<0.05 (мёртвая зона), доля шагов |a|>0.95 (насыщение).
     const int NA = 20;
@@ -270,6 +281,9 @@ public class RoxyStanceMeasure : MonoBehaviour
         _polyAreaSum = 0f; _polyAreaMin = 99f; _polyFrames = 0; _polyEmpty = 0;
         _neckPitchSq = 0f; _headPitchSq = 0f; _pitchN = 0;
         _locN = 0; _clipErrSum = 0f; _clipErrN = 0;
+        for (int ci2 = 0; ci2 < 13; ci2++) { _clipJointSum[ci2] = 0f; _clipJointFactMean[ci2] = 0f; _clipJointRefMean[ci2] = 0f; }
+        _factXN = 0;
+        for (int ci3 = 0; ci3 < 13; ci3++) _factXSum[ci3] = 0f;
         for (int li = 0; li < 13; li++) for (int ax = 0; ax < 3; ax++) _locDelta[li, ax] = 0f;
         for (int ai = 0; ai < NA; ai++) { _aAbsSum[ai] = 0f; _aN[ai] = 0; _aDead[ai] = 0; _aSaturated[ai] = 0; }
         _neckW = 0f; _headW = 0f; _headN = 0;
@@ -389,6 +403,17 @@ public class RoxyStanceMeasure : MonoBehaviour
                             }
                         }
                         _locN++;
+                        // средний локальный X по 13 суставам (для сравнения команд)
+                        {
+                            for (int li2 = 0; li2 < 13; li2++)
+                            {
+                                var lt2 = FindBone(agent, RoxyStanceAgent.RefJoints[li2]);
+                                if (lt2 == null) continue;
+                                float vx2 = lt2.localRotation.eulerAngles.x; if (vx2 > 180f) vx2 -= 360f;
+                                _factXSum[li2] += vx2 * Mathf.Deg2Rad;
+                            }
+                            _factXN++;
+                        }
                         // RAN 22: средняя ошибка от КЛИПА по кадрам (13 суставов, |ΔX|),
                         // для IDLE-эпизодов (RefIndex 1/2). Сравниваем ФАКТ с целью кадра.
                         if (agent.RefIndex != 0)
@@ -401,7 +426,11 @@ public class RoxyStanceMeasure : MonoBehaviour
                                 if (ltC == null) continue;
                                 float vx = ltC.localRotation.eulerAngles.x;
                                 if (vx > 180f) vx -= 360f;
-                                ce += Mathf.Abs(vx * Mathf.Deg2Rad - tgC[li][0]);
+                                float fRad = vx * Mathf.Deg2Rad, rRad = tgC[li][0];
+                                ce += Mathf.Abs(fRad - rRad);
+                                _clipJointSum[li] += Mathf.Abs(fRad - rRad);
+                                _clipJointFactMean[li] += fRad;
+                                _clipJointRefMean[li] += rRad;
                             }
                             _clipErrSum += ce / 13f; _clipErrN++;
                         }
@@ -714,8 +743,31 @@ public class RoxyStanceMeasure : MonoBehaviour
                                 refTab2[li][ax] * Mathf.Rad2Deg, (meanFact - refTab2[li][ax]) * Mathf.Rad2Deg,
                                 refUse, _locN));
                         }
-                    System.IO.File.WriteAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(root, "pose_means.csv")), pb2.ToString());
+                System.IO.File.WriteAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(root, "pose_means.csv")), pb2.ToString());
                     Debug.Log("[STMEASURE] pose_means.csv: средние локальные углы 13 суставов");
+                }
+                // ---- РАЗЛОЖЕНИЕ clipErr ПО СУСТАВАМ (IDLE-эпизоды) ----
+                if (_clipErrN > 0)
+                {
+                    var cb = new System.Text.StringBuilder();
+                    cb.AppendLine("joint,factMeanDegX,refMeanDegX,meanAbsErrDegX,frames");
+                    for (int li = 0; li < 13; li++)
+                        cb.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                            "{0},{1:F3},{2:F3},{3:F3},{4}",
+                            RoxyStanceAgent.RefJoints[li], ClipJointFactDeg(li), ClipJointRefDeg(li), ClipJointErrDeg(li), _clipErrN));
+                    System.IO.File.WriteAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(root, "clip_err_by_joint.csv")), cb.ToString());
+                    Debug.Log("[STMEASURE] clip_err_by_joint.csv: разложение clipErr по 13 суставам");
+                }
+                // ---- СРЕДНИЙ ФАКТИЧЕСКИЙ ВЕКТОР ПОЗЫ (13 суставов, X) — для сравнения команд ----
+                if (_factXN > 0)
+                {
+                    var fb = new System.Text.StringBuilder();
+                    fb.AppendLine("joint,factMeanXDeg,frames,refIdx");
+                    for (int li = 0; li < 13; li++)
+                        fb.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                            "{0},{1:F4},{2},{3}", RoxyStanceAgent.RefJoints[li], FactMeanXDeg(li), _factXN, _refIdx));
+                    System.IO.File.WriteAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(root, "fact_pose_by_joint.csv")), fb.ToString());
+                    Debug.Log("[STMEASURE] fact_pose_by_joint.csv");
                 }
             }
             catch (System.Exception e) { Debug.LogWarning($"[STMEASURE] {e.Message}"); }

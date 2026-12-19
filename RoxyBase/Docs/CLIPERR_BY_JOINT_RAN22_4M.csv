@@ -1,0 +1,14 @@
+joint,factMeanDegX,refMeanDegX,meanAbsErrDegX,frames
+Hips,-89.980,-89.782,0.198,1
+Spine,-0.083,-0.619,0.536,1
+Chest,-0.122,0.476,0.598,1
+Neck,12.814,13.573,0.760,1
+Head,-12.768,-13.774,1.006,1
+Left Shoulder,-77.014,-76.066,0.948,1
+Right Shoulder,-77.014,-75.997,1.017,1
+Left Arm,-68.743,-69.781,1.037,1
+Right Arm,-68.744,-69.700,0.957,1
+Left Elbow,0.060,0.052,0.009,1
+Right Elbow,0.060,0.780,0.720,1
+Left Hand,0.164,-13.728,13.892,1
+Right Hand,0.164,-15.120,15.284,1

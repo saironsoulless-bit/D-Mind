@@ -812,6 +812,22 @@ public class RoxyStanceAgent : Agent
     {
         _forcedRef = (idx >= 0 && idx <= 2) ? idx : -1;
     }
+    /// <summary>
+    /// ПЛЕЕР: смена команды НА ЛЕТУ, БЕЗ сброса эпизода/физики/буферов.
+    /// Меняется только активный референс (и канал команды в наблюдениях);
+    /// для IDLE клип стартует с первого кадра (он совпадает с REF_A-базой),
+    /// поэтому переход плавный и его отрабатывает сама политика.
+    /// Никаких EndEpisode / reinit / обнуления целей здесь нет.
+    /// idx: 0 = REF_A, 1 = IDLE_L, 2 = IDLE_R, иначе — случайно.
+    /// </summary>
+    public void SetCommand(int idx)
+    {
+        _forcedRef = (idx >= 0 && idx <= 2) ? idx : -1;
+        _refIndex = _forcedRef >= 0 ? _forcedRef
+            : (ran22Clip ? Random.Range(0, 3) : (Random.value < 0.5f ? 0 : 1));
+        if (ran22Clip) _clipStartT = _episodeTime;   // клип с начала (кадр 0 = база REF_A)
+        if (refLog) Debug.Log($"[REF] смена команды -> {RefName} (без сброса состояния, t={_episodeTime:F1} с)");
+    }
     /// <summary>Смена позы на лету: выставить референс и перезапустить эпизод.</summary>
     public void ForceRefAndRestart(int idx)
     {
@@ -824,6 +840,7 @@ public class RoxyStanceAgent : Agent
     //                     2 — IDLE-право (тот же клип, зеркало: L<->R, Y и Z инвертируются, X сохраняется).
     public bool ran22Clip = false;
     float _clipT;
+    float _clipStartT;        // момент последней смены команды (для старта клипа с кадра 0)
     public float ClipTime { get { return _clipT; } }
     public int ClipFrameIndex
     {
@@ -1634,7 +1651,7 @@ public class RoxyStanceAgent : Agent
         // иначе — случайно 50/50 (как в обучении).
         // RAN 22: REF_A / IDLE-лево / IDLE-право — поровну
         _refIndex = _forcedRef >= 0 ? _forcedRef : (ran22Clip ? Random.Range(0, 3) : (Random.value < 0.5f ? 0 : 1));
-        _clipT = 0f;   // клип IDLE воспроизводится с начала каждого эпизода
+        _clipT = 0f; _clipStartT = 0f;   // клип IDLE воспроизводится с начала каждого эпизода
         if (refLog)
             Debug.Log($"[REF] эпизод {_episodeIndex}: выбрана поза {(ran22Clip ? RefName : (_refIndex == 0 ? "REF_A" : "REF_B"))}" +
                       (_forcedRef >= 0 ? " (принудительно)" : " (случайно 50/50)"));
@@ -2092,8 +2109,9 @@ public class RoxyStanceAgent : Agent
         for (int q = 0; q < a.Length && q < _lastA.Length; q++) _lastA[q] = a[q];
         LastActionsDump = $"{a[0]:F2},{a[4]:F2},{a[8]:F2}";
         _episodeTime += dt;
-        // RAN 22: время клипа IDLE идёт по времени эпизода, зациклено на 8 с
-        _clipT = _episodeTime;
+        // RAN 22: время клипа IDLE идёт по времени эпизода (со сдвигом от смены команды),
+        // зациклено на 8 с.
+        _clipT = _episodeTime - _clipStartT;
         _decision++;
         _steps++;
 
