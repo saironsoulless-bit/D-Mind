@@ -5577,71 +5577,6 @@ CapsuleCollider:
   m_Height: 0.0010248224
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &921712063
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 921712065}
-  - component: {fileID: 921712064}
-  m_Layer: 0
-  m_Name: BallShooter
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &921712064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 921712063}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b5d9d46b27543d645907f6185980550b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BallShooter
-  target: {fileID: 3944499279718094914}
-  aimAt: {fileID: 4709543475641909812}
-  autoFire: 1
-  minInterval: 3
-  maxInterval: 5
-  firstShotDelay: 1.5
-  impactScale: 0.35
-  rampEpisodes: 800
-  ballMassMin: 14
-  ballMassMax: 30
-  ballRadiusMin: 0.22
-  ballRadiusMax: 0.36
-  speedMin: 5
-  speedMax: 8.5
-  distanceMin: 4
-  distanceMax: 7
-  elevationMinDeg: 2
-  elevationMaxDeg: 55
-  aimSpreadY: 0.25
-  aimSpreadDeg: 5
-  ballLifetime: 7
---- !u!4 &921712065
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 921712063}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!21 &969404489
 Material:
   serializedVersion: 8
@@ -6095,6 +6030,71 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 3
+--- !u!1 &1037883305
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1037883307}
+  - component: {fileID: 1037883306}
+  m_Layer: 0
+  m_Name: BallShooter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1037883306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1037883305}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5d9d46b27543d645907f6185980550b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallShooter
+  target: {fileID: 3944499279718094914}
+  aimAt: {fileID: 4709543475641909812}
+  autoFire: 1
+  minInterval: 3
+  maxInterval: 5
+  firstShotDelay: 1.5
+  impactScale: 0.35
+  rampEpisodes: 800
+  ballMassMin: 14
+  ballMassMax: 30
+  ballRadiusMin: 0.22
+  ballRadiusMax: 0.36
+  speedMin: 5
+  speedMax: 8.5
+  distanceMin: 4
+  distanceMax: 7
+  elevationMinDeg: 2
+  elevationMaxDeg: 55
+  aimSpreadY: 0.25
+  aimSpreadDeg: 5
+  ballLifetime: 7
+--- !u!4 &1037883307
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1037883305}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1047283336
 GameObject:
   m_ObjectHideFlags: 0
@@ -17700,8 +17700,8 @@ MonoBehaviour:
   rig: {fileID: 4464894201008603903}
   muscles: {fileID: 4464894201008603901}
   balance: {fileID: 4464894201008603900}
-  shooter: {fileID: 921712064}
-  episodeSeconds: 15
+  shooter: {fileID: 1037883306}
+  episodeSeconds: 10
   maxTiltDeg: 65
   fallHeightFrac: 0.4
   heightWeight: 1
@@ -17812,11 +17812,20 @@ MonoBehaviour:
   supportSharp: 20
   comSpeedPenalty: 0.5
   comSpeedEma: 0.25
-  postReward: 6
+  postReward: 16
   postSharp: 3
   supportEmptyFalls: 1
   refLog: 1
   ran22Clip: 1
+  rewardLog: 1
+  poseAllJoints: 1
+  walkEpisodeMode: 0
+  perturbStartWalk: 4
+  perturbStepWalk: 2
+  perturbMaxWalk: 40
+  perturbSuccessFloor: 5
+  perturbSuccessFrac: 0.6
+  _episodeTimes: []
   LastActionsDump: 
   LastTeacher: []
   LastTeacherShare: 0
@@ -31844,4 +31853,4 @@ SceneRoots:
   - {fileID: 218213789}
   - {fileID: 3944499279718094914}
   - {fileID: 1640377912}
-  - {fileID: 921712065}
+  - {fileID: 1037883307}

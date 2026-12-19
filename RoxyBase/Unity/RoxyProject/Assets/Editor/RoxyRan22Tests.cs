@@ -64,7 +64,7 @@ public static class RoxyRan22Tests
         var root = GameObject.Find("ROXY_MASTER");
         var body = root.GetComponent<RoxyStanceAgent>();
         if (body == null) { L("нет агента"); Finish(); return; }
-        L($"конфиг: ObsSize={RoxyStanceAgent.ObsSize} (было 138), w_post={body.postReward}, k={body.postSharp}, supportReward={body.supportReward}, c={body.supportSharp}");
+        L($"конфиг: ObsSize={RoxyStanceAgent.ObsSize} (было 138), w_post={body.postReward}, k={body.postSharp}, supportReward={body.supportReward}, c={body.supportSharp}, poseAllJoints={body.poseAllJoints}");
         body.Initialize();
         body.ran22Clip = true;
         var fRef = typeof(RoxyStanceAgent).GetField("_refIndex", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

@@ -839,6 +839,9 @@ public class RoxyStanceAgent : Agent
     //                     1 — IDLE-лево (клип RoxyIdleClip, вес ~70/30 на левую ногу);
     //                     2 — IDLE-право (тот же клип, зеркало: L<->R, Y и Z инвертируются, X сохраняется).
     public bool ran22Clip = false;
+    /// <summary>RAN 22b: печатать компоненты награды и цели (preflight 0.2/0.3).</summary>
+    public bool rewardLog = false;
+    int _refRun, _prevRefIdx = -1;   // серия одной команды подряд (RAN 22b, анти-серия >2)
     float _clipT;
     float _clipStartT;        // момент последней смены команды (для старта клипа с кадра 0)
     public float ClipTime { get { return _clipT; } }
@@ -865,9 +868,18 @@ public class RoxyStanceAgent : Agent
         {
             if (!ran22Clip || _refIndex == 0) return RefA_local;
             var fr = RoxyIdleClip.Frame(ClipFrameIndex);
-            return _refIndex == 1 ? fr : MirrorTargets(fr);
+            if (_refIndex == 1) return fr;
+            // кэш зеркала: MirrorTargets аллоцирует 14 массивов, а RefLocal зовётся
+            // 2-3 раза за шаг (наблюдения, PostureFit, лог) — это был GC-налог.
+            if (_mirrorCache == null || _mirrorCacheFrame != ClipFrameIndex)
+            {
+                _mirrorCache = MirrorTargets(fr);
+                _mirrorCacheFrame = ClipFrameIndex;
+            }
+            return _mirrorCache;
         }
     }
+    float[][] _mirrorCache; int _mirrorCacheFrame = -1;
     public float RefLocalAngle(int jointIdx, int axis)
     {
         return RefLocal[Mathf.Clamp(jointIdx, 0, 12)][Mathf.Clamp(axis, 0, 2)];
@@ -915,18 +927,50 @@ public class RoxyStanceAgent : Agent
     /// mean_err = (2*err_head^2 + err_neck^2 + err_chest^2)/4 (голова x2).
     /// Используется в награде (postReward*post*dt) и в тесте градиента.
     /// </summary>
+    // ============ RAN 22b: PostureFit ПО ВСЕМ 13 СУСТАВАМ ============
+    // Раньше было только Chest/Neck/Head — из-за этого руки, кисти, таз и спина
+    // были «бесплатными»: клип не трекался (clipErr стоял на 8°, кисти до 20°).
+    // Веса по группам (нормируется на сумму): голова 2.0; шея/грудь 1.0;
+    // спина 0.75; таз 0.5; плечи/предплечья/кисти 0.75; локти 0.5.
+    static readonly float[] PoseW = {
+        0.50f, 0.75f, 1.00f, 1.00f, 2.00f,
+        0.75f, 0.75f, 0.75f, 0.75f, 0.50f, 0.50f, 0.75f, 0.75f };
+    public bool poseAllJoints = true;
+
     public float PostureFit()
     {
-        float sq = 0f;
-        for (int bi = 0; bi < BodyTrackJoints.Length; bi++)
+        float sq = 0f, wsum = 0f;
+        if (!poseAllJoints)
         {
-            float err = RefPoseError(BodyTrackJoints[bi]);
-            float wgt = BodyTrackJoints[bi] == "Head" ? 2f : 1f;
-            sq += wgt * err * err;
+            for (int bi = 0; bi < BodyTrackJoints.Length; bi++)
+            {
+                float e0 = RefPoseError(BodyTrackJoints[bi]);
+                float w0 = BodyTrackJoints[bi] == "Head" ? 2f : 1f;
+                sq += w0 * e0 * e0; wsum += w0;
+            }
+            sq /= Mathf.Max(1f, wsum);
+            return Mathf.Exp(-postSharp * sq);
         }
-        sq /= 4f;
+        // КЭШ костей: FindBone обходит все 163 Transform — 13 вызовов на каждом шаге
+        // стоили ~40% темпа (замер: 107 шаг/с против 175). Кэшируем один раз.
+        if (_poseBones == null || _poseBones.Length != 13 || _poseBones[0] == null)
+        {
+            _poseBones = new Transform[13];
+            for (int i = 0; i < 13; i++) _poseBones[i] = FindBone(transform, RefJoints[i]);
+        }
+        var tg = RefLocal;
+        for (int i = 0; i < 13; i++)
+        {
+            var tr = _poseBones[i];
+            if (tr == null) continue;
+            float err = LocalXRad(tr) - tg[i][0];
+            sq += PoseW[i] * err * err;
+            wsum += PoseW[i];
+        }
+        sq /= Mathf.Max(1f, wsum);
         return Mathf.Exp(-postSharp * sq);
     }
+    Transform[] _poseBones;
     Transform[] _legs, _toes;
     Quaternion[] _rest;
     Transform _chest;
@@ -1650,7 +1694,17 @@ public class RoxyStanceAgent : Agent
         // ПЛЕЕР: если референс задан вручную (ForceRef), эпизод получает его,
         // иначе — случайно 50/50 (как в обучении).
         // RAN 22: REF_A / IDLE-лево / IDLE-право — поровну
-        _refIndex = _forcedRef >= 0 ? _forcedRef : (ran22Clip ? Random.Range(0, 3) : (Random.value < 0.5f ? 0 : 1));
+        // RAN 22b: равномерно, но без длинных серий одной команды (не больше 2 подряд)
+        if (_forcedRef >= 0) _refIndex = _forcedRef;
+        else if (ran22Clip)
+        {
+            int pick = Random.Range(0, 3);
+            if (pick == _refIndex && _refRun >= 2) pick = (pick + 1 + Random.Range(0, 2)) % 3;
+            _refIndex = pick;
+        }
+        else _refIndex = Random.value < 0.5f ? 0 : 1;
+        _refRun = (_refIndex == _prevRefIdx) ? _refRun + 1 : 0;
+        _prevRefIdx = _refIndex;
         _clipT = 0f; _clipStartT = 0f;   // клип IDLE воспроизводится с начала каждого эпизода
         if (refLog)
             Debug.Log($"[REF] эпизод {_episodeIndex}: выбрана поза {(ran22Clip ? RefName : (_refIndex == 0 ? "REF_A" : "REF_B"))}" +
@@ -2437,6 +2491,15 @@ public class RoxyStanceAgent : Agent
             float post = PostureFit();
             LastPostFit = post;
             AddReward(postReward * post * dt);
+            // RAN 22b (preflight 0.3): раздельный лог компонент награды и цели
+            if (rewardLog && (_steps % 2400 == 0))
+            {
+                var tgL = RefLocal;
+                Debug.Log($"[REWARD] cmd={RefName} fit={post:F4} postR={postReward * post:F3}/s " +
+                          $"dSup={LastSupportDist:F3}m tgtX[Hips]={tgL[0][0] * Mathf.Rad2Deg:F1} " +
+                          $"tgtX[RSh]={tgL[6][0] * Mathf.Rad2Deg:F1} tgtX[RHand]={tgL[12][0] * Mathf.Rad2Deg:F1} " +
+                          $"h={PelvisHeight:F3} tilt={TiltDeg:F1}");
+            }
         }
 
         float h = PelvisHeight;

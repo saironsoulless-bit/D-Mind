@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using Unity.MLAgents;
@@ -188,6 +188,33 @@ public static class RoxyStanceBuild
         }
         Finish(c);
     }
+    // ---- ШАГ 0: ПЛЕЕР ЧИСТОГО РЕФЕРЕНСА (без политики/физики): IDLE и WALK по клавишам ----
+    [MenuItem("RoxyStance/10. Плеер чистого референса (IDLE/WALK)")]
+    public static void BuildRefClipViewer()
+    {
+        Log.Clear();
+        L($"# REF CLIP VIEWER {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        // сцена-донор: клон на её же теле (Stage18_Clone из RoxyBase или CloneIdleV2)
+        string src = "Assets/Scenes/CloneIdleV2.unity";
+        if (!File.Exists(src)) { L("нет " + src); Finish(1); return; }
+        EditorSceneManager.OpenScene(src, OpenSceneMode.Single);
+        var clone = GameObject.Find("ROXY_CLONE_IDLE");
+        if (clone == null) { L("нет ROXY_CLONE_IDLE"); Finish(1); return; }
+        // убираем проигрыватель клипа клона, ставим наш вьюер
+        foreach (var p in clone.GetComponents<RoxyIdleClonePlayer>()) UnityEngine.Object.DestroyImmediate(p);
+        // ВАЖНО: Animator на клоне перебивает localRotation каждый кадр — глушим его,
+        // иначе вьюер показывает не клип, а контроллер (в логе был наклон 23°).
+        foreach (var an in clone.GetComponentsInChildren<Animator>(true)) { an.enabled = false; L("Animator клона выключен: " + an.gameObject.name); }
+        var v = clone.GetComponent<RoxyRefClipViewer>();
+        if (v == null) v = clone.AddComponent<RoxyRefClipViewer>();
+        v.rigRoot = clone.transform;
+        v.logPath = @"C:\SAIRON\RoxyBase\Docs\ref_clip_viewer.log";
+        L($"вьюер на {clone.name}: костей {clone.GetComponentsInChildren<Transform>(true).Length}");
+        string outScene = "Assets/Scenes/RefClipViewer.unity";
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), outScene);
+        int c = BuildPlayer(outScene, @"C:\SAIRON\RoxyBase\Players\ROXY_REF_CLIPS", "RoxyRefClips.exe");
+        Finish(c);
+    }
     static int PrepareModel(string model)
     {
         if (string.IsNullOrEmpty(model) || !File.Exists(model))
@@ -308,7 +335,7 @@ public static class RoxyStanceBuild
 
         var agent = live.AddComponent<RoxyStanceAgent>();
         agent.rig = rig; agent.muscles = mus; agent.balance = bal;
-        agent.episodeSeconds = 15f;
+        agent.episodeSeconds = ArgValue("-epsecs") != null ? float.Parse(ArgValue("-epsecs"), System.Globalization.CultureInfo.InvariantCulture) : 15f;
         // ПОРОГ ПАДЕНИЯ: 65°, а не 40°. ЗАМЕР (solo1): все эпизоды кончались
         // ровно на 40° через 1.9 с — человеку такой наклон восстановим
         // (присед/шаг), а обучение обрывалось там, где стоит учиться выходить.
@@ -366,6 +393,12 @@ public static class RoxyStanceBuild
             agent.actionRatePenalty = 0f;
             // RAN 22: клип IDLE (3 команды: REF_A / IDLE-лево / IDLE-право), 179 наблюдений
             agent.ran22Clip = ArgValue("-clip") == "1";
+            // RAN 22b: PostureFit по всем 13 суставам + вес трекинга (по умолчанию 14)
+            // включён флагом -postall 1 (или когда -wpost задан) — старое поведение без него.
+            if (ArgValue("-postall") == "1") agent.poseAllJoints = true;
+            if (ArgValue("-wpost") != null)
+                agent.postReward = float.Parse(ArgValue("-wpost"), System.Globalization.CultureInfo.InvariantCulture);
+            if (ArgValue("-rewardlog") == "1") agent.rewardLog = true;
             L($"RAN21: REF_A/REF_B локальные углы из логов 50/50; w_post={agent.postReward}; баланс {agent.supportReward}*exp(-20*d) + поза exp(-3*mean_err^2, head x2)");
         }
         // BC-политика в C# (обход ONNX): -bcweights <файл> [ -bcscale 1 ]
