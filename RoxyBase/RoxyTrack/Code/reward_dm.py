@@ -15,6 +15,7 @@ W_POSE = 0.65
 W_VEL = 0.10
 W_EE = 0.15
 W_COM = 0.10
+W_CP = 0.08      # capture point / баланс (0.05-0.10)
 W_ALIVE = 0.08
 W_TILT = 0.12
 W_FOOT = 0.05
@@ -27,6 +28,7 @@ SIGMA_W = 1.0
 SIGMA_QD = 2.0
 SIGMA_EE = 0.15
 SIGMA_COM = 0.15
+SIGMA_CP = 0.20
 SIGMA_GATE = 0.25
 ALIVE_MPJPE = 0.50
 TILT_MAX = 60.0
@@ -47,7 +49,7 @@ def mpjpe(pos, ref):
 
 def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, prev_action,
                root_vel=None, ref_root_vel=None, alive=True, root_pos=None, ref_root_pos=None,
-               ee_err=None, com_err=None, joint_vel_err=None, lam_reg=1.0):
+               ee_err=None, com_err=None, joint_vel_err=None, lam_reg=1.0, cp_err=None):
     e_pos = mpjpe(pos, ref_pos)
     e_rot = float(quat_angle(quat, ref_quat).mean())
     r_pos = float(np.exp(-(e_pos ** 2) / (2 * SIGMA_POS ** 2)))
@@ -70,6 +72,10 @@ def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, p
         r_com = float(np.exp(-float(np.asarray(com_err, float) @ np.asarray(com_err, float)) / (2 * SIGMA_COM ** 2)))
     else:
         r_com = 0.0
+    if cp_err is not None:
+        r_cp = float(np.exp(-float(np.asarray(cp_err, float) @ np.asarray(cp_err, float)) / (2 * SIGMA_CP ** 2)))
+    else:
+        r_cp = 0.0
     r_alive = 1.0 if (alive and e_pos < ALIVE_MPJPE) else 0.0
     r_tilt = float(max(0.0, 1.0 - abs(tilt_deg) / TILT_MAX)) * gate
     r_foot = float(np.exp(-(np.asarray(foot_clear_err, float) ** 2).mean() / (2 * FOOT_SIGMA ** 2))) * gate

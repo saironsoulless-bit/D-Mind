@@ -165,12 +165,22 @@ class RoxyTrackEnv:
             vel = np.zeros(6)
         return pos.astype(np.float32), vel.astype(np.float32), qw.astype(np.float32)
 
+    def ensure_reflex(self, enabled=False, vest=True):
+        if getattr(self, "_reflex", None) is None:
+            from reflex_mj import Reflexes
+            self._reflex = Reflexes(self)
+        self._reflex.enabled = bool(enabled)
+        self._reflex.vest_on = bool(vest)
+        return self._reflex
+
     def step(self, action):
         # position-актуаторы MuJoCo: ctrl = целевой угол; сила kp*(ctrl-q)-kv*qd считается на КАЖДОМ
         # физическом подшаге внутри интегратора (implicit), поэтому здесь только задаём цель.
         a = np.clip(np.asarray(action, dtype=np.float64).reshape(-1), self.lo, self.hi)
         self.d.ctrl[:] = a
         for _ in range(self.n_substeps):
+            if getattr(self, "_reflex", None) is not None and self._reflex.enabled:
+                self._reflex.apply(self.d)
             self.mj.mj_step(self.m, self.d)
         self.frame += 1
         self.ep_steps += 1

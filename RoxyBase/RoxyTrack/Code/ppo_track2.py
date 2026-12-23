@@ -86,6 +86,8 @@ class Roll:
             f0 = int(self.rng.integers(0, max(1, env.T - 2)))
         env.reset(frame=f0)
         self.steps = 0; self.prev_a = None; self.obs = env.obs()
+        try: self._prev_com = env.d.subtree_com[1].copy()
+        except Exception: self._prev_com = None
         return self.obs
 
     def step(self, a):
@@ -115,11 +117,23 @@ class Roll:
         com_rel = (com - env.d.qpos[0:3]) - (rcom - rp1)
         jv_err = env.d.qvel[env.dadr] - ((env.A[min(t + 1, env.T - 1)] - env.A[max(t - 1, 0)]) / (2 / 30.0))
         prev = self.prev_a if self.prev_a is not None else np.zeros(48)
+        # capture point (ξ = com + v_com/ω0), ω0 = sqrt(g/h_com)
+        _com = env.d.subtree_com[1]
+        if getattr(self, "_prev_com", None) is None:
+            _vcom = np.zeros(3)
+        else:
+            _vcom = (_com - self._prev_com) * 30.0
+        self._prev_com = _com.copy()
+        _w0 = float(np.sqrt(9.81 / max(float(_com[1]), 0.2)))
+        _xi = _com + _vcom / _w0
+        _rcom = np.asarray(rpos).mean(0)
+        _xi_ref = _rcom + np.asarray(rv[0:3]) / _w0
         c = RDM.components(pos, rpos, quat, rquat, tilt,
                            np.array([fy[0] - rfy[0], fy[1] - rfy[1]]), a, prev,
                            root_vel=mv, ref_root_vel=rv, alive=float(env.d.qpos[1]) >= 0.30,
                            root_pos=env.d.qpos[0:3], ref_root_pos=rp1, ee_err=ee_err,
-                           com_err=com_rel, joint_vel_err=jv_err, lam_reg=self.lam_reg)
+                           com_err=com_rel, joint_vel_err=jv_err, lam_reg=self.lam_reg,
+                           cp_err=(_xi - _xi_ref)[[0, 2]])
         rew = RDM.total(c)
         # ET: средняя дистанция (без ankle/toe) > 0.5, torso up<0.8, height<0.6, MPJPE>0.8
         d = np.linalg.norm(pos - rpos, axis=1)[ET_IDX].mean()
