@@ -23,6 +23,9 @@ ROOT = os.path.dirname(HERE)
 V4 = os.path.join(ROOT, "Data", "dataset_v4")
 BC = os.path.join(ROOT, "Data", "bc")
 EXCL = {"100STYLE"}
+ET_LINK = 0.5
+ET_TILT = 0.80
+ET_H = 0.60
 IDX = {n: i for i, n in enumerate(NAMES)}
 EE_NAMES = ["Left Toe", "Right Toe", "Left Foot", "Right Foot", "Left Hand", "Right Hand"]
 EE_IDX = [IDX[n] for n in EE_NAMES]
@@ -59,8 +62,12 @@ class Roll:
         self.h_thr = 0.60
         self.tilt_thr = 0.80
         self.ep_lens = []
+        self.ep_terms = []
+        self.steps = 0
 
     def start(self):
+        if getattr(self, "steps", 0) > 0:
+            self.ep_lens.append(self.steps); self.ep_terms.append(False)   # незавершённый (обрезан rollout)
         env = self.env
         r = self.rows[int(self.rng.integers(0, len(self.rows)))]
         env._cache.clear(); env.set_clip(r["npz"]); self.stable_frames = None
@@ -119,10 +126,11 @@ class Roll:
         _link_thr = self.link_thr   # ET-куррикулум: порог link-distance
         et = ((d > _link_thr) or (torso_up_y(quat) < self.tilt_thr)
               or (float(env.d.qpos[1]) < self.h_thr) or (c["e_pos"] > 0.8))
-        done = et or env.frame >= env.T - 1 or self.steps >= self.max_steps
+        trunc = (not et) and (env.frame >= env.T - 1 or self.steps >= self.max_steps)
+        done = et or trunc
         self.prev_a = np.asarray(a, float).copy()
         self.obs = env.obs()
-        return self.obs, float(rew), done, c, d
+        return self.obs, float(rew), et, trunc, c, d
 
 
 def evaluate(env, actor, rows, prefixes, seconds=5.0, frame0=0, seed=0):
@@ -134,12 +142,15 @@ def evaluate(env, actor, rows, prefixes, seconds=5.0, frame0=0, seed=0):
         steps = int(seconds * 30); mp = []; hs = []
         for k in range(steps):
             with torch.no_grad():
-                m = actor(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
+                m = actor(torch.as_tensor(env.obs[None], dtype=torch.float32)).numpy()[0] if False else actor(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
             env.step(np.clip(m, env.lo, env.hi))
             t = min(env.frame, env.T - 1)
             pos, quat, tilt, fy = env.model_state(); rpos, rq, rt, rf = env.ref_state(t)
             mp.append(float(np.linalg.norm(pos - rpos, axis=1).mean())); hs.append(float(env.d.qpos[1]))
-            if hs[-1] < 0.60 or mp[-1] > 0.80 or env.frame >= env.T - 1: break
+            # тот же ET, что в train
+            _d = float(np.linalg.norm(pos - rpos, axis=1)[ET_IDX].mean())
+            if (hs[-1] < ET_H) or (mp[-1] > 0.80) or (_d > ET_LINK) or (torso_up_y(quat) < ET_TILT) or env.frame >= env.T - 1:
+                break
         out.append({"clip": pref, "survived_s": len(mp) / 30.0, "mpjpe": float(np.mean(mp)), "h_min": float(min(hs))})
     return out
 
@@ -221,6 +232,8 @@ def main():
         for g in opt.param_groups: g["lr"] = args.lr
         print("resume: start_iter", start_iter, "lr ->", args.lr, flush=True)
 
+    class _RS: pass
+    self_rs = _RS(); self_rs.mean = 0.0; self_rs.var = 1.0; self_rs.n = 0
     roll = Roll(env, rows, rng, push=args.push, max_steps=150, lam_reg=0.0)
     obs = roll.start()
     n_iter = args.steps // args.rollout
@@ -241,7 +254,7 @@ def main():
             roll.link_thr = args.et_link
         roll.lam_reg = lam_reg
         beta = args.bc_beta * max(0.0, 1.0 - gstep / max(1, args.warmup))
-        OB = []; AC = []; LP = []; RW = []; DN = []; VA = []
+        OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []
         ep_km = []
         for st in range(args.rollout):
             ob = torch.as_tensor(roll.obs[None], dtype=torch.float32)
@@ -257,21 +270,34 @@ def main():
             a_np = np.clip(a_raw, env.lo, env.hi)   # только clamp в лимиты (rate-limit убран: он искажает IS-ratio)
             with torch.no_grad():
                 lp = torch.distributions.Normal(mu, sd).log_prob(torch.as_tensor(a_np[None], dtype=torch.float32)).sum(-1)
-            nobs, rew, done, comps, dlink = roll.step(a_np)
-            OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew); DN.append(done); VA.append(float(v))
-            if done:
-                ep_km.append((roll.steps, comps["e_pos"], dlink))
+            nobs, rew, term, trunc, comps, dlink = roll.step(a_np)
+            # running-нормализация reward (накопительное среднее/дисперсия, без сдвига знака)
+            _n = getattr(self_rs, "n", 0) + 1
+            if _n == 1:
+                self_rs.mean = rew; self_rs.var = 1.0
+            else:
+                _d = rew - self_rs.mean
+                self_rs.mean += _d / _n
+                self_rs.var = (1 - 1.0 / _n) * self_rs.var + _d * (rew - self_rs.mean)
+            self_rs.n = _n
+            rew_n = rew / (self_rs.var ** 0.5 + 1e-6)
+            OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew_n)
+            TERM.append(term); TRUNC.append(trunc); VA.append(float(v))
+            if term or trunc:
+                ep_km.append((roll.steps, comps["e_pos"], dlink, term))
                 roll.start()
         with torch.no_grad():
             last_v = float(critic(torch.as_tensor(roll.obs[None], dtype=torch.float32)))
         OB = np.asarray(OB, dtype=np.float32); AC = np.asarray(AC, dtype=np.float32)
-        LP = np.asarray(LP); RW = np.asarray(RW); DN = np.asarray(DN); VA = np.asarray(VA)
+        LP = np.asarray(LP); RW = np.asarray(RW); VA = np.asarray(VA)
         adv = np.zeros(args.rollout); gae = 0.0
         for i in reversed(range(args.rollout)):
             nv = last_v if i == args.rollout - 1 else VA[i + 1]
-            if DN[i]: nv = 0.0
+            if TERM[i]:
+                nv = 0.0                      # терминация: ценности нет
+            # truncated → bootstrap от V(s') (nv остаётся)
             delta = RW[i] + args.gamma * nv - VA[i]
-            gae = delta + args.gamma * args.lam * (0.0 if DN[i] else gae)
+            gae = delta + args.gamma * args.lam * (0.0 if TERM[i] else gae)
             adv[i] = gae
         adv = (adv - adv.mean()) / (adv.std() + 1e-8)
         ret = adv + VA
@@ -351,8 +377,9 @@ def main():
         rec = {"it": it, "steps": gstep, "rew_mean": float(RW.mean()), "rew_std": float(RW.std()),
                "kl": mkl, "clip_frac": mkf, "entropy": ment, "v_loss": float(np.mean(vls)),
                "lr": args.lr, "lam_reg": lam_reg, "beta": beta, "n_ep": len(ep_km),
-               "ep_surv": float(np.mean([e[0] for e in ep_km])) if ep_km else None,
-               "ep_surv_s": (float(np.mean([e[0] for e in ep_km])) / 30.0) if ep_km else None,
+               "ep_surv": float(np.mean(roll.ep_lens[-40:])) if roll.ep_lens else None,
+               "ep_surv_s": (float(np.mean(roll.ep_lens[-40:])) / 30.0) if roll.ep_lens else None,
+               "ep_frac_terminated": float(np.mean(roll.ep_terms[-40:])) if roll.ep_terms else None,
                "early_stops": es_hits,
                "logstd": float(actor.log_std.mean())}
         logs.append(rec)
