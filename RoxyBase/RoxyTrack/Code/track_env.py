@@ -26,8 +26,20 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 from roxy_model import Roxy, NAMES  # noqa: E402
 
-DATA = os.path.join(os.path.dirname(HERE), "Data", "dataset_v3")
+DATA = os.path.join(os.path.dirname(HERE), "Data", "dataset_v4")
 MAN = os.path.join(DATA, "dataset_manifest.csv")
+
+
+def bad_clip_ids():
+    """Клипы с мусорными данными (|root_pos|>20 м, NaN) — исключаются из обучения."""
+    pth = os.path.join(DATA, "bad_clips.txt")
+    if not os.path.exists(pth):
+        return set()
+    out = set()
+    for line in open(pth, encoding="utf-8"):
+        if "::" in line:
+            out.add(line.split("::")[0].strip())
+    return out
 
 
 class RoxyTrackEnv:
@@ -59,7 +71,7 @@ class RoxyTrackEnv:
         # data refs
         self._cache = {}
         self.clip = None; self.Q = None; self.A = None; self.T = 0; self.frame = 0
-        self.obs_dim = 96 + 11 + 48 * (1 + lookahead) + 3
+        self.obs_dim = 96 + 11 + 48 * (1 + lookahead) + 3 + 13
 
     # ---------- data ----------
     def load_npz(self, path):
@@ -98,6 +110,8 @@ class RoxyTrackEnv:
         self.mj.mj_resetData(self.m, self.d)
         self.d.qpos[:] = self.Q[self.frame]
         self.d.qvel[:] = 0.0
+        _rp, _rv, _rq = self._ref_root(self.frame)
+        self.d.qvel[0:6] = _rv
         self.d.ctrl[:] = 0.0
         self.mj.mj_forward(self.m, self.d)
         # per-frame grounding: сдвиг root по Y так, чтобы минимальная точка подошвы касалась пола (y=0)
@@ -120,8 +134,36 @@ class RoxyTrackEnv:
         tl = min(t + self.lookahead, self.T - 1)
         refl = self.A[tl]
         ph = t / max(1, self.T - 1)
+        rp1, rv1, rq1 = self._ref_root(tl)
         return np.concatenate([q, qd, [height], quat, lv, av, ref, refl,
-                               [ph, np.sin(2 * np.pi * ph), np.cos(2 * np.pi * ph)]]).astype(np.float32)
+                               [ph, np.sin(2 * np.pi * ph), np.cos(2 * np.pi * ph)],
+                               rp1, rv1, rq1]).astype(np.float32)
+
+    def _ref_root(self, t):
+        """root эталона на кадре t: pos(3), vel lin(3)+ang(3), quat wxyz(4)."""
+        t = int(min(max(t, 0), self.T - 1))
+        Q = self.Q
+        pos = Q[t][0:3].copy()
+        qw = Q[t][3:7].copy()
+        t2 = min(t + 1, self.T - 1); t1 = max(t - 1, 0)
+        if t2 > t1:
+            dt = (t2 - t1) / 30.0
+            vel = np.zeros(6)
+            vel[0:3] = np.clip((Q[t2][0:3] - Q[t1][0:3]) / dt, -10.0, 10.0)
+            a = Q[t1][3:7]; b = Q[t2][3:7]
+            cx, cy, cz, cw = -a[0], -a[1], -a[2], a[3]
+            qx = b[3]*cx + b[0]*cw + b[1]*cz - b[2]*cy
+            qy = b[3]*cy - b[0]*cz + b[1]*cw + b[2]*cx
+            qz = b[3]*cz + b[0]*cy - b[1]*cx + b[2]*cw
+            qww = b[3]*cw - b[0]*cx - b[1]*cy - b[2]*cz
+            if qww < 0: qx, qy, qz, qww = -qx, -qy, -qz, -qww
+            vn = (qx*qx + qy*qy + qz*qz) ** 0.5
+            if vn > 1e-9:
+                ang = 2 * np.arctan2(vn, qww)
+                vel[3:6] = np.clip(np.array([qx, qy, qz]) / vn * (ang / dt), -20.0, 20.0)
+        else:
+            vel = np.zeros(6)
+        return pos.astype(np.float32), vel.astype(np.float32), qw.astype(np.float32)
 
     def step(self, action):
         # position-актуаторы MuJoCo: ctrl = целевой угол; сила kp*(ctrl-q)-kv*qd считается на КАЖДОМ

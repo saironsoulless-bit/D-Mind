@@ -8,7 +8,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-from track_env import RoxyTrackEnv  # noqa: E402
+from track_env import RoxyTrackEnv, bad_clip_ids  # noqa: E402
 
 V4 = os.path.join(ROOT, "Data", "dataset_v4")
 EXCL = {"100STYLE"}
@@ -22,8 +22,9 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
+    bad = bad_clip_ids()
     rows = [r for r in csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8"))
-            if r["dataset"] not in EXCL and r["split"] == args.split]
+            if r["dataset"] not in EXCL and r["split"] == args.split and r["clip_id"] not in bad]
     idx = rng.choice(len(rows), size=min(args.clips, len(rows)), replace=False)
     env = RoxyTrackEnv()
     X = []; Y = []; meta = []
@@ -41,6 +42,12 @@ def main():
             env.mj.mj_resetData(env.m, env.d)
             env.d.qpos[:] = env.Q[int(f)]
             env.d.qvel[:] = 0.0
+            # референсные скорости: root из _ref_root, суставы — конечная разность A
+            _rp0, _rv0, _rq0 = env._ref_root(int(f))
+            env.d.qvel[0:6] = _rv0
+            f2 = min(int(f) + 1, T - 1); f1 = max(int(f) - 1, 0)
+            if f2 > f1:
+                env.d.qvel[env.dadr] = (env.A[f2] - env.A[f1]) / ((f2 - f1) / 30.0)
             env.mj.mj_forward(env.m, env.d)
             env.d.qpos[1] -= env._min_sole_y()
             env.mj.mj_forward(env.m, env.d)

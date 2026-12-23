@@ -13,7 +13,7 @@ import torch.nn as nn
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from track_env import RoxyTrackEnv  # noqa: E402
+from track_env import RoxyTrackEnv, bad_clip_ids  # noqa: E402
 from roxy_model import NAMES  # noqa: E402
 import reward_track as RT  # noqa: E402
 from bc_train_fast import Policy  # noqa: E402
@@ -21,6 +21,8 @@ from bc_train_fast import Policy  # noqa: E402
 V4 = os.path.join(ROOT, "Data", "dataset_v4")
 BC = os.path.join(ROOT, "Data", "bc")
 EXCL = {"100STYLE"}
+args_mpjpe_term = 0.50   # м
+args_h_term = 0.60       # м (высота таза)
 
 
 class Critic(nn.Module):
@@ -71,6 +73,8 @@ class Rollout:
         prev_a = getattr(self, "prev_action", np.zeros(48))
         # скорости корня: модель vs эталон (эталон — конечная разность Q_ref по кадрам, 30 Гц)
         mv = np.concatenate([env.d.qvel[0:3], env.d.qvel[3:6]])
+        mroot = env.d.qpos[0:3].copy()
+        rroot_pos, rroot_vel, _rq1 = env._ref_root(t)
         t2 = min(max(t + 1, 0), env.T - 1); t1 = max(t - 1, 0)
         if t2 > t1:
             dq = env.Q[t2] - env.Q[t1]
@@ -95,11 +99,15 @@ class Rollout:
             rv = np.zeros(6)
         c = RT.components(pos, rpos, quat, rquat, tilt,
                           np.array([fy[0] - rfy[0], fy[1] - rfy[1]]), action, prev_a,
-                          root_vel=mv, ref_root_vel=rv, alive=float(env.d.qpos[1]) >= 0.30)
+                          root_vel=mv, ref_root_vel=rv, alive=float(env.d.qpos[1]) >= 0.30,
+                          root_pos=mroot, ref_root_pos=rroot_pos)
         rew = RT.total(c)
         # награда за горизонтальную скорость относительно референса (мягко)
         fell = float(env.d.qpos[1]) < 0.30
-        done = fell or env.frame >= env.T - 1 or self.steps >= self.max_steps
+        # терминация по качеству трекинга: ушли от референса — эпизод окончен (запрет «читерства»)
+        bad_track = c["e_pos"] > args_mpjpe_term
+        low = float(env.d.qpos[1]) < args_h_term
+        done = fell or bad_track or low or env.frame >= env.T - 1 or self.steps >= self.max_steps
         self.prev_action = np.asarray(action, float).copy()
         self.obs = env.obs()
         return self.obs, float(rew), done, c
@@ -123,7 +131,7 @@ def evaluate(env, actor, rows, clip_prefixes, seconds=5.0, frame0=0, seed=0):
             t = min(env.frame, env.T - 1)
             pos, quat, tilt, fy = env.model_state(); rpos, rquat, rtilt, rfy = env.ref_state(t)
             mp.append(float(np.linalg.norm(pos - rpos, axis=1).mean())); hs.append(float(env.d.qpos[1]))
-            if hs[-1] < 0.30 or env.frame >= env.T - 1: break
+            if hs[-1] < 0.60 or mp[-1] > 0.50 or env.frame >= env.T - 1: break
         out.append({"clip": pref, "survived_s": len(mp) / 30.0, "mpjpe": float(np.mean(mp)), "h_min": float(min(hs))})
     return out
 
@@ -148,10 +156,11 @@ def main():
     rng = np.random.default_rng(args.seed)
 
     env = make_env()
+    _bad = bad_clip_ids()
     rows = [r for r in csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8"))
-            if r["dataset"] not in EXCL and r["split"] == "train"]
+            if r["dataset"] not in EXCL and r["split"] == "train" and r["clip_id"] not in _bad]
     rows_all = [r for r in csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8"))
-                if r["dataset"] not in EXCL]
+                if r["dataset"] not in EXCL and r["clip_id"] not in _bad]
     rows_val = [r for r in rows_all if r["split"] == "val"]
 
     ck = torch.load(args.init, weights_only=False)

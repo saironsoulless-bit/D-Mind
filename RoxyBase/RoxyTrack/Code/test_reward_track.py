@@ -59,18 +59,21 @@ chk("jerk > 0", cj["r_jerk"] > 0.99); chk("total jerk less", R.total(cj) < tot0)
 ca = R.components(p0, p0, q0, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0, alive=False)
 chk("dead less", R.total(ca) < tot0 - 0.01, (R.total(ca), tot0))
 
-# --- ключевой тест: «выживание без трекинга» не даёт >0.3 при MPJPE>1м ---
+# --- ключевой тест: «читер» (стоит на месте, референс ушёл) ---
+cheat_v = np.array([0, 0, 0, 0, 0, 0]); ref_v = np.array([2.0, 0, 0, 0, 0, 0])
 big = p0.copy(); big[:, 1] = 1.0
-cbig = R.components(big, p0, q0, q0, 60.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
+cbig = R.components(big, p0, q0, q0, 60.0, [0, 0], np.zeros(48), np.zeros(48), cheat_v, ref_v,
+                    root_pos=np.zeros(3), ref_root_pos=np.array([0.0, 0.0, 1.0]))
 tbig = R.total(cbig)
-chk("no freelunch: MPJPE=1m total<=0.3", tbig <= 0.3, tbig)
+chk("CHEAT: MPJPE=1m total<0.05", tbig < 0.05, tbig)
 chk("alive_cond=0 at MPJPE>0.5", cbig["r_alive"] == 0.0)
 chk("r_pos ~0 at 1m", cbig["r_pos"] < 1e-9)
 # и при MPJPE 0.6 (выше порога)
 big2 = p0.copy(); big2[:, 1] = 0.6
-cbig2 = R.components(big2, p0, q0, q0, 60.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
+cbig2 = R.components(big2, p0, q0, q0, 60.0, [0, 0], np.zeros(48), np.zeros(48), cheat_v, ref_v,
+                     root_pos=np.zeros(3), ref_root_pos=np.array([0.0, 0.0, 1.0]))
 chk("alive_cond=0 at 0.6m", cbig2["r_alive"] == 0.0)
-chk("no freelunch 0.6m", R.total(cbig2) <= 0.3, R.total(cbig2))
+chk("CHEAT: MPJPE=0.6m total<0.05", R.total(cbig2) < 0.05, R.total(cbig2))
 
 # веса по ТЗ
 chk("w_track in 0.6..0.7", 0.6 <= R.W_TRACK <= 0.7, R.W_TRACK)
@@ -80,9 +83,11 @@ chk("w_alive <= 0.02", R.W_ALIVE <= 0.02 + 1e-12)
 # --- критерии ТЗ (численно) ---
 for mm in (1.0, 1.2):
     bp = p0.copy(); bp[:, 1] = mm
-    cb = R.components(bp, p0, q0, q0, 30.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
+    cb = R.components(bp, p0, q0, q0, 30.0, [0, 0], np.zeros(48), np.zeros(48),
+                      np.zeros(6), np.array([2.0, 0, 0, 0, 0, 0]),
+                      root_pos=np.zeros(3), ref_root_pos=np.array([0.0, 0.0, 1.0]))
     tb = R.total(cb)
-    chk("TREND: MPJPE=%.1f -> total<0.25" % mm, tb < 0.25, round(tb, 4))
+    chk("CHEAT: MPJPE=%.1f -> total<0.05" % mm, tb < 0.05, round(tb, 4))
 bp = p0.copy(); bp[:, 1] = 0.1
 cb = R.components(bp, p0, q0, q0, 10.0, [0.02, 0.02], np.zeros(48), np.zeros(48), v0, v0)
 tb = R.total(cb)

@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "roxy_track_v3.xml")
 DST = os.path.join(HERE, "roxy_track_v3_pos.xml")
 GAINS = os.path.join(HERE, "roxy_track_v3_gains.json")
-WN = 100.0
+WN = 200.0
 ZETA = 1.0
 
 

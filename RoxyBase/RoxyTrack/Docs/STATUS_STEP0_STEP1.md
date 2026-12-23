@@ -163,3 +163,21 @@
   120k тест: reward 0.247→0.213 (спад затем 0.2025→0.2143 — возможное плато); slices 50k: walk1 0.60/0.366,
     100k: walk1 0.77/0.401; CMU 0.70→0.67; Bandai 0.53→0.63; SOMA 0.87→0.67.
 - Тренда «survival↑ и MPJPE↓ одновременно» НЕТ. Гейт PPO не пройден.
+
+## Ход 6 (12-23, 15:35): терминация MPJPE, root-трекинг, wn=200, BC-фикс + DAgger, PPO 200k
+- Терминация: terminate if MPJPE>0.5 м OR h<0.6 м (ppo_track). Reward: все shaping-термы (rot/tilt/foot/alive)
+  гейчатся gate=exp(-MPJPE²/(2·0.25²)). Тесты 33/33: cheat (MPJPE 1.0/1.2 + root уехал) → reward <0.05.
+- Root-трекинг: obs 206→219 (ref_root_pos(t+1) 3, ref_root_vel 6, ref_root_quat(t+1) 4);
+  reward += w_root_pos 0.15 (σ0.1 м), w_root_vel 0.15 (σ0.5 м/с); init: root vel из эталона.
+- wn 200, dt 0.002, clamp+rate-limit: NaN 0/10 (ref), 0/10 (zero), WARNING 0. PD=ref walk1 0.97 с (терм. MPJPE).
+- BC-баг найден: 54 velocity-дима в кэше имели std≈0 (в обучении скорости были 0) → нормировка взрывалась.
+  Фикс: в кэш пишем референсные скорости (root из _ref_root, суставы конечной разностью).
+  Плюс: 431 клип из 148 367 (0.29%) с мусорным root (до 4.4e7) → bad_clips.txt, исключены из BC/PPO.
+  BC после фикса: idle 1.27-3.0 с (было 0.37-0.70), walk1 0.93 с = PD=ref 1.00 с.
+- DAgger-lite 2 итерации (40 эпизодов, +2526 пар): BC walk1 1.07 с ≥ PD=ref 1.00 с; idle 1.63-3.00 с.
+- PPO от BC 200k (rollout 2048, epochs 4, lr 2e-4, ent 0.001): reward 0.45 (было 0.24), 0 NaN.
+  Eval: 51k walk1 0.73с/0.187, CMU 0.60/0.189, Bandai 0.40/0.230, SOMA 0.97/0.208
+        100k walk1 0.87/0.218, CMU 0.73/0.244, Bandai 0.60/0.221, SOMA 0.57/0.195
+        198k walk1 0.70/0.227, CMU 0.57/0.247, Bandai 0.67/0.237, SOMA 0.73/0.196
+  MPJPE 0.19-0.25 (было 0.37-0.70) — большой прогресс; survival 0.57-0.87 с; после 100k — плато/лёгкая деградация.
+  Гейт (survival ≥3-5 с, MPJPE<0.15) НЕ пройден; тренд: MPJPE↓ хорошо, survival стагнирует.

@@ -20,6 +20,10 @@ W_ALIVE = 0.02
 W_TILT = 0.05
 W_FOOT = 0.05
 W_JERK = 0.01
+W_ROOT_POS = 0.15
+W_ROOT_VEL = 0.15
+SIGMA_RP = 0.10
+SIGMA_RV = 0.50
 SIGMA_POS = 0.15
 SIGMA_ROT = 0.30
 SIGMA_GATE = 0.25     # rotation-терм гейчится по MPJPE: exp(-e_pos^2/(2*SIGMA_GATE^2))
@@ -41,7 +45,7 @@ def mpjpe(pos, ref):
 
 
 def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, prev_action,
-               root_vel=None, ref_root_vel=None, alive=True):
+               root_vel=None, ref_root_vel=None, alive=True, root_pos=None, ref_root_pos=None):
     e_pos = mpjpe(pos, ref_pos)
     e_rot = float(quat_angle(quat, ref_quat).mean())
     r_pos = float(np.exp(-(e_pos ** 2) / (2 * SIGMA_POS ** 2)))
@@ -54,14 +58,27 @@ def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, p
         r_vel = float(np.exp(-float(dv @ dv) / (2 * SIGMA_V ** 2)) * np.exp(-float(dw @ dw) / (2 * SIGMA_W ** 2)))
     else:
         r_vel = 0.0
-    r_alive = 1.0 if (alive and e_pos < ALIVE_MPJPE) else 0.0
-    r_tilt = float(max(0.0, 1.0 - abs(tilt_deg) / TILT_MAX))
-    r_foot = float(np.exp(-(np.asarray(foot_clear_err, float) ** 2).mean() / (2 * FOOT_SIGMA ** 2)))
+    g = gate  # все shaping-термы гейчатся качеством трекинга (нельзя жить «стоя без трекинга»)
+    r_alive = (1.0 if (alive and e_pos < ALIVE_MPJPE) else 0.0)
+    r_tilt = float(max(0.0, 1.0 - abs(tilt_deg) / TILT_MAX)) * g
+    r_foot = float(np.exp(-(np.asarray(foot_clear_err, float) ** 2).mean() / (2 * FOOT_SIGMA ** 2))) * g
+    if root_pos is not None and ref_root_pos is not None:
+        dp = np.asarray(root_pos, float) - np.asarray(ref_root_pos, float)
+        r_root_pos = float(np.exp(-float(dp @ dp) / (2 * SIGMA_RP ** 2)))
+    else:
+        r_root_pos = 0.0
+    if root_vel is not None and ref_root_vel is not None:
+        dv = np.asarray(root_vel[:3], float) - np.asarray(ref_root_vel[:3], float)
+        r_root_vel = float(np.exp(-float(dv @ dv) / (2 * SIGMA_RV ** 2)))
+    else:
+        r_root_vel = 0.0
     r_jerk = float(np.mean((np.asarray(action, float) - np.asarray(prev_action, float)) ** 2))
-    return {"e_pos": e_pos, "e_rot": e_rot, "r_pos": r_pos, "r_rot": r_rot, "r_rot_raw": r_rot_raw, "gate": gate, "r_vel": r_vel,
-            "r_alive": r_alive, "r_tilt": r_tilt, "r_foot": r_foot, "r_jerk": r_jerk}
+    return {"e_pos": e_pos, "e_rot": e_rot, "r_pos": r_pos, "r_rot": r_rot, "r_rot_raw": r_rot_raw, "gate": gate,
+            "r_vel": r_vel, "r_alive": r_alive, "r_tilt": r_tilt, "r_foot": r_foot, "r_jerk": r_jerk,
+            "r_root_pos": r_root_pos, "r_root_vel": r_root_vel}
 
 
 def total(c):
     return (W_TRACK * (c["r_pos"] + c["r_rot"]) + W_VEL * c["r_vel"] + W_ALIVE * c["r_alive"]
-            + W_TILT * c["r_tilt"] + W_FOOT * c["r_foot"] - W_JERK * c["r_jerk"])
+            + W_TILT * c["r_tilt"] + W_FOOT * c["r_foot"] - W_JERK * c["r_jerk"]
+            + W_ROOT_POS * c.get("r_root_pos", 0.0) + W_ROOT_VEL * c.get("r_root_vel", 0.0))
