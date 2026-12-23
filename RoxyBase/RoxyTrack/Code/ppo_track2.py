@@ -104,13 +104,15 @@ class Roll:
         vn = np.linalg.norm(dq[1:]); rv[3:6] = (dq[1:] / max(vn, 1e-9)) * (2 * np.arctan2(vn, dq[0]) / dtt)
         ee_err = np.asarray(pos)[EE_IDX] - np.asarray(rpos)[EE_IDX]
         com = env.d.subtree_com[1]; rcom = env.ref_state(t)[0].mean(0)
+        # CoM в root-relative (иначе терм вырождается: измеряет дрейф рута, а не баланс)
+        com_rel = (com - env.d.qpos[0:3]) - (rcom - rp1)
         jv_err = env.d.qvel[env.dadr] - ((env.A[min(t + 1, env.T - 1)] - env.A[max(t - 1, 0)]) / (2 / 30.0))
         prev = self.prev_a if self.prev_a is not None else np.zeros(48)
         c = RDM.components(pos, rpos, quat, rquat, tilt,
                            np.array([fy[0] - rfy[0], fy[1] - rfy[1]]), a, prev,
                            root_vel=mv, ref_root_vel=rv, alive=float(env.d.qpos[1]) >= 0.30,
                            root_pos=env.d.qpos[0:3], ref_root_pos=rp1, ee_err=ee_err,
-                           com_err=com - rcom, joint_vel_err=jv_err, lam_reg=self.lam_reg)
+                           com_err=com_rel, joint_vel_err=jv_err, lam_reg=self.lam_reg)
         rew = RDM.total(c)
         # ET: средняя дистанция (без ankle/toe) > 0.5, torso up<0.8, height<0.6, MPJPE>0.8
         d = np.linalg.norm(pos - rpos, axis=1)[ET_IDX].mean()
@@ -230,10 +232,10 @@ def main():
         gstep = (start_iter + it + 1) * args.rollout
         lam_reg = min(1.0, gstep / max(1, args.warmup))
         if args.et_curriculum:
-            _soft = 200000 <= gstep < 600000
-            roll.link_thr = args.et_link_hi if _soft else args.et_link_lo
-            roll.h_thr = 0.45 if _soft else 0.60
-            roll.tilt_thr = 0.60 if _soft else 0.80
+            _a = min(1.0, gstep / 200000.0)          # 0..1 за первые 200k
+            roll.tilt_thr = 1.0 + (0.80 - 1.0) * _a  # 1.0 -> 0.8 (строже)
+            roll.h_thr = 0.50 + (0.60 - 0.50) * _a   # 0.50 -> 0.60 (мягче)
+            roll.link_thr = 0.70 + (0.50 - 0.70) * _a
         else:
             roll.link_thr = args.et_link
         roll.lam_reg = lam_reg
