@@ -81,3 +81,15 @@ Roxy/_old_Stage17_Motion/
 RoxyBase/.git
 # ===== Диагностика ретаргета: тяжёлые копии билда (level0/sharedassets) — не в git =====
 RoxyDiag_Retarget/stage12_copy/
+
+# ===== RoxyTrack v2: рантайм-данные, билды, копия Unity-проекта =====
+RoxyBase/RoxyTrack/Data/
+RoxyBase/RoxyTrack/Player/
+RoxyBase/RoxyTrack/Viewer/
+RoxyBase/RoxyTrack/Code/unity/Library/
+RoxyBase/RoxyTrack/Code/unity/Temp/
+RoxyBase/RoxyTrack/Code/unity/Logs/
+RoxyBase/RoxyTrack/Code/unity/UserSettings/
+RoxyBase/RoxyTrack/Code/unity/Assets/
+RoxyBase/RoxyTrack/Code/unity/Packages/
+RoxyBase/RoxyTrack/Code/unity/ProjectSettings/
