@@ -353,3 +353,14 @@ KL 0.045-0.101, clip 0.25-0.38, lr качается 1.3e-5 ↔ 5e-5, surv 10.3-1
   SOMA 0.62±0.32 / 0.145±0.064.
 - Итог 2.4M: MPJPE 0.12-0.17 (порог 0.15 почти достигнут), survival ПЛАТО 0.48-0.62 с на всех срезах (200k→2.4M).
   Тренда survival нет — подтверждено честным eval. KL 0.043-0.078, clip 0.28-0.40, lr 2e-5.
+
+## Ход 18 (12-24, 01:30): ран с рефлексами 0.30x + contact-match
+- Проверка ref_ncon: SOMA jump ncon_ref mean 2.97, min 1, 0% нулевых → легитимного flight в референсе нет,
+  contact-match не наказывает прыжок. walk1 ncon_ref 1.81, 0% нулевых.
+- Тренер: --reflex_scale 0.30 (k_ref eff 0.024), лог ncon_pol/ncon_ref/flight_pol/flight_ref.
+- Смоук от ppo_v13.pt (2.4M): KL 0.013-0.032, ncon_pol 1.50 vs ref 1.00, flight 0% — работает.
+- РАН 1M (ppo_v18.log, ppo_ref.pt, от 2.4M чекпоинта), eval каждые 200k:
+  старт после смены среды: ncon_pol 0.88 vs ref 3.25, flight 50% (адаптация);
+  eval@200k (2.599M): walk1 0.50/0.122, CMU 0.43/0.115, Bandai 0.67/0.249, SOMA 0.97/0.164.
+  на 300k: ncon pol 1.33 vs ref 6.00, flight 34%; KL 0.034-0.037, clip 0.23-0.25, lr 2e-5.
+  ⚠ flight пока 33-67% — contact-match 0.12 слабо; по приказу: если полёт остался → усилить W_CONTACT 0.15-0.20.

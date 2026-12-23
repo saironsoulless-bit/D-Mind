@@ -58,6 +58,7 @@ class Roll:
         self.env = env; self.rows = rows; self.rng = rng; self.push = push
         self.max_steps = max_steps; self.lam_reg = lam_reg
         self.stable_frames = None
+        self.nc_p = []; self.nc_r = []
         self.link_thr = 0.5
         self.h_thr = 0.60
         self.tilt_thr = 0.80
@@ -71,6 +72,7 @@ class Roll:
         env = self.env
         r = self.rows[int(self.rng.integers(0, len(self.rows)))]
         env._cache.clear(); env.set_clip(r["npz"]); self.stable_frames = None
+        self.nc_p = []; self.nc_r = []
         # RSI: 70% стартов — из «стабильных» кадров (малая скорость корня эталона), 30% — любые
         if self.stable_frames is None:
             env_local = env
@@ -136,6 +138,8 @@ class Roll:
                            cp_err=(_xi - _xi_ref)[[0, 2]],
                            ncon_err=float(env.policy_ncon() - env.ref_ncon(t)))
         rew = RDM.total(c)
+        _nc_p = env.policy_ncon(); _nc_r = env.ref_ncon(t)
+        self.nc_p.append(_nc_p); self.nc_r.append(_nc_r)
         # ET: средняя дистанция (без ankle/toe) > 0.5, torso up<0.8, height<0.6, MPJPE>0.8
         d = np.linalg.norm(pos - rpos, axis=1)[ET_IDX].mean()
         _link_thr = self.link_thr   # ET-куррикулум: порог link-distance
@@ -187,7 +191,8 @@ def main():
     ap.add_argument("--et_link", type=float, default=0.5)
     ap.add_argument("--et_link_lo", type=float, default=0.5)
     ap.add_argument("--et_link_hi", type=float, default=0.7)
-    ap.add_argument("--et_curriculum", type=int, default=0)   # 1 = 0.7 на 200k-400k, потом 0.5
+    ap.add_argument("--et_curriculum", type=int, default=0)
+    ap.add_argument("--reflex_scale", type=float, default=0.0)   # 0.30 = sweet spot
     ap.add_argument("--desired_kl", type=float, default=0.02)
     ap.add_argument("--lr_floor", type=float, default=5e-5)
     ap.add_argument("--lr_abs_floor", type=float, default=1e-5)
@@ -201,6 +206,12 @@ def main():
     rng = np.random.default_rng(args.seed)
 
     env = RoxyTrackEnv()
+    if args.reflex_scale > 0:
+        _r = env.ensure_reflex(True, True)
+        _r.spring *= args.reflex_scale; _r.damper *= args.reflex_scale; _r.vest_k *= args.reflex_scale
+        print("reflexes ON, scale %.2f (k_ref eff %.4f)" % (args.reflex_scale, args.reflex_scale * 0.08), flush=True)
+    else:
+        env.ensure_reflex(False, False)
     bad = bad_clip_ids()
     rows = [r for r in csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8"))
             if r["dataset"] not in EXCL and r["split"] == "train" and r["clip_id"] not in bad]
@@ -253,7 +264,7 @@ def main():
     obs = roll.start()
     n_iter = args.steps // args.rollout
     _start_g = start_iter * args.rollout
-    slices = [x for x in range(200000, 2500001, 200000) if x > _start_g]
+    slices = list(range(int(_start_g) + 200000, int(_start_g) + args.steps + 1, 200000))
     logs = []; evlog = []
     t0 = time.time()
     for it in range(n_iter):
@@ -397,9 +408,15 @@ def main():
                "ep_surv_s": (float(np.mean(roll.ep_lens[-40:])) / 30.0) if roll.ep_lens else None,
                "ep_frac_terminated": float(np.mean(roll.ep_terms[-40:])) if roll.ep_terms else None,
                "early_stops": es_hits,
+               "ncon_pol": float(np.mean(roll.nc_p)) if roll.nc_p else None,
+               "ncon_ref": float(np.mean(roll.nc_r)) if roll.nc_r else None,
+               "flight_pol": float(np.mean(np.array(roll.nc_p) == 0)) if roll.nc_p else None,
+               "flight_ref": float(np.mean(np.array(roll.nc_r) == 0)) if roll.nc_r else None,
                "logstd": float(actor.log_std.mean())}
         logs.append(rec)
         if it % 5 == 0:
+            print("  ncon pol %.2f ref %.2f | flight pol %.0f%% ref %.0f%%" % (
+                rec["ncon_pol"] or -1, rec["ncon_ref"] or -1, 100 * (rec["flight_pol"] or 0), 100 * (rec["flight_ref"] or 0)), flush=True)
             print("it %3d step %6d rew %.4f±%.3f kl %.4f clip %.3f ent %.1f vl %.3f lr %.1e surv %.1f t %.0fs" % (
                 start_iter + it, gstep, rec["rew_mean"], rec["rew_std"], mkl, mkf, ment, rec["v_loss"], args.lr,
                 rec["ep_surv"] or -1, time.time() - t0), flush=True)
@@ -414,7 +431,7 @@ def main():
             torch.save(_payload, _ck)
         if mkl < 1.5 * args.desired_kl and mkf < 0.30:      # safe-checkpoint
             torch.save(_payload, args.out.replace(".pt", "_safe.pt"))
-        if gstep >= slices[0]:
+        if slices and gstep >= slices[0]:
             ev = evaluate(env, actor, rows_all, ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01",
                                                   "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_normal_001",
                                                   "SomaUniform/210531/jump_and_land_heavy_001/A001"], seconds=5.0)
