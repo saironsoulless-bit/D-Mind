@@ -133,3 +133,16 @@
   Контроль (PD-таргет = референс, без политики): walk1 1.20 с, CMU 0.73 с; жёстче PD (wn 300/450):
   1.27/1.37 с — не лечит. Т.е. дело не в политике, а в среде/балансе (свободный root, нет контроля равновесия).
 - PPO не запускался.
+
+## Ход 4 (12-23, 13:25): PPO от BC
+- reward_track.py (exp pos/rot, alive, tilt, foot, jerk), тесты test_reward_track.py 23/23.
+- env: ref_state() (FK эталона в модели с grounding), model_state(); PPO ppo_track.py (GAE, clip 0.2, actor=BC+log_std,
+  critic MLP, толчки 8 Н·с p=0.02, terminate height<0.30, эпизод ≤5с).
+- Запуск 300k шагов (rollout 2048, epochs 4, minibatch 256, lr 3e-4) ~590 c.
+  Метрики: reward 0.245 (it0) → 0.192 (it145) ПАДАЕТ; eval gate: walk1 surv 0.47с MPJPE 0.41 (было BC 0.67с/0.43),
+  CMU 0.67с/0.85, Bandai 0.40с/0.50, SOMA 0.60с/0.52.
+  Промежуточно (it84): walk1 surv 1.97с но MPJPE 1.24 (выживает, не трекает).
+  WARNING QACC NaN/unstable: 1008 за ран — численная нестабильность при kp до 254k (wn=200).
+- ВЫВОД: гейт PPO НЕ ПРОЙДЕН (survival <3с, MPJPE >0.15). Нужен разбор до 1M шагов:
+  (a) стабильность симуляции (уменьшить wn / клип dqacc / dt), (b) reward веса (tracking слишком жёсткий?),
+  (c) exploration log_std. PPO с нуля не запускался; параллельных ранов нет.
