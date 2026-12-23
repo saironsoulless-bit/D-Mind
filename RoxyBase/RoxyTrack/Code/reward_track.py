@@ -14,9 +14,9 @@ r = w_track*(r_pos + r_rot) + w_vel*r_vel + w_alive*r_alive_cond + w_tilt*r_tilt
 """
 import numpy as np
 
-W_TRACK = 0.65
+W_TRACK = 0.55
 W_VEL = 0.12
-W_ALIVE = 0.02
+W_ALIVE = 0.05
 W_TILT = 0.05
 W_FOOT = 0.05
 W_JERK = 0.01
@@ -24,7 +24,7 @@ W_ROOT_POS = 0.15
 W_ROOT_VEL = 0.15
 SIGMA_RP = 0.10
 SIGMA_RV = 0.50
-SIGMA_POS = 0.15
+SIGMA_POS = 0.20
 SIGMA_ROT = 0.30
 SIGMA_GATE = 0.25     # rotation-терм гейчится по MPJPE: exp(-e_pos^2/(2*SIGMA_GATE^2))
 SIGMA_V = 0.30        # м/с

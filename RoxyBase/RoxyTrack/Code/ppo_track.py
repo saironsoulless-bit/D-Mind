@@ -184,7 +184,17 @@ def main():
         start_iter = 0
     critic = Critic(ck["obs_dim"])
     critic.mean.copy_(actor.mean); critic.std.copy_(actor.std)
+    if args.resume and "critic" in ck:
+        try:
+            critic.load_state_dict(ck["critic"]); print("resume: critic restored", flush=True)
+        except Exception as e:
+            print("resume: critic load failed", e, flush=True)
     opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=args.lr)
+    if args.resume and "opt" in ck:
+        try:
+            opt.load_state_dict(ck["opt"]); print("resume: optimizer restored", flush=True)
+        except Exception as e:
+            print("resume: opt load failed", e, flush=True)
 
     roll = Rollout(env, rows, rng, push_prob=0.02, push_max=args.push, max_steps=150)
     roll.ep_lens = []
@@ -192,7 +202,7 @@ def main():
     n_iter = args.steps // args.rollout
     t0 = time.time(); logs = []
     _base = start_iter * args.rollout
-    slices = [_base + 50000, _base + 100000, _base + 150000, _base + 200000, _base + 300000]
+    slices = [_base + 50000, _base + 100000, _base + 200000, _base + 300000, _base + 400000]
     slices = [x for x in slices if x <= (start_iter + n_iter) * args.rollout]
     eval_log = []
     gate_pref = ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01", "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_normal_001", "SomaUniform/210531/jump_and_land_heavy_001/A001"]
@@ -213,6 +223,9 @@ def main():
                 a_np = np.clip(a_raw, env.lo, env.hi)
             else:
                 a_np = np.clip(np.clip(a_raw, prev - 0.25, prev + 0.25), env.lo, env.hi)
+            with torch.no_grad():
+                _dist = torch.distributions.Normal(mu, actor.log_std.exp())
+                lp = _dist.log_prob(torch.as_tensor(a_np[None], dtype=torch.float32)).sum(-1)
             nobs, rew, done, comps = roll.step(a_np)
             OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew)
             DN.append(done); VA.append(float(v))
@@ -269,9 +282,10 @@ def main():
             slices.pop(0)
             eval_log.append(ev); json.dump(eval_log, open(os.path.join(BC, "ppo_eval_slices.json"), "w"), indent=1)
             print("  EVAL@%d: " % gstep + "; ".join("%s surv %.2f mpjpe %.3f" % (e["clip"].split("/")[1][:12] if "clip" in e else "rew", e.get("survived_s", -1), e.get("mpjpe", -1)) for e in ev), flush=True)
-        torch.save({"state_dict": actor.state_dict(), "obs_dim": ck["obs_dim"], "act_dim": ck["act_dim"], "hidden": ck["hidden"],
+        torch.save({"state_dict": actor.state_dict(), "critic": critic.state_dict(),
+                    "opt": opt.state_dict(), "obs_dim": ck["obs_dim"], "act_dim": ck["act_dim"], "hidden": ck["hidden"],
                     "log_std": actor.log_std.detach().numpy().tolist(), "iter": start_iter + it + 1,
-                    "note": "PPO from BC (v4, 100STYLE excl)"}, args.out)
+                    "global_step": gstep, "note": "PPO from BC (v4, 100STYLE excl)"}, args.out)
     json.dump(logs, open(os.path.join(BC, "ppo_log.json"), "w"), indent=1)
     # eval
     res = evaluate(env, actor, rows_all, ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01",
