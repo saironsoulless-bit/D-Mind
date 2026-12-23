@@ -1,0 +1,269 @@
+"""ppo_track2.py — PPO от BC с полным логированием (KL/clip/entropy), adaptive-KL, curriculum, ET.
+
+Отличия от ppo_track.py:
+ - reward = reward_dm (DeepMimic-структура: pose 0.65, velocity 0.10, ee 0.15, com 0.10, alive 0.02)
+ - curriculum: lam_reg (tilt/foot/jerk) растёт 0→1 за --warmup шагов; BC-anchor beta растёт/падает
+ - ET: average link distance > 0.5 м (без ankle/toe), torso up.y < 0.8, height<0.6, MPJPE>0.8
+ - логи: approx_kl, clip_fraction, entropy, reward/std, value_loss; adaptive KL (desired 0.01)
+ - срезы eval на 50k/100k/200k/400k
+"""
+import argparse, csv, json, os, sys, time
+import numpy as np
+import torch
+import torch.nn as nn
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from track_env import RoxyTrackEnv, bad_clip_ids  # noqa: E402
+from roxy_model import NAMES  # noqa: E402
+import reward_dm as RDM  # noqa: E402
+from bc_train_fast import Policy  # noqa: E402
+
+ROOT = os.path.dirname(HERE)
+V4 = os.path.join(ROOT, "Data", "dataset_v4")
+BC = os.path.join(ROOT, "Data", "bc")
+EXCL = {"100STYLE"}
+IDX = {n: i for i, n in enumerate(NAMES)}
+EE_NAMES = ["Left Toe", "Right Toe", "Left Foot", "Right Foot", "Left Hand", "Right Hand"]
+EE_IDX = [IDX[n] for n in EE_NAMES]
+ET_IDX = [i for i, n in enumerate(NAMES) if ("ankle" not in n.lower() and "toe" not in n.lower()
+                                              and n not in ("Left Foot", "Right Foot", "Left Toe", "Right Toe"))]
+
+
+class Critic(nn.Module):
+    def __init__(self, obs_dim, hidden=256):
+        super().__init__()
+        self.register_buffer("mean", torch.zeros(obs_dim))
+        self.register_buffer("std", torch.ones(obs_dim))
+        self.net = nn.Sequential(nn.Linear(obs_dim, hidden), nn.Tanh(), nn.Linear(hidden, hidden), nn.Tanh(), nn.Linear(hidden, 1))
+
+    def forward(self, x):
+        return self.net((x - self.mean) / self.std).squeeze(-1)
+
+
+def torso_up_y(quat):
+    """quat wxyz для Chest (index 2) -> вертикальная компонента up-вектора."""
+    q = quat[IDX["Chest"]]
+    w, x, y, z = q
+    # up = rotate (0,1,0) by q
+    uy = 1 - 2 * (x * x + z * z)
+    return uy
+
+
+class Roll:
+    def __init__(self, env, rows, rng, push=8.0, max_steps=150, lam_reg=0.0):
+        self.env = env; self.rows = rows; self.rng = rng; self.push = push
+        self.max_steps = max_steps; self.lam_reg = lam_reg
+        self.ep_lens = []
+
+    def start(self):
+        env = self.env
+        r = self.rows[int(self.rng.integers(0, len(self.rows)))]
+        env._cache.clear(); env.set_clip(r["npz"])
+        f0 = int(self.rng.integers(0, max(1, env.T - 2)))   # RSI: случайный старт
+        env.reset(frame=f0)
+        self.steps = 0; self.prev_a = None; self.obs = env.obs()
+        return self.obs
+
+    def step(self, a):
+        env = self.env
+        if self.rng.random() < 0.02:
+            j = self.rng.uniform(-1, 1, 2) * self.push
+            env.d.qvel[0] += j[0] / 96.74; env.d.qvel[2] += j[1] / 96.74
+        env.step(a); self.steps += 1
+        t = min(env.frame, env.T - 1)
+        pos, quat, tilt, fy = env.model_state()
+        rpos, rquat, rtilt, rfy = env.ref_state(t)
+        rp1, rv1, rq1 = env._ref_root(t)
+        mv = np.concatenate([env.d.qvel[0:3], env.d.qvel[3:6]])
+        # эталонные скорости корня
+        t2 = min(t + 1, env.T - 1); t1 = max(t - 1, 0); dtt = max((t2 - t1) / 30.0, 1e-6)
+        rv = np.zeros(6); rv[0:3] = (env.Q[t2][0:3] - env.Q[t1][0:3]) / dtt
+        # угловая скорость эталона (упрощённо: из разности кватернионов)
+        a1 = env.Q[t1][3:7]; a2 = env.Q[t2][3:7]
+        dq = np.array([a2[0]*a1[0] + a2[1]*a1[1] + a2[2]*a1[2] + a2[3]*a1[3],
+                       a2[1]*a1[0] - a2[0]*a1[1] - a2[3]*a1[2] + a2[2]*a1[3],
+                       a2[2]*a1[0] + a2[3]*a1[1] - a2[0]*a1[2] - a2[1]*a1[3],
+                       a2[3]*a1[0] - a2[2]*a1[1] + a2[1]*a1[2] - a2[0]*a1[3]])  # wxyz composition approx
+        vn = np.linalg.norm(dq[1:]); rv[3:6] = (dq[1:] / max(vn, 1e-9)) * (2 * np.arctan2(vn, dq[0]) / dtt)
+        ee_err = np.asarray(pos)[EE_IDX] - np.asarray(rpos)[EE_IDX]
+        com = env.d.subtree_com[1]; rcom = env.ref_state(t)[0].mean(0)
+        jv_err = env.d.qvel[env.dadr] - ((env.A[min(t + 1, env.T - 1)] - env.A[max(t - 1, 0)]) / (2 / 30.0))
+        prev = self.prev_a if self.prev_a is not None else np.zeros(48)
+        c = RDM.components(pos, rpos, quat, rquat, tilt,
+                           np.array([fy[0] - rfy[0], fy[1] - rfy[1]]), a, prev,
+                           root_vel=mv, ref_root_vel=rv, alive=float(env.d.qpos[1]) >= 0.30,
+                           root_pos=env.d.qpos[0:3], ref_root_pos=rp1, ee_err=ee_err,
+                           com_err=com - rcom, joint_vel_err=jv_err, lam_reg=self.lam_reg)
+        rew = RDM.total(c)
+        # ET: средняя дистанция (без ankle/toe) > 0.5, torso up<0.8, height<0.6, MPJPE>0.8
+        d = np.linalg.norm(pos - rpos, axis=1)[ET_IDX].mean()
+        et = (d > 0.5) or (torso_up_y(quat) < 0.8) or (float(env.d.qpos[1]) < 0.6) or (c["e_pos"] > 0.8)
+        done = et or env.frame >= env.T - 1 or self.steps >= self.max_steps
+        self.prev_a = np.asarray(a, float).copy()
+        self.obs = env.obs()
+        return self.obs, float(rew), done, c, d
+
+
+def evaluate(env, actor, rows, prefixes, seconds=5.0, frame0=0, seed=0):
+    out = []
+    for pref in prefixes:
+        cand = [r for r in rows if r["clip_id"].startswith(pref)]
+        if not cand: continue
+        r = cand[0]; env._cache.clear(); env.set_clip(r["npz"]); env.reset(frame=min(frame0, env.T - 2))
+        steps = int(seconds * 30); mp = []; hs = []
+        for k in range(steps):
+            with torch.no_grad():
+                m = actor(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
+            env.step(np.clip(m, env.lo, env.hi))
+            t = min(env.frame, env.T - 1)
+            pos, quat, tilt, fy = env.model_state(); rpos, rq, rt, rf = env.ref_state(t)
+            mp.append(float(np.linalg.norm(pos - rpos, axis=1).mean())); hs.append(float(env.d.qpos[1]))
+            if hs[-1] < 0.60 or mp[-1] > 0.80 or env.frame >= env.T - 1: break
+        out.append({"clip": pref, "survived_s": len(mp) / 30.0, "mpjpe": float(np.mean(mp)), "h_min": float(min(hs))})
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--steps", type=int, default=400000)
+    ap.add_argument("--rollout", type=int, default=2048)
+    ap.add_argument("--epochs", type=int, default=4)
+    ap.add_argument("--minibatch", type=int, default=256)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--clip", type=float, default=0.2)
+    ap.add_argument("--gamma", type=float, default=0.99)
+    ap.add_argument("--lam", type=float, default=0.95)
+    ap.add_argument("--ent", type=float, default=0.005)
+    ap.add_argument("--push", type=float, default=8.0)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--warmup", type=int, default=100000)
+    ap.add_argument("--desired_kl", type=float, default=0.01)
+    ap.add_argument("--bc_beta", type=float, default=0.5)
+    ap.add_argument("--init", default=os.path.join(BC, "bc_policy.pt"))
+    ap.add_argument("--out", default=os.path.join(BC, "ppo_policy.pt"))
+    args = ap.parse_args()
+    torch.manual_seed(args.seed); np.random.seed(args.seed)
+    rng = np.random.default_rng(args.seed)
+
+    env = RoxyTrackEnv()
+    bad = bad_clip_ids()
+    rows = [r for r in csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8"))
+            if r["dataset"] not in EXCL and r["split"] == "train" and r["clip_id"] not in bad]
+    rows_all = [r for r in csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8"))
+                if r["dataset"] not in EXCL and r["clip_id"] not in bad]
+
+    ck = torch.load(args.init, weights_only=False)
+    actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"])
+    actor.load_state_dict(ck["state_dict"])
+    actor.log_std = nn.Parameter(torch.full((ck["act_dim"],), -1.8))
+    # замороженный BC-якорь (target-углы для warmup)
+    bc_actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"]); bc_actor.load_state_dict(ck["state_dict"]); bc_actor.eval()
+    for p in bc_actor.parameters(): p.requires_grad_(False)
+    critic = Critic(ck["obs_dim"]); critic.mean.copy_(actor.mean); critic.std.copy_(actor.std)
+    opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=args.lr)
+
+    roll = Roll(env, rows, rng, push=args.push, max_steps=150, lam_reg=0.0)
+    obs = roll.start()
+    n_iter = args.steps // args.rollout
+    slices = [50000, 100000, 200000, 300000, 400000]
+    logs = []; evlog = []
+    t0 = time.time()
+    for it in range(n_iter):
+        gstep = (it + 1) * args.rollout
+        lam_reg = min(1.0, (it + 1) * args.rollout / max(1, args.warmup))
+        roll.lam_reg = lam_reg
+        beta = args.bc_beta * max(0.0, 1.0 - (it + 1) * args.rollout / max(1, args.warmup))
+        OB = []; AC = []; LP = []; RW = []; DN = []; VA = []
+        ep_km = []
+        for st in range(args.rollout):
+            ob = torch.as_tensor(roll.obs[None], dtype=torch.float32)
+            with torch.no_grad():
+                mu = actor(ob); sd = actor.log_std.exp()
+                dist = torch.distributions.Normal(mu, sd)
+                a = dist.sample(); lp = dist.log_prob(a).sum(-1); v = critic(ob)
+            a_raw = a.numpy()[0]
+            prev = roll.prev_a
+            a_np = np.clip(a_raw, env.lo, env.hi)   # только clamp в лимиты (rate-limit убран: он искажает IS-ratio)
+            with torch.no_grad():
+                lp = torch.distributions.Normal(mu, sd).log_prob(torch.as_tensor(a_np[None], dtype=torch.float32)).sum(-1)
+            nobs, rew, done, comps, dlink = roll.step(a_np)
+            OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew); DN.append(done); VA.append(float(v))
+            if done:
+                ep_km.append((roll.steps, comps["e_pos"], dlink))
+                roll.start()
+        with torch.no_grad():
+            last_v = float(critic(torch.as_tensor(roll.obs[None], dtype=torch.float32)))
+        OB = np.asarray(OB, dtype=np.float32); AC = np.asarray(AC, dtype=np.float32)
+        LP = np.asarray(LP); RW = np.asarray(RW); DN = np.asarray(DN); VA = np.asarray(VA)
+        adv = np.zeros(args.rollout); gae = 0.0
+        for i in reversed(range(args.rollout)):
+            nv = last_v if i == args.rollout - 1 else VA[i + 1]
+            if DN[i]: nv = 0.0
+            delta = RW[i] + args.gamma * nv - VA[i]
+            gae = delta + args.gamma * args.lam * (0.0 if DN[i] else gae)
+            adv[i] = gae
+        adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+        ret = adv + VA
+        idx = np.arange(args.rollout)
+        kl_log = []; clipf = []; ents = []; vls = []
+        for ep in range(args.epochs):
+            rng.shuffle(idx)
+            for s in range(0, args.rollout, args.minibatch):
+                mb = idx[s:s + args.minibatch]
+                ob = torch.from_numpy(OB[mb]); ac = torch.from_numpy(AC[mb]); oldlp = torch.from_numpy(LP[mb])
+                advb = torch.from_numpy(adv[mb]); retb = torch.from_numpy(ret[mb])
+                mu = actor(ob); sd = actor.log_std.exp()
+                dist = torch.distributions.Normal(mu, sd)
+                newlp = dist.log_prob(ac).sum(-1)
+                logratio = newlp - oldlp
+                ratio = logratio.exp()
+                with torch.no_grad():
+                    approx_kl = ((ratio - 1) - logratio).mean().item()
+                    clip_frac = ((ratio - 1).abs() > args.clip).float().mean().item()
+                surr1 = ratio * advb; surr2 = torch.clamp(ratio, 1 - args.clip, 1 + args.clip) * advb
+                pi_loss = -torch.min(surr1, surr2).mean()
+                v = critic(ob); v_loss = ((v - retb) ** 2).mean()
+                ent = dist.entropy().sum(-1).mean()
+                loss = pi_loss + 0.5 * v_loss - args.ent * ent
+                if beta > 0:
+                    with torch.no_grad():
+                        bc_a = bc_actor(ob)
+                    loss = loss + beta * ((mu - bc_a) ** 2).mean()
+                opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 1.0); opt.step()
+                kl_log.append(approx_kl); clipf.append(clip_frac); ents.append(ent.item()); vls.append(v_loss.item())
+        # adaptive KL: lr *= ... (одна коррекция за итерацию)
+        mkl = float(np.mean(kl_log)); mkf = float(np.mean(clipf)); ment = float(np.mean(ents))
+        if mkl > 1.5 * args.desired_kl: args.lr = max(1e-5, args.lr / 1.5)
+        elif mkl < 0.5 * args.desired_kl: args.lr = min(1e-3, args.lr * 1.2)
+        for g in opt.param_groups: g["lr"] = args.lr
+        rec = {"it": it, "steps": gstep, "rew_mean": float(RW.mean()), "rew_std": float(RW.std()),
+               "kl": mkl, "clip_frac": mkf, "entropy": ment, "v_loss": float(np.mean(vls)),
+               "lr": args.lr, "lam_reg": lam_reg, "beta": beta, "n_ep": len(ep_km),
+               "ep_surv": float(np.mean([e[0] for e in ep_km])) if ep_km else None,
+               "logstd": float(actor.log_std.mean())}
+        logs.append(rec)
+        if it % 5 == 0:
+            print("it %3d step %6d rew %.4f±%.3f kl %.4f clip %.3f ent %.1f vl %.3f lr %.1e surv %.1f t %.0fs" % (
+                it, gstep, rec["rew_mean"], rec["rew_std"], mkl, mkf, ment, rec["v_loss"], args.lr,
+                rec["ep_surv"] or -1, time.time() - t0), flush=True)
+        torch.save({"state_dict": actor.state_dict(), "critic": critic.state_dict(), "opt": opt.state_dict(),
+                    "obs_dim": ck["obs_dim"], "act_dim": ck["act_dim"], "hidden": ck["hidden"],
+                    "log_std": actor.log_std.detach().numpy().tolist(), "iter": it + 1, "global_step": gstep,
+                    "note": "PPO v2: DeepMimic reward + curriculum + adaptive-KL"}, args.out)
+        if gstep >= slices[0]:
+            ev = evaluate(env, actor, rows_all, ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01",
+                                                  "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_normal_001",
+                                                  "SomaUniform/210531/jump_and_land_heavy_001/A001"], seconds=5.0)
+            ev.append({"steps": gstep, "rew": rec["rew_mean"], "kl": mkl})
+            evlog.append(ev)
+            slices.pop(0); slices.append(slices[-1] + 100000 if slices else 0)
+            json.dump(evlog, open(os.path.join(BC, "ppo_v2_slices.json"), "w"), indent=1)
+            json.dump(logs, open(os.path.join(BC, "ppo_v2_log.json"), "w"), indent=1)
+            print("  EVAL@%d: " % gstep + "; ".join("%s %.2f/%.3f" % (e["clip"].split("/")[-1][:10], e["survived_s"], e["mpjpe"]) for e in ev if "clip" in e), flush=True)
+    json.dump(logs, open(os.path.join(BC, "ppo_v2_log.json"), "w"), indent=1)
+    print("done")
+
+
+if __name__ == "__main__":
+    main()

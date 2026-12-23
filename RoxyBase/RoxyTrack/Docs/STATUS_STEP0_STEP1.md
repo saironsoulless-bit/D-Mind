@@ -209,3 +209,21 @@
   final: walk1 0.53/0.284, CMU 0.67/0.244, Bandai 0.53/0.249, SOMA 0.80/0.261.
   ВЫВОД: LP-фикс остановил коллапс reward, но мягкий тюнинг поднял MPJPE (0.19-0.21 → 0.24-0.28) без роста survival.
 - Лучшая конфигурация по MPJPE: строгая (σ 0.15, w_track 0.65) + LP-фикс — ещё не прогонялась.
+
+## Ход 9 (12-23, 17:25): KL-контроль, DeepMimic-reward, curriculum, ET по link-distance
+- reward_dm.py: DeepMimic-структура — pose 0.65 (MPJPE+ориентации), velocity 0.10 (root lin/ang + joint vel),
+  ee 0.15 (6 end-effector: Toe/Foot/Hand), com 0.10, alive 0.02 (условный MPJPE<0.5).
+  Численно: perfect 1.120, cheat 0.000.
+- Curriculum: lam_reg (tilt/foot/jerk) 0→1 за 100k; BC-anchor beta 0.5→0 за 100k.
+- ET: средняя link-distance (без ankle/toe) > 0.5 м, torso up.y<0.8, height<0.6, MPJPE>0.8. RSI: случайный старт.
+- Логи: approx_kl, clip_fraction, entropy, reward mean/std, value_loss, lr, lam_reg, beta.
+- Убран rate-limit (искажал IS-ratio: KL 12.7/clip 0.9 на первом шаге из-за него).
+- Ран 400k (lr 1e-4 старт, adaptive-KL desired 0.01, ent 0.005), 0 NaN:
+  reward 0.518 → 0.536 (не падает); kl 1.03 (первый) → 0.014 → 0.026; clip 0.21 → 0.28; ent −18.3 (const);
+  lr авто-снизился до 1e-5 и держался; episode surv_steps 10.9 → 12.1.
+  Eval (surv/MPJPE): 51k walk1 0.93/0.173, CMU 1.13/0.237, Bandai 0.97/0.331, SOMA 1.30/0.174
+                     100k 1.00/0.167, 0.93/0.190, 1.03/0.275, 1.27/0.205
+                     200k 1.13/0.173, 1.07/0.203, 1.00/0.250, 1.23/0.213
+                     300k 0.90/0.158, 1.20/0.258, 1.00/0.269, 1.13/0.191
+  Тренд: survival 0.93→1.13 с и MPJPE 0.173→0.167 на walk1 (слабо положительный), Bandai MPJPE 0.33→0.25-0.27.
+  Гейт (≥3-5 с, MPJPE<0.15) НЕ пройден; LR залип на 1e-5 → обучение медленное.
