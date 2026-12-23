@@ -232,7 +232,8 @@ def main():
         gstep = (start_iter + it + 1) * args.rollout
         lam_reg = min(1.0, gstep / max(1, args.warmup))
         if args.et_curriculum:
-            _a = min(1.0, gstep / 200000.0)          # 0..1 за первые 200k
+            _cur0 = start_iter * args.rollout
+            _a = min(1.0, max(0.0, gstep - _cur0) / 200000.0)   # 0..1 за первые 200k ПОСЛЕ старта (учёт resume)
             roll.tilt_thr = 1.0 + (0.80 - 1.0) * _a  # 1.0 -> 0.8 (строже)
             roll.h_thr = 0.50 + (0.60 - 0.50) * _a   # 0.50 -> 0.60 (мягче)
             roll.link_thr = 0.70 + (0.50 - 0.70) * _a
