@@ -16,8 +16,9 @@ W_VEL = 0.10
 W_EE = 0.15
 W_COM = 0.10
 W_CP = 0.08      # capture point / баланс (0.05-0.10)
-W_CONTACT = 0.12  # соответствие числа контактов эталону (анти-«полёт»)
-SIGMA_NCON = 1.0
+W_CONTACT = 0.25  # соответствие числа контактов эталону (анти-«полёт»)
+SIGMA_NCON = 0.5
+W_FLIGHT = 0.20   # штраф за полёт: недостающие контакты относительно эталона
 W_ALIVE = 0.08
 W_TILT = 0.12
 W_FOOT = 0.05
@@ -51,7 +52,8 @@ def mpjpe(pos, ref):
 
 def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, prev_action,
                root_vel=None, ref_root_vel=None, alive=True, root_pos=None, ref_root_pos=None,
-               ee_err=None, com_err=None, joint_vel_err=None, lam_reg=1.0, cp_err=None, ncon_err=None):
+               ee_err=None, com_err=None, joint_vel_err=None, lam_reg=1.0, cp_err=None, ncon_err=None,
+               ncon_pol=None, ncon_ref=None):
     e_pos = mpjpe(pos, ref_pos)
     e_rot = float(quat_angle(quat, ref_quat).mean())
     r_pos = float(np.exp(-(e_pos ** 2) / (2 * SIGMA_POS ** 2)))
@@ -74,6 +76,12 @@ def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, p
         r_com = float(np.exp(-float(np.asarray(com_err, float) @ np.asarray(com_err, float)) / (2 * SIGMA_COM ** 2)))
     else:
         r_com = 0.0
+    if root_pos is not None and ref_root_pos is not None:
+        _dp = np.asarray(root_pos, float) - np.asarray(ref_root_pos, float)
+        r_root_pos = float(np.exp(-(_dp @ _dp) / (2 * 0.10 ** 2)))
+    else:
+        r_root_pos = 0.0
+    r_root_vel = float(np.exp(-(dv @ dv) / (2 * 0.50 ** 2))) if (root_vel is not None and ref_root_vel is not None) else 0.0
     if cp_err is not None:
         r_cp = float(np.exp(-float(np.asarray(cp_err, float) @ np.asarray(cp_err, float)) / (2 * SIGMA_CP ** 2)))
     else:
@@ -82,15 +90,25 @@ def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, p
         r_contact = float(np.exp(-float(ncon_err) ** 2 / (2 * SIGMA_NCON ** 2)))
     else:
         r_contact = 0.0
+    if ncon_pol is not None and ncon_ref is not None and ncon_ref > 0:
+        flight_pen = max(0.0, float(ncon_ref) - float(ncon_pol)) / max(float(ncon_ref), 1.0)
+    else:
+        flight_pen = 0.0
     r_alive = 1.0 if (alive and e_pos < ALIVE_MPJPE) else 0.0
     r_tilt = float(max(0.0, 1.0 - abs(tilt_deg) / TILT_MAX)) * gate
     r_foot = float(np.exp(-(np.asarray(foot_clear_err, float) ** 2).mean() / (2 * FOOT_SIGMA ** 2))) * gate
     r_jerk = float(np.mean((np.asarray(action, float) - np.asarray(prev_action, float)) ** 2))
     return {"e_pos": e_pos, "e_rot": e_rot, "r_pose": r_pose, "r_pos": r_pos, "r_rot": r_rot, "gate": gate,
             "r_v": r_v, "r_ee": r_ee, "r_com": r_com, "r_alive": r_alive, "r_tilt": r_tilt, "r_foot": r_foot,
-            "r_jerk": r_jerk, "lam_reg": float(lam_reg)}
+            "r_jerk": r_jerk, "lam_reg": float(lam_reg),
+            "r_root_pos": r_root_pos, "r_root_vel": r_root_vel, "r_cp": r_cp, "r_contact": r_contact,
+            "flight_pen": flight_pen}
 
 
 def total(c):
-    return (W_POSE * c["r_pose"] + W_VEL * c["r_v"] + W_EE * c["r_ee"] + W_COM * c["r_com"]
-            + W_ALIVE * c["r_alive"] + float(c.get("lam_reg", 1.0)) * (W_TILT * c["r_tilt"] + W_FOOT * c["r_foot"] - W_JERK * c["r_jerk"]))
+    reg = float(c.get("lam_reg", 1.0)) * (W_TILT * c["r_tilt"] + W_FOOT * c["r_foot"] - W_JERK * c["r_jerk"])
+    track = (W_POSE * c["r_pose"] + W_VEL * c["r_v"] + W_EE * c["r_ee"] + W_COM * c["r_com"]
+             + 0.15 * c.get("r_root_pos", 0.0) + 0.15 * c.get("r_root_vel", 0.0)
+             + W_CP * c.get("r_cp", 0.0) + W_CONTACT * c.get("r_contact", 0.0)
+             - W_FLIGHT * c.get("flight_pen", 0.0))
+    return track + W_ALIVE * c["r_alive"] + reg

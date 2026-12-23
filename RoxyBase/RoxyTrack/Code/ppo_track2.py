@@ -136,7 +136,8 @@ class Roll:
                            root_pos=env.d.qpos[0:3], ref_root_pos=rp1, ee_err=ee_err,
                            com_err=com_rel, joint_vel_err=jv_err, lam_reg=self.lam_reg,
                            cp_err=(_xi - _xi_ref)[[0, 2]],
-                           ncon_err=float(env.policy_ncon() - env.ref_ncon(t)))
+                           ncon_err=float(env.policy_ncon() - env.ref_ncon(t)),
+                           ncon_pol=env.policy_ncon(), ncon_ref=env.ref_ncon(t))
         rew = RDM.total(c)
         _nc_p = env.policy_ncon(); _nc_r = env.ref_ncon(t)
         self.nc_p.append(_nc_p); self.nc_r.append(_nc_r)

@@ -364,3 +364,18 @@ KL 0.045-0.101, clip 0.25-0.38, lr качается 1.3e-5 ↔ 5e-5, surv 10.3-1
   eval@200k (2.599M): walk1 0.50/0.122, CMU 0.43/0.115, Bandai 0.67/0.249, SOMA 0.97/0.164.
   на 300k: ncon pol 1.33 vs ref 6.00, flight 34%; KL 0.034-0.037, clip 0.23-0.25, lr 2e-5.
   ⚠ flight пока 33-67% — contact-match 0.12 слабо; по приказу: если полёт остался → усилить W_CONTACT 0.15-0.20.
+
+## Ход 19 (12-24, 02:10): КРИТИЧЕСКИЙ silent bug в reward_dm найден и исправлен
+- Диагностика рефлексов: ckpt 2.4M без рефлексов flight 60.2% / с рефлексами 60.7% (surv 0.76 обоих);
+  ckpt 2.8M: 63.2% / 63.2%. => рефлексы на полёт НЕ влияют. Капсулы те же 6 (sole_*), flight = ncon_pol==0 & ncon_ref>0.
+- ROOT CAUSE: reward_dm.components() не возвращал ключи r_root_pos/r_root_vel/r_cp/r_contact/flight_pen, а total()
+  их НЕ суммировал → с момента введения reward_dm (ход 9) root-термы 0.15+0.15, CP и contact ВООБЩЕ не работали.
+  (Патчи на total() ранее не применились — строка не совпала.) Это объясняет и плато survival (root-термы мертвы),
+  и неработающий contact.
+- ФИКС: components возвращает root-pos(σ0.10), root-vel(σ0.50), cp, contact, flight; total суммирует:
+  W_POSE .65 r_pose, W_VEL .10, W_EE .15, W_COM .10, root_pos .15, root_vel .15, CP .08, CONTACT .25 (σ_ncon .5),
+  flight −0.20, alive .08, lam_reg·(tilt .12, foot .05, −jerk .01).
+  Проверка: perfect 1.88; flight (ncon 1.33 vs ref 6) → 1.474, потеря 0.406. test_reward_dm.py 6/6 PASS.
+- Перезапуск 1M от 2.4M ckpt с рефлексами 0.30x, contact .25/flight -.20 (теперь реально в reward), lr 2e-5, epochs 2:
+  старт flight 59%, 53%, 33%; ncon 0.53-1.00 vs ref 1-6; KL 0.031-0.034, clip 0.22-0.25, rew 0.0087-0.0098.
+  Ждём eval 200k (+2.6M).
