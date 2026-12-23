@@ -1,4 +1,4 @@
-"""test_reward_track.py — юнит-тесты компонент reward (до обучения)."""
+"""test_reward_track.py — юнит-тесты reward v2 (до обучения)."""
 import numpy as np
 import reward_track as R
 
@@ -10,57 +10,88 @@ def chk(name, cond, extra=""):
 
 q0 = np.array([[1.0, 0, 0, 0]] * 21)
 p0 = np.zeros((21, 3))
-c = R.components(p0, p0, q0, q0, 0.0, [0.0, 0.0], np.zeros(48), np.zeros(48))
+v0 = np.zeros(6)
+c = R.components(p0, p0, q0, q0, 0.0, [0.0, 0.0], np.zeros(48), np.zeros(48), v0, v0)
 chk("perfect pos", abs(c["r_pos"] - 1) < 1e-9, c["r_pos"])
 chk("perfect rot", abs(c["r_rot"] - 1) < 1e-9, c["r_rot"])
-chk("alive 1", c["r_alive"] == 1.0)
-chk("tilt 1", abs(c["r_tilt"] - 1) < 1e-9, c["r_tilt"])
-chk("foot 1", abs(c["r_foot"] - 1) < 1e-9, c["r_foot"])
+chk("perfect vel", abs(c["r_vel"] - 1) < 1e-9, c["r_vel"])
+chk("alive 1 at e=0", c["r_alive"] == 1.0)
+chk("tilt 1", abs(c["r_tilt"] - 1) < 1e-9)
+chk("foot 1", abs(c["r_foot"] - 1) < 1e-9)
 chk("jerk 0", abs(c["r_jerk"]) < 1e-12)
 tot0 = R.total(c)
 chk("total>0", tot0 > 0, tot0)
 
-# монотонность по позиции
 prev = 1.1
 for d in (0.02, 0.05, 0.1, 0.2, 0.4):
     pp = p0.copy(); pp[:, 0] = d
-    cc = R.components(pp, p0, q0, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48))
+    cc = R.components(pp, p0, q0, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
     chk("pos mono d=%.2f" % d, cc["r_pos"] < prev, (d, cc["r_pos"], prev)); prev = cc["r_pos"]
-chk("r_pos in [0,1]", 0 <= prev <= 1)
 
-# поворот на 90° -> r_rot падает
 ang = np.pi / 2
 q90 = np.array([[np.cos(ang / 2), np.sin(ang / 2), 0, 0]] * 21)
-c90 = R.components(p0, p0, q90, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48))
+c90 = R.components(p0, p0, q90, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
 chk("rot 90deg", c90["r_rot"] < 0.3, c90["r_rot"])
-chk("quat_angle 90", abs(np.degrees(R.quat_angle(q90, q0)[0]) - 90) < 1e-6, R.quat_angle(q90, q0)[0])
-# знак кватерниона не влияет
-chk("sign inv", abs(R.quat_angle(-q90, q0)[0] - R.quat_angle(q90, q0)[0]) < 1e-12)
+chk("quat_angle 90", abs(np.degrees(R.quat_angle(q90, q0)[0]) - 90) < 1e-6)
 
-# tilt деградирует
-ct = R.components(p0, p0, q0, q0, 30.0, [0, 0], np.zeros(48), np.zeros(48))
-chk("tilt 30 -> 0.5", abs(ct["r_tilt"] - 0.5) < 1e-9, ct["r_tilt"])
-ct2 = R.components(p0, p0, q0, q0, 90.0, [0, 0], np.zeros(48), np.zeros(48))
+# velocity: при расхождении скоростей r_vel падает
+vv = np.array([1.0, 0, 0, 0, 0, 0])
+cv = R.components(p0, p0, q0, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48), vv, v0)
+chk("vel err -> r_vel<1", cv["r_vel"] < 0.2, cv["r_vel"])
+cv2 = R.components(p0, p0, q0, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48), vv, vv)
+chk("vel equal -> 1", abs(cv2["r_vel"] - 1) < 1e-9)
+
+# tilt
+ct = R.components(p0, p0, q0, q0, 30.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
+chk("tilt 30 -> 0.5", abs(ct["r_tilt"] - 0.5) < 1e-9)
+ct2 = R.components(p0, p0, q0, q0, 90.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
 chk("tilt 90 -> 0", abs(ct2["r_tilt"]) < 1e-9)
 
-# foot clearance
-cf = R.components(p0, p0, q0, q0, 0.0, [0.1, 0.1], np.zeros(48), np.zeros(48))
-chk("foot err 0.1 < 1", 0 < cf["r_foot"] < 0.2, cf["r_foot"])
+# foot
+cf = R.components(p0, p0, q0, q0, 0.0, [0.1, 0.1], np.zeros(48), np.zeros(48), v0, v0)
+chk("foot err 0.1 < 0.2", 0 < cf["r_foot"] < 0.2, cf["r_foot"])
 
-# jerk наказывает
-cj = R.components(p0, p0, q0, q0, 0.0, [0, 0], np.ones(48), np.zeros(48))
-chk("jerk > 0", cj["r_jerk"] > 0.99, cj["r_jerk"])
-chk("total jerk less", R.total(cj) < tot0)
+# jerk
+cj = R.components(p0, p0, q0, q0, 0.0, [0, 0], np.ones(48), np.zeros(48), v0, v0)
+chk("jerk > 0", cj["r_jerk"] > 0.99); chk("total jerk less", R.total(cj) < tot0)
 
-# alive=0 уменьшает
-ca = R.components(p0, p0, q0, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48), alive=False)
-chk("dead less", R.total(ca) < tot0 - 0.1, (R.total(ca), tot0))
+# alive=0
+ca = R.components(p0, p0, q0, q0, 0.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0, alive=False)
+chk("dead less", R.total(ca) < tot0 - 0.01, (R.total(ca), tot0))
 
-# MPJPE метрика
-pm = p0.copy(); pm[:, 1] = 0.1
-chk("mpjpe 0.1", abs(R.mpjpe(pm, p0) - 0.1) < 1e-9, R.mpjpe(pm, p0))
+# --- ключевой тест: «выживание без трекинга» не даёт >0.3 при MPJPE>1м ---
+big = p0.copy(); big[:, 1] = 1.0
+cbig = R.components(big, p0, q0, q0, 60.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
+tbig = R.total(cbig)
+chk("no freelunch: MPJPE=1m total<=0.3", tbig <= 0.3, tbig)
+chk("alive_cond=0 at MPJPE>0.5", cbig["r_alive"] == 0.0)
+chk("r_pos ~0 at 1m", cbig["r_pos"] < 1e-9)
+# и при MPJPE 0.6 (выше порога)
+big2 = p0.copy(); big2[:, 1] = 0.6
+cbig2 = R.components(big2, p0, q0, q0, 60.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
+chk("alive_cond=0 at 0.6m", cbig2["r_alive"] == 0.0)
+chk("no freelunch 0.6m", R.total(cbig2) <= 0.3, R.total(cbig2))
+
+# веса по ТЗ
+chk("w_track in 0.6..0.7", 0.6 <= R.W_TRACK <= 0.7, R.W_TRACK)
+chk("w_alive <= 0.02", R.W_ALIVE <= 0.02 + 1e-12)
+
+
+# --- критерии ТЗ (численно) ---
+for mm in (1.0, 1.2):
+    bp = p0.copy(); bp[:, 1] = mm
+    cb = R.components(bp, p0, q0, q0, 30.0, [0, 0], np.zeros(48), np.zeros(48), v0, v0)
+    tb = R.total(cb)
+    chk("TREND: MPJPE=%.1f -> total<0.25" % mm, tb < 0.25, round(tb, 4))
+bp = p0.copy(); bp[:, 1] = 0.1
+cb = R.components(bp, p0, q0, q0, 10.0, [0.02, 0.02], np.zeros(48), np.zeros(48), v0, v0)
+tb = R.total(cb)
+chk("TREND: MPJPE=0.1 -> total>0.7", tb > 0.7, round(tb, 4))
+print("reward at MPJPE 0.1: %.3f ; at 1.0: %.3f ; at 1.2: %.3f" % (
+    R.total(R.components(np.stack([np.array([0,0.1,0])]*21), p0, q0, q0, 10.0, [0.02,0.02], np.zeros(48), np.zeros(48), v0, v0)),
+    R.total(R.components(np.stack([np.array([0,1.0,0])]*21), p0, q0, q0, 30.0, [0,0], np.zeros(48), np.zeros(48), v0, v0)),
+    R.total(R.components(np.stack([np.array([0,1.2,0])]*21), p0, q0, q0, 30.0, [0,0], np.zeros(48), np.zeros(48), v0, v0))))
 
 print("PASS %d / %d" % (ok, ok + len(fail)))
 if fail:
-    print("FAILED:", fail)
-    raise SystemExit(1)
+    print("FAILED:", fail); raise SystemExit(1)

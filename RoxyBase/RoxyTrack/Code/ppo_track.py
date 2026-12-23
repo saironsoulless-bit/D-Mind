@@ -69,9 +69,33 @@ class Rollout:
         pos, quat, tilt, fy = env.model_state()
         rpos, rquat, rtilt, rfy = env.ref_state(t)
         prev_a = getattr(self, "prev_action", np.zeros(48))
+        # скорости корня: модель vs эталон (эталон — конечная разность Q_ref по кадрам, 30 Гц)
+        mv = np.concatenate([env.d.qvel[0:3], env.d.qvel[3:6]])
+        t2 = min(max(t + 1, 0), env.T - 1); t1 = max(t - 1, 0)
+        if t2 > t1:
+            dq = env.Q[t2] - env.Q[t1]
+            dtt = (t2 - t1) / 30.0
+            rv = np.zeros(6)
+            rv[0:3] = dq[0:3] / max(dtt, 1e-6)
+            wq1 = env.Q[t1][3:7]; wq2 = env.Q[t2][3:7]
+            # wxyz: dq_q = wq2 * conj(wq1)
+            ax, ay, az, aw = wq1
+            cx, cy, cz, cw = -ax, -ay, -az, aw
+            bx, by, bz, bw = wq2
+            qx = bw * cx + bx * cw + by * cz - bz * cy
+            qy = bw * cy - bx * cz + by * cw + bz * cx
+            qz = bw * cz + bx * cy - by * cx + bz * cw
+            qw = bw * cw - bx * cx - by * cy - bz * cz
+            if qw < 0: qx, qy, qz, qw = -qx, -qy, -qz, -qw
+            vn = (qx * qx + qy * qy + qz * qz) ** 0.5
+            ang = 2 * np.arctan2(vn, qw)
+            if vn > 1e-9:
+                rv[3:6] = np.array([qx, qy, qz]) / vn * (ang / max(dtt, 1e-6))
+        else:
+            rv = np.zeros(6)
         c = RT.components(pos, rpos, quat, rquat, tilt,
                           np.array([fy[0] - rfy[0], fy[1] - rfy[1]]), action, prev_a,
-                          alive=float(env.d.qpos[1]) >= 0.30)
+                          root_vel=mv, ref_root_vel=rv, alive=float(env.d.qpos[1]) >= 0.30)
         rew = RT.total(c)
         # награда за горизонтальную скорость относительно референса (мягко)
         fell = float(env.d.qpos[1]) < 0.30
@@ -110,11 +134,11 @@ def main():
     ap.add_argument("--rollout", type=int, default=2048)
     ap.add_argument("--epochs", type=int, default=4)
     ap.add_argument("--minibatch", type=int, default=256)
-    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--clip", type=float, default=0.2)
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--lam", type=float, default=0.95)
-    ap.add_argument("--ent", type=float, default=0.005)
+    ap.add_argument("--ent", type=float, default=0.001)
     ap.add_argument("--push", type=float, default=8.0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--init", default=os.path.join(BC, "bc_policy.pt"))
@@ -142,6 +166,9 @@ def main():
     obs = roll.start_episode()
     n_iter = args.steps // args.rollout
     t0 = time.time(); logs = []
+    slices = [50000, 100000, 200000, 400000, 800000, 1000000]
+    eval_log = []
+    gate_pref = ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01", "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_normal_001", "SomaUniform/210531/jump_and_land_heavy_001/A001"]
     for it in range(n_iter):
         OB = []; AC = []; LP = []; RW = []; DN = []; VA = []
         for st in range(args.rollout):
@@ -153,9 +180,14 @@ def main():
                 a = dist.sample()
                 lp = dist.log_prob(a).sum(-1)
                 v = critic(ob)
-            a_np = np.clip(a.numpy()[0], env.lo, env.hi)
+            a_raw = a.numpy()[0]
+            prev = getattr(roll, "prev_action", None)
+            if prev is None:
+                a_np = np.clip(a_raw, env.lo, env.hi)
+            else:
+                a_np = np.clip(np.clip(a_raw, prev - 0.25, prev + 0.25), env.lo, env.hi)
             nobs, rew, done, comps = roll.step(a_np)
-            OB.append(roll.obs if False else ob.numpy()[0]); AC.append(a.numpy()[0]); LP.append(float(lp)); RW.append(rew)
+            OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew)
             DN.append(done); VA.append(float(v))
             if done:
                 roll.ep_lens.append(roll.steps)
@@ -175,6 +207,7 @@ def main():
             delta = RW[i] + args.gamma * next_v - VA[i]
             gae = delta + args.gamma * args.lam * (0.0 if DN[i] else gae)
             adv[i] = gae
+        adv = (adv - adv.mean()) / (adv.std() + 1e-8)
         ret = adv + VA
         # PPO update
         idx = np.arange(args.rollout); stats = {}
@@ -202,6 +235,12 @@ def main():
                      "surv": float(np.mean(roll.ep_lens[-20:])) if roll.ep_lens else float(roll.steps), **stats, "t": round(time.time() - t0, 1)})
         print("it", it, "steps", (it + 1) * args.rollout, "rew %.4f" % RW.mean(), "logstd %.3f" % float(actor.log_std.mean()),
               "t %.0fs" % (time.time() - t0), flush=True)
+        if slices and (it + 1) * args.rollout >= slices[0]:
+            ev = evaluate(env, actor, rows_all, gate_pref, seconds=5.0)
+            ev.append({"steps": (it + 1) * args.rollout, "rew": float(RW.mean())})
+            slices.pop(0)
+            eval_log.append(ev); json.dump(eval_log, open(os.path.join(BC, "ppo_eval_slices.json"), "w"), indent=1)
+            print("  EVAL@%d: " % ((it + 1) * args.rollout) + "; ".join("%s surv %.2f mpjpe %.3f" % (e["clip"].split("/")[1][:12] if "clip" in e else "rew", e.get("survived_s", -1), e.get("mpjpe", -1)) for e in ev), flush=True)
         torch.save({"state_dict": actor.state_dict(), "obs_dim": ck["obs_dim"], "act_dim": ck["act_dim"], "hidden": ck["hidden"],
                     "log_std": actor.log_std.detach().numpy().tolist(), "iter": it + 1,
                     "note": "PPO from BC (v4, 100STYLE excl)"}, args.out)

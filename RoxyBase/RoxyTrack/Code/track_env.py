@@ -41,7 +41,7 @@ class RoxyTrackEnv:
         self.nu = self.r.nu
         self.lookahead = lookahead
         self.dt_ctrl = 1.0 / 30.0
-        self.n_substeps = 8
+        self.n_substeps = 16
         self.dt = self.dt_ctrl / self.n_substeps
         self.m.opt.timestep = self.dt
         self.m.opt.gravity[:] = [0, -9.81, 0]
