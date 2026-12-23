@@ -133,7 +133,8 @@ class Roll:
                            root_vel=mv, ref_root_vel=rv, alive=float(env.d.qpos[1]) >= 0.30,
                            root_pos=env.d.qpos[0:3], ref_root_pos=rp1, ee_err=ee_err,
                            com_err=com_rel, joint_vel_err=jv_err, lam_reg=self.lam_reg,
-                           cp_err=(_xi - _xi_ref)[[0, 2]])
+                           cp_err=(_xi - _xi_ref)[[0, 2]],
+                           ncon_err=float(env.policy_ncon() - env.ref_ncon(t)))
         rew = RDM.total(c)
         # ET: средняя дистанция (без ankle/toe) > 0.5, torso up<0.8, height<0.6, MPJPE>0.8
         d = np.linalg.norm(pos - rpos, axis=1)[ET_IDX].mean()
@@ -370,8 +371,9 @@ def main():
                 if not np.isfinite(_v): _v = 0.0
                 kl_log.append(approx_kl); clipf.append(clip_frac); ents.append(_e); vls.append(_v)
                 _kl_ep.append(approx_kl)
+                if float(np.mean(_kl_ep)) > 1.5 * args.desired_kl:
+                    es_hits += 1; break
             if len(_kl_ep) and float(np.mean(_kl_ep)) > 1.5 * args.desired_kl:
-                es_hits += 1
                 break   # rsl_rl-style early stop: не считаем следующие эпохи
         # adaptive KL: lr *= ... (одна коррекция за итерацию)
         mkl = float(np.mean(kl_log)); mkf = float(np.mean(clipf)); ment = float(np.mean(ents))
