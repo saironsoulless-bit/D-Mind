@@ -154,6 +154,19 @@ def retarget_bvh_v3(bvh_path, dataset, max_frames=None, fps_out=30.0):
     wq = {}
     for b in NAMES:
         wq[b] = qmul(rot[:, idx[mp[b]]], np.broadcast_to(Cq[b], (T, 4)))
+    # --- normalizация стопы: подошва в rest/медиане смотрит вниз (убирает per-dataset pitch-оффсет)
+    if True:
+        _down = np.array([0.0, -1.0, 0.0])
+        for _fb in ("Left Foot", "Right Foot"):
+            _q = wq[_fb]; _D = qmul(_q, np.broadcast_to(qconj(WQ_T[_fb]), (T, 4)))
+            _n = qrot(_D, np.broadcast_to(_down, (T, 3)))
+            _nm = _n.mean(axis=0); _nm /= max(np.linalg.norm(_nm), 1e-9)
+            _ax = np.cross(_nm, _down); _sn = np.linalg.norm(_ax)
+            if _sn > 1e-9:
+                _ax /= _sn; _ang = np.arctan2(_sn, float(_nm @ _down))
+                _S = np.r_[_ax * np.sin(_ang / 2), np.cos(_ang / 2)]
+                wq[_fb] = qmul(np.broadcast_to(_S, (T, 4)), _q)
+                pass
     # локальные для цепочки Армматура->Hips->...
     local = np.zeros((T, 21, 4))
     for j, b in enumerate(NAMES):

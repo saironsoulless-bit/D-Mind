@@ -139,7 +139,16 @@ def build():
     for n in NAMES:
         for c in NAMES:
             if PARENTS.get(c) == n: child[n] = c; break
+    _mi = {}
+    try:
+        _mi = json.load(open(os.path.join(HERE, "mesh_inertia_21.json"), encoding="utf-8"))["bones"]
+    except Exception:
+        _mi = {}
+
     def inertia(n):
+        if n in _mi:
+            mm = _mi[n]; I = np.array(mm["inertia"], float); c = np.array(mm["com"], float)
+            return float(mm["mass"]), I, c
         m = float(rows[n]["mass"])
         c = child.get(n)
         if c is not None:
