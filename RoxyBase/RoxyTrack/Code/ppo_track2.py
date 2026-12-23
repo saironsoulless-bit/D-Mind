@@ -1,4 +1,4 @@
-"""ppo_track2.py — PPO от BC с полным логированием (KL/clip/entropy), adaptive-KL, curriculum, ET.
+﻿"""ppo_track2.py — PPO от BC с полным логированием (KL/clip/entropy), adaptive-KL, curriculum, ET.
 
 Отличия от ppo_track.py:
  - reward = reward_dm (DeepMimic-структура: pose 0.65, velocity 0.10, ee 0.15, com 0.10, alive 0.02)
@@ -134,13 +134,16 @@ def main():
     ap.add_argument("--clip", type=float, default=0.2)
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--lam", type=float, default=0.95)
-    ap.add_argument("--ent", type=float, default=0.005)
+    ap.add_argument("--ent", type=float, default=0.008)
     ap.add_argument("--push", type=float, default=8.0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--warmup", type=int, default=100000)
-    ap.add_argument("--desired_kl", type=float, default=0.01)
+    ap.add_argument("--desired_kl", type=float, default=0.02)
+    ap.add_argument("--lr_floor", type=float, default=5e-5)
+    ap.add_argument("--lr_max", type=float, default=1e-4)
     ap.add_argument("--bc_beta", type=float, default=0.5)
     ap.add_argument("--init", default=os.path.join(BC, "bc_policy.pt"))
+    ap.add_argument("--resume", default="")
     ap.add_argument("--out", default=os.path.join(BC, "ppo_policy.pt"))
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
@@ -153,27 +156,58 @@ def main():
     rows_all = [r for r in csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8"))
                 if r["dataset"] not in EXCL and r["clip_id"] not in bad]
 
-    ck = torch.load(args.init, weights_only=False)
+    start_iter = 0
+    ck = torch.load(args.resume if args.resume else args.init, weights_only=False)
     actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"])
-    actor.load_state_dict(ck["state_dict"])
-    actor.log_std = nn.Parameter(torch.full((ck["act_dim"],), -1.8))
+    actor.log_std = nn.Parameter(torch.zeros(ck["act_dim"]))   # placeholder; ниже init/resume
+    _sd = dict(ck["state_dict"]); _ls = _sd.pop("log_std", None)
+    actor.load_state_dict(_sd, strict=False)
+    if args.resume and _ls is not None:
+        actor.log_std.data.copy_(torch.tensor(_ls, dtype=torch.float32))
+    # log_std по фактическому std выходов BC (по кэшу состояний)
+    _std_init = torch.full((ck["act_dim"],), 0.11)
+    try:
+        _tr = np.load(os.path.join(BC, "cache_train.npz"))
+        _Xb = torch.from_numpy(_tr["X"][:4000].astype(np.float32))
+        with torch.no_grad():
+            _outs = actor(_Xb).numpy()
+        _s = _outs.std(0)
+        _std_init = torch.clamp(torch.tensor(_s, dtype=torch.float32), 0.05, 0.30)
+        print("log_std init from BC outputs: min %.3f max %.3f mean %.3f" % (float(_s.min()), float(_s.max()), float(_s.mean())), flush=True)
+    except Exception as _e:
+        print("log_std init fallback:", _e, flush=True)
+    if not args.resume:
+        actor.log_std = nn.Parameter(torch.log(_std_init))
     # замороженный BC-якорь (target-углы для warmup)
-    bc_actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"]); bc_actor.load_state_dict(ck["state_dict"]); bc_actor.eval()
+    bc_actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"]); bc_actor.load_state_dict({k: v for k, v in ck["state_dict"].items() if k != "log_std"}, strict=True); bc_actor.eval()
     for p in bc_actor.parameters(): p.requires_grad_(False)
     critic = Critic(ck["obs_dim"]); critic.mean.copy_(actor.mean); critic.std.copy_(actor.std)
     opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=args.lr)
+    if args.resume:
+        try:
+            critic.load_state_dict(ck["critic"]); print("resume: critic restored", flush=True)
+        except Exception as _e:
+            print("resume critic load failed", _e, flush=True)
+        # оптимизатор НЕ восстанавливаем: моменты Adam от старого lr дают KL-взрыв при resume
+        print("resume: optimizer state NOT restored (fresh Adam), lr set to floor/cap", flush=True)
+        start_iter = int(ck.get("global_step", 0)) // args.rollout
+        _saved_lr = float(opt.param_groups[0]["lr"])
+        args.lr = min(args.lr_max, max(args.lr_floor, _saved_lr))   # берём сохранённый lr, клампим в [5e-5, 1e-4]
+        for g in opt.param_groups: g["lr"] = args.lr
+        print("resume: start_iter", start_iter, "lr ->", args.lr, flush=True)
 
     roll = Roll(env, rows, rng, push=args.push, max_steps=150, lam_reg=0.0)
     obs = roll.start()
     n_iter = args.steps // args.rollout
-    slices = [50000, 100000, 200000, 300000, 400000]
+    _start_g = start_iter * args.rollout
+    slices = [x for x in range(200000, 2500001, 200000) if x > _start_g]
     logs = []; evlog = []
     t0 = time.time()
     for it in range(n_iter):
-        gstep = (it + 1) * args.rollout
-        lam_reg = min(1.0, (it + 1) * args.rollout / max(1, args.warmup))
+        gstep = (start_iter + it + 1) * args.rollout
+        lam_reg = min(1.0, gstep / max(1, args.warmup))
         roll.lam_reg = lam_reg
-        beta = args.bc_beta * max(0.0, 1.0 - (it + 1) * args.rollout / max(1, args.warmup))
+        beta = args.bc_beta * max(0.0, 1.0 - gstep / max(1, args.warmup))
         OB = []; AC = []; LP = []; RW = []; DN = []; VA = []
         ep_km = []
         for st in range(args.rollout):
@@ -209,6 +243,7 @@ def main():
         kl_log = []; clipf = []; ents = []; vls = []
         for ep in range(args.epochs):
             rng.shuffle(idx)
+            _kl_ep = []
             for s in range(0, args.rollout, args.minibatch):
                 mb = idx[s:s + args.minibatch]
                 ob = torch.from_numpy(OB[mb]); ac = torch.from_numpy(AC[mb]); oldlp = torch.from_numpy(LP[mb])
@@ -219,8 +254,10 @@ def main():
                 logratio = newlp - oldlp
                 ratio = logratio.exp()
                 with torch.no_grad():
-                    approx_kl = ((ratio - 1) - logratio).mean().item()
-                    clip_frac = ((ratio - 1).abs() > args.clip).float().mean().item()
+                    approx_kl = float(((ratio - 1) - logratio).mean().item())
+                    clip_frac = float(((ratio - 1).abs() > args.clip).float().mean().item())
+                    if not np.isfinite(approx_kl): approx_kl = 0.0
+                    if not np.isfinite(clip_frac): clip_frac = 0.0
                 surr1 = ratio * advb; surr2 = torch.clamp(ratio, 1 - args.clip, 1 + args.clip) * advb
                 pi_loss = -torch.min(surr1, surr2).mean()
                 v = critic(ob); v_loss = ((v - retb) ** 2).mean()
@@ -230,12 +267,24 @@ def main():
                     with torch.no_grad():
                         bc_a = bc_actor(ob)
                     loss = loss + beta * ((mu - bc_a) ** 2).mean()
-                opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 1.0); opt.step()
+                if not torch.isfinite(loss):
+                    opt.zero_grad(); continue
+                opt.zero_grad(); loss.backward()
+                torch.nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 1.0)
+                opt.step()
+            # early-stop отключён (давал NaN в ratio)
                 kl_log.append(approx_kl); clipf.append(clip_frac); ents.append(ent.item()); vls.append(v_loss.item())
+                _kl_ep.append(approx_kl)
         # adaptive KL: lr *= ... (одна коррекция за итерацию)
         mkl = float(np.mean(kl_log)); mkf = float(np.mean(clipf)); ment = float(np.mean(ents))
-        if mkl > 1.5 * args.desired_kl: args.lr = max(1e-5, args.lr / 1.5)
-        elif mkl < 0.5 * args.desired_kl: args.lr = min(1e-3, args.lr * 1.2)
+        # --- адаптация только по KL (clip не участвует), симметрично, с постоянным полом
+        kl_lo = args.desired_kl            # 0.02
+        kl_hi = 2.0 * args.desired_kl      # 0.04
+        if mkl > kl_hi:
+            args.lr *= 0.5
+        elif mkl < kl_lo:
+            args.lr *= 1.1
+        args.lr = min(args.lr_max, max(args.lr_floor, args.lr))   # постоянный пол и потолок
         for g in opt.param_groups: g["lr"] = args.lr
         rec = {"it": it, "steps": gstep, "rew_mean": float(RW.mean()), "rew_std": float(RW.std()),
                "kl": mkl, "clip_frac": mkf, "entropy": ment, "v_loss": float(np.mean(vls)),
@@ -245,11 +294,11 @@ def main():
         logs.append(rec)
         if it % 5 == 0:
             print("it %3d step %6d rew %.4f±%.3f kl %.4f clip %.3f ent %.1f vl %.3f lr %.1e surv %.1f t %.0fs" % (
-                it, gstep, rec["rew_mean"], rec["rew_std"], mkl, mkf, ment, rec["v_loss"], args.lr,
+                start_iter + it, gstep, rec["rew_mean"], rec["rew_std"], mkl, mkf, ment, rec["v_loss"], args.lr,
                 rec["ep_surv"] or -1, time.time() - t0), flush=True)
         torch.save({"state_dict": actor.state_dict(), "critic": critic.state_dict(), "opt": opt.state_dict(),
                     "obs_dim": ck["obs_dim"], "act_dim": ck["act_dim"], "hidden": ck["hidden"],
-                    "log_std": actor.log_std.detach().numpy().tolist(), "iter": it + 1, "global_step": gstep,
+                    "log_std": actor.log_std.detach().numpy().tolist(), "iter": start_iter + it + 1, "global_step": gstep,
                     "note": "PPO v2: DeepMimic reward + curriculum + adaptive-KL"}, args.out)
         if gstep >= slices[0]:
             ev = evaluate(env, actor, rows_all, ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01",
@@ -257,7 +306,7 @@ def main():
                                                   "SomaUniform/210531/jump_and_land_heavy_001/A001"], seconds=5.0)
             ev.append({"steps": gstep, "rew": rec["rew_mean"], "kl": mkl})
             evlog.append(ev)
-            slices.pop(0); slices.append(slices[-1] + 100000 if slices else 0)
+            slices.pop(0)
             json.dump(evlog, open(os.path.join(BC, "ppo_v2_slices.json"), "w"), indent=1)
             json.dump(logs, open(os.path.join(BC, "ppo_v2_log.json"), "w"), indent=1)
             print("  EVAL@%d: " % gstep + "; ".join("%s %.2f/%.3f" % (e["clip"].split("/")[-1][:10], e["survived_s"], e["mpjpe"]) for e in ev if "clip" in e), flush=True)
