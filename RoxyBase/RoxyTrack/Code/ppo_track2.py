@@ -1,4 +1,4 @@
-﻿"""ppo_track2.py — PPO от BC с полным логированием (KL/clip/entropy), adaptive-KL, curriculum, ET.
+"""ppo_track2.py — PPO от BC с полным логированием (KL/clip/entropy), adaptive-KL, curriculum, ET.
 
 Отличия от ppo_track.py:
  - reward = reward_dm (DeepMimic-структура: pose 0.65, velocity 0.10, ee 0.15, com 0.10, alive 0.02)
@@ -54,13 +54,29 @@ class Roll:
     def __init__(self, env, rows, rng, push=8.0, max_steps=150, lam_reg=0.0):
         self.env = env; self.rows = rows; self.rng = rng; self.push = push
         self.max_steps = max_steps; self.lam_reg = lam_reg
+        self.stable_frames = None
+        self.link_thr = 0.5
+        self.h_thr = 0.60
+        self.tilt_thr = 0.80
         self.ep_lens = []
 
     def start(self):
         env = self.env
         r = self.rows[int(self.rng.integers(0, len(self.rows)))]
-        env._cache.clear(); env.set_clip(r["npz"])
-        f0 = int(self.rng.integers(0, max(1, env.T - 2)))   # RSI: случайный старт
+        env._cache.clear(); env.set_clip(r["npz"]); self.stable_frames = None
+        # RSI: 70% стартов — из «стабильных» кадров (малая скорость корня эталона), 30% — любые
+        if self.stable_frames is None:
+            env_local = env
+            speeds = []
+            for fr in range(0, max(2, env_local.T - 1), 3):
+                p1, v1, q1 = env_local._ref_root(fr)
+                speeds.append((float(np.linalg.norm(v1[0:3])), fr))
+            speeds.sort()
+            self.stable_frames = [fr for _, fr in speeds[:max(20, len(speeds) // 3)]]
+        if self.rng.random() < 0.7 and self.stable_frames:
+            f0 = int(self.stable_frames[int(self.rng.integers(0, len(self.stable_frames)))])
+        else:
+            f0 = int(self.rng.integers(0, max(1, env.T - 2)))
         env.reset(frame=f0)
         self.steps = 0; self.prev_a = None; self.obs = env.obs()
         return self.obs
@@ -98,7 +114,9 @@ class Roll:
         rew = RDM.total(c)
         # ET: средняя дистанция (без ankle/toe) > 0.5, torso up<0.8, height<0.6, MPJPE>0.8
         d = np.linalg.norm(pos - rpos, axis=1)[ET_IDX].mean()
-        et = (d > 0.5) or (torso_up_y(quat) < 0.8) or (float(env.d.qpos[1]) < 0.6) or (c["e_pos"] > 0.8)
+        _link_thr = self.link_thr   # ET-куррикулум: порог link-distance
+        et = ((d > _link_thr) or (torso_up_y(quat) < self.tilt_thr)
+              or (float(env.d.qpos[1]) < self.h_thr) or (c["e_pos"] > 0.8))
         done = et or env.frame >= env.T - 1 or self.steps >= self.max_steps
         self.prev_a = np.asarray(a, float).copy()
         self.obs = env.obs()
@@ -138,8 +156,13 @@ def main():
     ap.add_argument("--push", type=float, default=8.0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--warmup", type=int, default=100000)
+    ap.add_argument("--et_link", type=float, default=0.5)
+    ap.add_argument("--et_link_lo", type=float, default=0.5)
+    ap.add_argument("--et_link_hi", type=float, default=0.7)
+    ap.add_argument("--et_curriculum", type=int, default=0)   # 1 = 0.7 на 200k-400k, потом 0.5
     ap.add_argument("--desired_kl", type=float, default=0.02)
     ap.add_argument("--lr_floor", type=float, default=5e-5)
+    ap.add_argument("--lr_abs_floor", type=float, default=1e-5)
     ap.add_argument("--lr_max", type=float, default=1e-4)
     ap.add_argument("--bc_beta", type=float, default=0.5)
     ap.add_argument("--init", default=os.path.join(BC, "bc_policy.pt"))
@@ -206,6 +229,13 @@ def main():
     for it in range(n_iter):
         gstep = (start_iter + it + 1) * args.rollout
         lam_reg = min(1.0, gstep / max(1, args.warmup))
+        if args.et_curriculum:
+            _soft = 200000 <= gstep < 600000
+            roll.link_thr = args.et_link_hi if _soft else args.et_link_lo
+            roll.h_thr = 0.45 if _soft else 0.60
+            roll.tilt_thr = 0.60 if _soft else 0.80
+        else:
+            roll.link_thr = args.et_link
         roll.lam_reg = lam_reg
         beta = args.bc_beta * max(0.0, 1.0 - gstep / max(1, args.warmup))
         OB = []; AC = []; LP = []; RW = []; DN = []; VA = []
@@ -214,6 +244,9 @@ def main():
             ob = torch.as_tensor(roll.obs[None], dtype=torch.float32)
             with torch.no_grad():
                 mu = actor(ob); sd = actor.log_std.exp()
+                if not torch.isfinite(mu).all():
+                    print("GUARD mu nan at it", it, "step", gstep, flush=True)
+                    opt.zero_grad(); continue
                 dist = torch.distributions.Normal(mu, sd)
                 a = dist.sample(); lp = dist.log_prob(a).sum(-1); v = critic(ob)
             a_raw = a.numpy()[0]
@@ -241,6 +274,7 @@ def main():
         ret = adv + VA
         idx = np.arange(args.rollout)
         kl_log = []; clipf = []; ents = []; vls = []
+        es_hits = 0
         for ep in range(args.epochs):
             rng.shuffle(idx)
             _kl_ep = []
@@ -249,6 +283,9 @@ def main():
                 ob = torch.from_numpy(OB[mb]); ac = torch.from_numpy(AC[mb]); oldlp = torch.from_numpy(LP[mb])
                 advb = torch.from_numpy(adv[mb]); retb = torch.from_numpy(ret[mb])
                 mu = actor(ob); sd = actor.log_std.exp()
+                if not torch.isfinite(mu).all():
+                    print("GUARD mu nan at it", it, "step", gstep, flush=True)
+                    opt.zero_grad(); continue
                 dist = torch.distributions.Normal(mu, sd)
                 newlp = dist.log_prob(ac).sum(-1)
                 logratio = newlp - oldlp
@@ -268,38 +305,69 @@ def main():
                         bc_a = bc_actor(ob)
                     loss = loss + beta * ((mu - bc_a) ** 2).mean()
                 if not torch.isfinite(loss):
+                    print("GUARD loss nan at it", it, "step", gstep, flush=True)
                     opt.zero_grad(); continue
+                _snap = [prm.detach().clone() for prm in list(actor.parameters()) + list(critic.parameters())]
                 opt.zero_grad(); loss.backward()
-                torch.nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 1.0)
+                _gn = torch.nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 1.0)
+                if not torch.isfinite(_gn):
+                    print("GUARD grad nan at it", it, "step", gstep, flush=True)
+                    with torch.no_grad():
+                        for prm, old in zip(list(actor.parameters()) + list(critic.parameters()), _snap):
+                            prm.copy_(old)
+                    opt.zero_grad(); continue
                 opt.step()
-            # early-stop отключён (давал NaN в ratio)
-                kl_log.append(approx_kl); clipf.append(clip_frac); ents.append(ent.item()); vls.append(v_loss.item())
+                if not all(torch.isfinite(prm).all() for prm in list(actor.parameters()) + list(critic.parameters())):
+                    with torch.no_grad():
+                        for prm, old in zip(list(actor.parameters()) + list(critic.parameters()), _snap):
+                            prm.copy_(old)
+                    opt.zero_grad(); continue
+                _e = float(ent.item()); _v = float(v_loss.item())
+                if not np.isfinite(_e): _e = 0.0
+                if not np.isfinite(_v): _v = 0.0
+                kl_log.append(approx_kl); clipf.append(clip_frac); ents.append(_e); vls.append(_v)
                 _kl_ep.append(approx_kl)
+            if len(_kl_ep) and float(np.mean(_kl_ep)) > 1.5 * args.desired_kl:
+                es_hits += 1
+                break   # rsl_rl-style early stop: не считаем следующие эпохи
         # adaptive KL: lr *= ... (одна коррекция за итерацию)
         mkl = float(np.mean(kl_log)); mkf = float(np.mean(clipf)); ment = float(np.mean(ents))
         # --- адаптация только по KL (clip не участвует), симметрично, с постоянным полом
         kl_lo = args.desired_kl            # 0.02
         kl_hi = 2.0 * args.desired_kl      # 0.04
+        # аварийный клапан: при опасном KL разрешаем уход ниже штатного пола (до abs_floor)
+        _lr_floor_now = args.lr_floor
+        if mkl > 3.0 * args.desired_kl:
+            _lr_floor_now = args.lr_abs_floor
         if mkl > kl_hi:
             args.lr *= 0.5
         elif mkl < kl_lo:
             args.lr *= 1.1
-        args.lr = min(args.lr_max, max(args.lr_floor, args.lr))   # постоянный пол и потолок
+        args.lr = min(args.lr_max, max(_lr_floor_now, args.lr))
         for g in opt.param_groups: g["lr"] = args.lr
         rec = {"it": it, "steps": gstep, "rew_mean": float(RW.mean()), "rew_std": float(RW.std()),
                "kl": mkl, "clip_frac": mkf, "entropy": ment, "v_loss": float(np.mean(vls)),
                "lr": args.lr, "lam_reg": lam_reg, "beta": beta, "n_ep": len(ep_km),
                "ep_surv": float(np.mean([e[0] for e in ep_km])) if ep_km else None,
+               "ep_surv_s": (float(np.mean([e[0] for e in ep_km])) / 30.0) if ep_km else None,
+               "early_stops": es_hits,
                "logstd": float(actor.log_std.mean())}
         logs.append(rec)
         if it % 5 == 0:
             print("it %3d step %6d rew %.4f±%.3f kl %.4f clip %.3f ent %.1f vl %.3f lr %.1e surv %.1f t %.0fs" % (
                 start_iter + it, gstep, rec["rew_mean"], rec["rew_std"], mkl, mkf, ment, rec["v_loss"], args.lr,
                 rec["ep_surv"] or -1, time.time() - t0), flush=True)
-        torch.save({"state_dict": actor.state_dict(), "critic": critic.state_dict(), "opt": opt.state_dict(),
+        _payload = {"state_dict": actor.state_dict(), "critic": critic.state_dict(), "opt": opt.state_dict(),
                     "obs_dim": ck["obs_dim"], "act_dim": ck["act_dim"], "hidden": ck["hidden"],
                     "log_std": actor.log_std.detach().numpy().tolist(), "iter": start_iter + it + 1, "global_step": gstep,
-                    "note": "PPO v2: DeepMimic reward + curriculum + adaptive-KL"}, args.out)
+                    "kl": mkl, "clip_frac": mkf, "lr": args.lr,
+                    "note": "PPO: DeepMimic reward + curriculum + adaptive-KL"}
+        torch.save(_payload, args.out)                      # последний (каждый шаг цикла)
+        if gstep % 100000 < args.rollout:                   # каждые ~100k
+            _ck = args.out.replace(".pt", "_ck%dk.pt" % (gstep // 1000))
+            torch.save(_payload, _ck)
+        if mkl < 1.5 * args.desired_kl and mkf < 0.30:      # safe-checkpoint
+            torch.save(_payload, args.out.replace(".pt", "_safe.pt"))
         if gstep >= slices[0]:
             ev = evaluate(env, actor, rows_all, ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01",
                                                   "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_normal_001",
