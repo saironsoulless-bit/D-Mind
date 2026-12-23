@@ -1,0 +1,149 @@
+﻿"""track_env.py — RoxyTrack v3 tracking environment (MuJoCo).
+
+Контракт (фиксируется):
+  action (48): целевые углы PD-таргетов, клипятся в лимиты модели [lo,hi] (радианы).
+  obs (206 при lookahead=1):
+      [0:48]    qpos углов шарниров (rad)
+      [48:96]   qvel углов (rad/s)
+      [96]      root height (Hips y, m)
+      [97:101]  root quat Hips (w,x,y,z)
+      [101:104] root lin vel (world, m/s)
+      [104:107] root ang vel (world, rad/s)
+      [107:155] reference angles на кадре t (48)
+      [155:203] reference angles на кадре t+lookahead (48)
+      [203]     phase t/T (0..1)
+      [204]     sin(2pi*t/T)
+      [205]     cos(2pi*t/T)
+
+Физика: dt=1/240 s, 8 подшагов на 30 Гц шаг (0.0333 s).
+PD считается ВНУТРИ каждого физподшага на текущем состоянии:
+      tau = kp*(a - q) - kd*qd,  ctrl = clip(tau, -maxforce, maxforce)
+Старт эпизода: qpos = референс (root_pos/world_quat[0] + 48 углов), qvel=0.
+"""
+import json, os
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+from roxy_model import Roxy, NAMES  # noqa: E402
+
+DATA = os.path.join(os.path.dirname(HERE), "Data", "dataset_v3")
+MAN = os.path.join(DATA, "dataset_manifest.csv")
+
+
+class RoxyTrackEnv:
+    def __init__(self, lookahead=1, wn=30.0, zeta=1.0, kp=None, kd=None, max_force_scale=1.0):
+        import mujoco
+        self.mj = mujoco
+        self.r = Roxy()
+        self.m = self.r.m; self.d = self.r.d
+        self.qadr = self.r.qadr; self.dadr = self.r.dadr
+        self.lo = self.r.lo.copy(); self.hi = self.r.hi.copy()
+        self.nu = self.r.nu
+        self.lookahead = lookahead
+        self.dt_ctrl = 1.0 / 30.0
+        self.n_substeps = 8
+        self.dt = self.dt_ctrl / self.n_substeps
+        self.m.opt.timestep = self.dt
+        self.m.opt.gravity[:] = [0, -9.81, 0]
+        # inertia-based PD gains
+        d0 = mujoco.MjData(self.m)
+        self.d.qpos[:] = self.m.qpos0
+        mujoco.mj_forward(self.m, self.d)
+        M = np.zeros((self.m.nv, self.m.nv)); mujoco.mj_fullM(self.m, self.d, M)
+        self.inertia = np.diag(M)[self.dadr]
+        self.kp = (self.inertia * wn * wn) if kp is None else kp
+        self.kd = (2.0 * zeta * self.inertia * wn) if kd is None else kd
+        self.maxforce = np.abs(self.m.actuator_ctrlrange[:, 1]).copy() * max_force_scale
+        self.use_position_actuators = True
+        # data refs
+        self._cache = {}
+        self.clip = None; self.Q = None; self.A = None; self.T = 0; self.frame = 0
+        self.obs_dim = 96 + 11 + 48 * (1 + lookahead) + 3
+
+    # ---------- data ----------
+    def load_npz(self, path):
+        if path in self._cache:
+            d = self._cache[path]
+        else:
+            d = np.load(path, allow_pickle=True)
+            Q, A = self.r.qpos_seq(d)
+            qf = {k: np.asarray(d[k]) for k in ("root_pos", "world_quat", "world_pos", "local_quat")}
+            d = {"Q": Q, "A": A, "T": len(Q), "root_pos": qf["root_pos"], "world_quat": qf["world_quat"],
+                 "world_pos": qf["world_pos"], "local_quat": qf["local_quat"], "path": path}
+            self._cache[path] = d
+            if len(self._cache) > 8:
+                self._cache.pop(next(iter(self._cache)))
+        return d
+
+    def set_clip(self, path):
+        d = self.load_npz(path)
+        self.clip = d; self.Q = d["Q"]; self.A = d["A"]; self.T = d["T"]
+
+    # ---------- env ----------
+    def reset(self, path=None, frame=None):
+        if path is not None:
+            self.set_clip(path)
+        if frame is None:
+            frame = np.random.randint(0, max(1, self.T - self.lookahead - 1))
+        self.frame = int(frame)
+        self.mj.mj_resetData(self.m, self.d)
+        self.d.qpos[:] = self.Q[self.frame]
+        self.d.qvel[:] = 0.0
+        self.d.ctrl[:] = 0.0
+        self.mj.mj_forward(self.m, self.d)
+        self.ep_steps = 0
+        return self.obs()
+
+    def obs(self):
+        t = self.frame
+        q = self.d.qpos[self.qadr].copy()
+        qd = self.d.qvel[self.dadr].copy()
+        hips = self.m.body("Hips").id
+        height = float(self.d.qpos[1])
+        quat = self.d.qpos[3:7].copy()            # wxyz
+        lv = self.d.qvel[0:3].copy()
+        av = self.d.qvel[3:6].copy()
+        ta = min(t, self.T - 1)
+        ref = self.A[ta]
+        tl = min(t + self.lookahead, self.T - 1)
+        refl = self.A[tl]
+        ph = t / max(1, self.T - 1)
+        return np.concatenate([q, qd, [height], quat, lv, av, ref, refl,
+                               [ph, np.sin(2 * np.pi * ph), np.cos(2 * np.pi * ph)]]).astype(np.float32)
+
+    def step(self, action):
+        # position-актуаторы MuJoCo: ctrl = целевой угол; сила kp*(ctrl-q)-kv*qd считается на КАЖДОМ
+        # физическом подшаге внутри интегратора (implicit), поэтому здесь только задаём цель.
+        a = np.clip(np.asarray(action, dtype=np.float64).reshape(-1), self.lo, self.hi)
+        self.d.ctrl[:] = a
+        for _ in range(self.n_substeps):
+            self.mj.mj_step(self.m, self.d)
+        self.frame += 1
+        self.ep_steps += 1
+        done = self.frame >= self.T - 1
+        return self.obs(), 0.0, bool(done), {}
+
+    def state_angles(self):
+        return self.d.qpos[self.qadr].copy()
+
+
+if __name__ == "__main__":
+    # простой тест: удержать референсную позу с PD (action = ref angles)
+    import sys, time
+    env = RoxyTrackEnv()
+    man = list(__import__("csv").DictReader(open(MAN, encoding="utf-8-sig")))
+    for ds in ("LAFAN1", "CMU_MoCap", "BandaiNamco", "SomaUniform", "100STYLE"):
+        row = [m for m in man if m["dataset"] == ds][0]
+        env.set_clip(row["npz"])
+        env.reset(frame=0)
+        q0 = env.d.qpos.copy()
+        t0 = time.time(); n = 90
+        maxdev = 0.0; heights = []
+        for k in range(n):
+            f = min(env.frame, env.T - 1)
+            obs, r, done, info = env.step(env.A[f])
+            heights.append(float(env.d.qpos[1]))
+            maxdev = max(maxdev, float(np.max(np.abs(env.d.qpos[env.qadr] - env.A[min(env.frame, env.T - 1)]))))
+            if done: break
+        print("%-12s T=%5d steps=%d  h0=%.3f hmin=%.3f hmax=%.3f  max|dth|=%.3f rad  nan=%s  t=%.2fs" % (
+            ds, env.T, k + 1, q0[1], min(heights), max(heights), maxdev, not np.isfinite(obs).all(), time.time() - t0))

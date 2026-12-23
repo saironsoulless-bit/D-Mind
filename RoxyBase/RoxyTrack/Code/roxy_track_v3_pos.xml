@@ -1,0 +1,180 @@
+<mujoco model="roxy_track_v3">
+  <compiler angle="radian" autolimits="false"/>
+  <option timestep="0.004" gravity="0 -9.81 0" integrator="implicitfast" cone="pyramidal" iterations="20" ls_iterations="10"/>
+  <default>
+    <geom contype="0" conaffinity="0" mass="0" group="1" density="0"/>
+    <joint type="hinge" armature="0.1" damping="0.0"/>
+  </default>
+  <worldbody>
+    <geom name="floor" type="plane" size="200 200 0.1" pos="0 0 0" quat="0.70710678 -0.70710678 0 0" contype="1" conaffinity="1" friction="0.8 0.02 0.001" group="0"/>
+    <light pos="0 3 2" dir="0 -1 -0.5" diffuse="0.6 0.6 0.6"/>
+    <body name="Hips" pos="0.000000 0.865990 -0.000950" quat="-0.000000 -1.000000 0.000000 0.000000">
+      <freejoint name="root"/>
+      <inertial pos="0.066915 0.000000 0.000000" mass="15.602448" fullinertia="7.021101e-03 2.679784e-02 2.679784e-02 0.000000e+00 0.000000e+00 0.000000e+00"/>
+      <body name="Spine" pos="-0.000000 0.000000 0.000000" quat="-0.000579 1.000000 0.000000 0.000000">
+        <inertial pos="0.000000 0.066915 -0.000002" mass="8.841387" fullinertia="1.518544e-02 3.978624e-03 1.518544e-02 0.000000e+00 0.000000e+00 4.166182e-07"/>
+        <joint name="Spine_X" type="hinge" axis="-0.000000 -1.000000 -0.000000" range="-0.523599 0.523599" limited="true"/>
+        <joint name="Spine_Y" type="hinge" axis="1.000000 -0.000000 0.000000" range="-0.785398 0.785398" limited="true"/>
+        <joint name="Spine_Z" type="hinge" axis="0.000000 0.000000 -1.000000" range="-0.785398 0.785398" limited="true"/>
+        <body name="Chest" pos="0.000000 0.133830 -0.000005" quat="1.000000 -0.001051 0.000000 0.000000">
+          <inertial pos="0.000000 0.082000 0.000002" mass="18.202856" fullinertia="4.672267e-02 1.184794e-02 4.672267e-02 0.000000e+00 0.000000e+00 -1.024133e-06"/>
+          <joint name="Chest_X" type="hinge" axis="0.570038 -0.820958 -0.032940" range="-0.523599 0.523599" limited="true"/>
+          <joint name="Chest_Y" type="hinge" axis="0.821403 0.570348 -0.000000" range="-0.785398 0.785398" limited="true"/>
+          <joint name="Chest_Z" type="hinge" axis="-0.018787 0.027057 -0.999457" range="-0.785398 0.785398" limited="true"/>
+          <body name="Neck" pos="0.000000 0.164000 0.000005" quat="0.993769 0.111462 0.000000 0.000000">
+            <inertial pos="0.000000 0.044461 0.000001" mass="1.400000" fullinertia="1.237488e-03 6.300000e-04 1.237488e-03 0.000000e+00 0.000000e+00 -1.841257e-08"/>
+            <joint name="Neck_X" type="hinge" axis="-0.000020 -1.000000 -0.000020" range="-0.785398 0.785398" limited="true"/>
+            <joint name="Neck_Y" type="hinge" axis="1.000000 -0.000020 0.000000" range="-1.047198 1.047198" limited="true"/>
+            <joint name="Neck_Z" type="hinge" axis="0.000000 0.000020 -1.000000" range="-1.047198 1.047198" limited="true"/>
+            <body name="Head" pos="0.000000 0.088921 0.000003" quat="0.993821 -0.110992 0.000000 0.000000">
+              <inertial pos="0.050000 0.000000 0.000000" mass="6.800000" fullinertia="3.060000e-03 7.196667e-03 7.196667e-03 0.000000e+00 0.000000e+00 0.000000e+00"/>
+              <joint name="Head_X" type="hinge" axis="0.000000 -0.918323 0.395831" range="-0.785398 0.785398" limited="true"/>
+              <joint name="Head_Y" type="hinge" axis="1.000000 0.000000 0.000000" range="-1.047198 1.047198" limited="true"/>
+              <joint name="Head_Z" type="hinge" axis="0.000000 -0.395831 -0.918323" range="-1.047198 1.047198" limited="true"/>
+            </body>
+          </body>
+          <body name="Left_Shoulder" pos="-0.113870 0.163984 0.006585" quat="-0.420324 0.579752 -0.493341 -0.493792">
+            <inertial pos="-0.000000 0.014826 0.000000" mass="2.080326" fullinertia="6.204921e-04 9.361468e-04 6.204921e-04 -1.459302e-09 -3.968069e-14 8.583142e-09"/>
+            <joint name="Left_Shoulder_X" type="hinge" axis="-0.000000 -1.000000 0.000000" range="-0.785398 0.785398" limited="true"/>
+            <joint name="Left_Shoulder_Y" type="hinge" axis="1.000000 -0.000000 0.000000" range="-0.698132 0.698132" limited="true"/>
+            <joint name="Left_Shoulder_Z" type="hinge" axis="0.000000 -0.000000 -1.000000" range="-0.698132 0.698132" limited="true"/>
+            <body name="Left_Arm" pos="-0.000000 0.029651 0.000001" quat="0.822385 -0.563192 -0.067056 -0.044724">
+              <inertial pos="0.000000 0.139479 0.000006" mass="2.940000" fullinertia="2.183363e-02 5.536577e-03 2.183363e-02 -3.240942e-09 -1.316783e-13 -6.621439e-07"/>
+              <joint name="Left_Arm_X" type="hinge" axis="0.000000 -1.000000 -0.000020" range="-2.617994 2.617994" limited="true"/>
+              <joint name="Left_Arm_Y" type="hinge" axis="1.000000 0.000000 0.000000" range="-2.617994 2.617994" limited="true"/>
+              <joint name="Left_Arm_Z" type="hinge" axis="0.000000 0.000020 -1.000000" range="-2.617994 2.617994" limited="true"/>
+              <body name="Left_Elbow" pos="0.000000 0.278958 0.000011" quat="0.998756 -0.000005 -0.048665 0.010881">
+                <inertial pos="0.000001 0.113014 -0.000003" mass="1.680000" fullinertia="8.190932e-03 2.077058e-03 8.190932e-03 -3.928414e-08 1.200816e-12 1.868856e-07"/>
+                <joint name="Left_Elbow_X" type="hinge" axis="0.002950 -0.000000 -0.999996" range="-2.391101 0.000000" limited="true"/>
+                <body name="Left_Hand" pos="0.000001 0.226028 -0.000007" quat="0.999903 0.001432 0.000082 -0.013904">
+                  <inertial pos="0.050000 0.000000 0.000000" mass="0.200000" fullinertia="9.000000e-05 2.116667e-04 2.116667e-04 0.000000e+00 0.000000e+00 0.000000e+00"/>
+                  <joint name="Left_Hand_X" type="hinge" axis="0.360342 -0.932814 0.003410" range="-0.523599 0.523599" limited="true"/>
+                  <joint name="Left_Hand_Y" type="hinge" axis="0.932820 0.360344 -0.000000" range="-0.785398 0.785398" limited="true"/>
+                  <joint name="Left_Hand_Z" type="hinge" axis="0.001229 -0.003181 -0.999994" range="-0.523599 0.523599" limited="true"/>
+                </body>
+              </body>
+            </body>
+          </body>
+          <body name="Right_Shoulder" pos="0.113870 0.163994 0.006585" quat="-0.420323 0.579753 0.493341 0.493792">
+            <inertial pos="0.000000 0.014826 0.000000" mass="2.080326" fullinertia="6.204921e-04 9.361468e-04 6.204921e-04 1.459329e-09 4.260007e-14 9.214449e-09"/>
+            <joint name="Right_Shoulder_X" type="hinge" axis="-0.000000 -1.000000 -0.000010" range="-0.785398 0.785398" limited="true"/>
+            <joint name="Right_Shoulder_Y" type="hinge" axis="1.000000 -0.000000 0.000000" range="-0.698132 0.698132" limited="true"/>
+            <joint name="Right_Shoulder_Z" type="hinge" axis="0.000000 0.000010 -1.000000" range="-0.698132 0.698132" limited="true"/>
+            <body name="Right_Arm" pos="0.000000 0.029651 0.000001" quat="0.822386 -0.563192 0.067055 0.044725">
+              <inertial pos="-0.000000 0.139483 -0.000000" mass="2.940000" fullinertia="2.183484e-02 5.536882e-03 2.183484e-02 2.231787e-08 -7.469622e-15 5.454803e-09"/>
+              <joint name="Right_Arm_X" type="hinge" axis="0.000000 -1.000000 0.000020" range="-2.617994 2.617994" limited="true"/>
+              <joint name="Right_Arm_Y" type="hinge" axis="1.000000 0.000000 0.000000" range="-2.617994 2.617994" limited="true"/>
+              <joint name="Right_Arm_Z" type="hinge" axis="0.000000 -0.000020 -1.000000" range="-2.617994 2.617994" limited="true"/>
+              <body name="Right_Elbow" pos="-0.000000 0.278966 -0.000000" quat="0.998756 -0.000005 0.048666 -0.010881">
+                <inertial pos="-0.000001 0.113015 0.000002" mass="1.680000" fullinertia="8.191082e-03 2.077096e-03 8.191082e-03 7.580823e-08 1.047476e-12 -8.447967e-08"/>
+                <joint name="Right_Elbow_X" type="hinge" axis="0.002950 -0.000000 0.999996" range="-2.391101 0.000000" limited="true"/>
+                <body name="Right_Hand" pos="-0.000003 0.226030 0.000003" quat="0.999903 0.001433 -0.000082 0.013905">
+                  <inertial pos="0.050000 0.000000 0.000000" mass="0.200000" fullinertia="9.000000e-05 2.116667e-04 2.116667e-04 0.000000e+00 0.000000e+00 0.000000e+00"/>
+                  <joint name="Right_Hand_X" type="hinge" axis="-0.360321 -0.932822 0.003430" range="-0.523599 0.523599" limited="true"/>
+                  <joint name="Right_Hand_Y" type="hinge" axis="0.932828 -0.360323 -0.000000" range="-0.785398 0.785398" limited="true"/>
+                  <joint name="Right_Hand_Z" type="hinge" axis="-0.001236 -0.003200 -0.999994" range="-0.523599 0.523599" limited="true"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Left_leg" pos="-0.085670 0.112930 0.000000" quat="-0.009038 0.999938 -0.006521 -0.000059">
+        <inertial pos="-0.004328 -0.152767 -0.000053" mass="9.767442" fullinertia="8.703444e-02 2.213556e-02 8.708656e-02 -1.840019e-03 -6.365846e-07 -2.247087e-05"/>
+        <joint name="Left_leg_X" type="hinge" axis="0.999915 -0.013040 0.000000" range="-2.094395 0.523599" limited="true"/>
+        <joint name="Left_leg_Y" type="hinge" axis="0.013040 0.999915 0.000000" range="-2.094395 2.094395" limited="true"/>
+        <joint name="Left_leg_Z" type="hinge" axis="0.000000 0.000000 -1.000000" range="-0.785398 0.785398" limited="true"/>
+        <body name="Left_Knee" pos="-0.008656 -0.305535 -0.000106" quat="-0.012146 0.999926 0.000020 -0.000102">
+          <inertial pos="-0.000000 0.179374 0.009992" mass="4.882500" fullinertia="6.015463e-02 1.539290e-02 6.001574e-02 5.635452e-08 3.139062e-09 -2.493320e-03"/>
+          <joint name="Left_Knee_X" type="hinge" axis="-0.999914 -0.013080 0.000520" range="-2.286381 0.000000" limited="true"/>
+          <body name="Left_Foot" pos="-0.000000 0.358749 0.019983" quat="0.865001 -0.501727 -0.003054 0.005787">
+            <inertial pos="0.000000 0.041213 0.000000" mass="1.117431" fullinertia="8.840770e-04 5.028440e-04 8.840770e-04 -1.036003e-09 -4.441992e-15 -1.634583e-09"/>
+            <joint name="Left_Foot_X" type="hinge" axis="0.000060 -1.000000 0.000000" range="-0.436332 0.436332" limited="true"/>
+            <joint name="Left_Foot_Y" type="hinge" axis="1.000000 0.000060 0.000000" range="-0.872665 0.872665" limited="true"/>
+            <joint name="Left_Foot_Z" type="hinge" axis="0.000000 0.000000 -1.000000" range="-0.610865 0.610865" limited="true"/>
+            <geom name="sole_Left_Foot_0" type="capsule" fromto="-0.02909 -0.01063 0.07745 -0.02909 0.08838 0.01511" size="0.03000" contype="2" conaffinity="1" friction="0.9 0.02 0.001"/>
+            <geom name="sole_Left_Foot_1" type="capsule" fromto="0.04741 -0.01063 0.07745 0.04741 0.08838 0.01511" size="0.03000" contype="2" conaffinity="1" friction="0.9 0.02 0.001"/>
+            <body name="Left_Toe" pos="0.000000 0.082426 0.000000" quat="-0.000000 0.000000 0.960813 -0.277197">
+              <inertial pos="0.050000 0.000000 0.000000" mass="0.279358" fullinertia="1.257110e-04 2.956537e-04 2.956537e-04 0.000000e+00 0.000000e+00 0.000000e+00"/>
+              <joint name="Left_Toe_X" type="hinge" axis="-1.000000 -0.000000 -0.000000" range="-1.047198 0.087266" limited="true"/>
+              <geom name="sole_Left_Toe_0" type="capsule" fromto="-0.00001 -0.00000 0.00012 -0.00001 0.08943 0.00012" size="0.03000" contype="2" conaffinity="1" friction="0.9 0.02 0.001"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="Right_leg" pos="0.085670 0.112940 0.000000" quat="-0.009032 0.999938 0.006521 0.000059">
+        <inertial pos="0.004328 -0.152767 -0.000055" mass="9.767442" fullinertia="8.703444e-02 2.213556e-02 8.708656e-02 1.840019e-03 6.586676e-07 -2.325037e-05"/>
+        <joint name="Right_leg_X" type="hinge" axis="0.999915 0.013040 0.000000" range="-2.094395 0.523599" limited="true"/>
+        <joint name="Right_leg_Y" type="hinge" axis="-0.013040 0.999915 0.000000" range="-2.094395 2.094395" limited="true"/>
+        <joint name="Right_leg_Z" type="hinge" axis="0.000000 0.000000 -1.000000" range="-0.785398 0.785398" limited="true"/>
+        <body name="Right_Knee" pos="0.008656 -0.305535 -0.000109" quat="-0.012199 0.999925 -0.000020 0.000099">
+          <inertial pos="0.000000 0.179370 0.009975" mass="4.882500" fullinertia="6.015129e-02 1.539160e-02 6.001287e-02 -6.328853e-08 -3.519507e-09 -2.489110e-03"/>
+          <joint name="Right_Knee_X" type="hinge" axis="-0.999914 0.013080 -0.000520" range="-2.286381 0.000000" limited="true"/>
+          <body name="Right_Foot" pos="0.000001 0.358741 0.019950" quat="0.865492 -0.500879 0.003054 -0.005784">
+            <inertial pos="0.000000 0.041147 -0.000001" mass="1.117431" fullinertia="8.820557e-04 5.028440e-04 8.820557e-04 -3.389090e-09 1.134667e-13 1.269600e-08"/>
+            <joint name="Right_Foot_X" type="hinge" axis="0.000040 -1.000000 -0.000000" range="-0.436332 0.436332" limited="true"/>
+            <joint name="Right_Foot_Y" type="hinge" axis="1.000000 0.000040 0.000000" range="-0.872665 0.872665" limited="true"/>
+            <joint name="Right_Foot_Z" type="hinge" axis="0.000000 0.000000 -1.000000" range="-0.610865 0.610865" limited="true"/>
+            <geom name="sole_Right_Foot_0" type="capsule" fromto="-0.04741 -0.01046 0.07749 -0.04741 0.08841 0.01494" size="0.03000" contype="2" conaffinity="1" friction="0.9 0.02 0.001"/>
+            <geom name="sole_Right_Foot_1" type="capsule" fromto="0.02909 -0.01046 0.07749 0.02909 0.08841 0.01494" size="0.03000" contype="2" conaffinity="1" friction="0.9 0.02 0.001"/>
+            <body name="Right_Toe" pos="0.000001 0.082294 -0.000003" quat="0.000001 -0.000000 0.960422 -0.278549">
+              <inertial pos="0.050000 0.000000 0.000000" mass="0.279358" fullinertia="1.257110e-04 2.956537e-04 2.956537e-04 0.000000e+00 0.000000e+00 0.000000e+00"/>
+              <joint name="Right_Toe_X" type="hinge" axis="-1.000000 -0.000010 0.000010" range="-1.047198 0.087266" limited="true"/>
+              <geom name="sole_Right_Toe_0" type="capsule" fromto="0.00001 -0.00000 0.00009 0.00001 0.08951 0.00009" size="0.03000" contype="2" conaffinity="1" friction="0.9 0.02 0.001"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="act_Spine_X" joint="Spine_X" kp="24031.264986" kv="240.312650" ctrlrange="-0.523599 0.523599" ctrllimited="true" forcelimited="true" forcerange="-350.000 350.000"/>
+    <position name="act_Spine_Y" joint="Spine_Y" kp="113531.167611" kv="1135.311676" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-350.000 350.000"/>
+    <position name="act_Spine_Z" joint="Spine_Z" kp="131720.158519" kv="1317.201585" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-350.000 350.000"/>
+    <position name="act_Chest_X" joint="Chest_X" kp="34282.119957" kv="342.821200" ctrlrange="-0.523599 0.523599" ctrllimited="true" forcelimited="true" forcerange="-350.000 350.000"/>
+    <position name="act_Chest_Y" joint="Chest_Y" kp="35625.143488" kv="356.251435" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-350.000 350.000"/>
+    <position name="act_Chest_Z" joint="Chest_Z" kp="64258.650420" kv="642.586504" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-350.000 350.000"/>
+    <position name="act_Neck_X" joint="Neck_X" kp="4993.018308" kv="49.930183" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-150.000 150.000"/>
+    <position name="act_Neck_Y" joint="Neck_Y" kp="6433.336438" kv="64.333364" ctrlrange="-1.047198 1.047198" ctrllimited="true" forcelimited="true" forcerange="-150.000 150.000"/>
+    <position name="act_Neck_Z" joint="Neck_Z" kp="7278.754745" kv="72.787547" ctrlrange="-1.047198 1.047198" ctrllimited="true" forcelimited="true" forcerange="-150.000 150.000"/>
+    <position name="act_Head_X" joint="Head_X" kp="4967.866680" kv="49.678667" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-150.000 150.000"/>
+    <position name="act_Head_Y" joint="Head_Y" kp="4122.400000" kv="41.224000" ctrlrange="-1.047198 1.047198" ctrllimited="true" forcelimited="true" forcerange="-150.000 150.000"/>
+    <position name="act_Head_Z" joint="Head_Z" kp="4967.866680" kv="49.678667" ctrlrange="-1.047198 1.047198" ctrllimited="true" forcelimited="true" forcerange="-150.000 150.000"/>
+    <position name="act_Left_Shoulder_X" joint="Left_Shoulder_X" kp="17868.185077" kv="178.681851" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Left_Shoulder_Y" joint="Left_Shoulder_Y" kp="20693.316145" kv="206.933161" ctrlrange="-0.698132 0.698132" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Left_Shoulder_Z" joint="Left_Shoulder_Z" kp="7967.866083" kv="79.678661" ctrlrange="-0.698132 0.698132" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Left_Arm_X" joint="Left_Arm_X" kp="4329.796958" kv="43.297970" ctrlrange="-2.617994 2.617994" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Left_Arm_Y" joint="Left_Arm_Y" kp="19853.060743" kv="198.530607" ctrlrange="-2.617994 2.617994" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Left_Arm_Z" joint="Left_Arm_Z" kp="19874.279258" kv="198.742793" ctrlrange="-2.617994 2.617994" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Left_Elbow_X" joint="Left_Elbow_X" kp="5618.075400" kv="56.180754" ctrlrange="-2.391101 0.000000" ctrllimited="true" forcelimited="true" forcerange="-60.000 60.000"/>
+    <position name="act_Left_Hand_X" joint="Left_Hand_X" kp="4025.237822" kv="40.252378" ctrlrange="-0.523599 0.523599" ctrllimited="true" forcelimited="true" forcerange="-30.000 30.000"/>
+    <position name="act_Left_Hand_Y" joint="Left_Hand_Y" kp="4006.828879" kv="40.068289" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-30.000 30.000"/>
+    <position name="act_Left_Hand_Z" joint="Left_Hand_Z" kp="4028.466630" kv="40.284666" ctrlrange="-0.523599 0.523599" ctrllimited="true" forcelimited="true" forcerange="-30.000 30.000"/>
+    <position name="act_Right_Shoulder_X" joint="Right_Shoulder_X" kp="17908.217111" kv="179.082171" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Right_Shoulder_Y" joint="Right_Shoulder_Y" kp="20812.456281" kv="208.124563" ctrlrange="-0.698132 0.698132" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Right_Shoulder_Z" joint="Right_Shoulder_Z" kp="7827.085144" kv="78.270851" ctrlrange="-0.698132 0.698132" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Right_Arm_X" joint="Right_Arm_X" kp="4337.666902" kv="43.376669" ctrlrange="-2.617994 2.617994" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Right_Arm_Y" joint="Right_Arm_Y" kp="19858.744029" kv="198.587440" ctrlrange="-2.617994 2.617994" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Right_Arm_Z" joint="Right_Arm_Z" kp="19887.745434" kv="198.877454" ctrlrange="-2.617994 2.617994" ctrllimited="true" forcelimited="true" forcerange="-90.000 90.000"/>
+    <position name="act_Right_Elbow_X" joint="Right_Elbow_X" kp="5628.156583" kv="56.281566" ctrlrange="-2.391101 0.000000" ctrllimited="true" forcelimited="true" forcerange="-60.000 60.000"/>
+    <position name="act_Right_Hand_X" joint="Right_Hand_X" kp="4025.238198" kv="40.252382" ctrlrange="-0.523599 0.523599" ctrllimited="true" forcelimited="true" forcerange="-30.000 30.000"/>
+    <position name="act_Right_Hand_Y" joint="Right_Hand_Y" kp="4006.828503" kv="40.068285" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-30.000 30.000"/>
+    <position name="act_Right_Hand_Z" joint="Right_Hand_Z" kp="4028.466630" kv="40.284666" ctrlrange="-0.523599 0.523599" ctrllimited="true" forcelimited="true" forcerange="-30.000 30.000"/>
+    <position name="act_Left_leg_X" joint="Left_leg_X" kp="91547.892898" kv="915.478929" ctrlrange="-2.094395 0.523599" ctrllimited="true" forcelimited="true" forcerange="-750.000 750.000"/>
+    <position name="act_Left_leg_Y" joint="Left_leg_Y" kp="5642.213412" kv="56.422134" ctrlrange="-2.094395 2.094395" ctrllimited="true" forcelimited="true" forcerange="-750.000 750.000"/>
+    <position name="act_Left_leg_Z" joint="Left_leg_Z" kp="91501.976024" kv="915.019760" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-750.000 750.000"/>
+    <position name="act_Left_Knee_X" joint="Left_Knee_X" kp="21000.556568" kv="210.005566" ctrlrange="-2.286381 0.000000" ctrllimited="true" forcelimited="true" forcerange="-450.000 450.000"/>
+    <position name="act_Left_Foot_X" joint="Left_Foot_X" kp="4059.870182" kv="40.598702" ctrlrange="-0.436332 0.436332" ctrllimited="true" forcelimited="true" forcerange="-250.000 250.000"/>
+    <position name="act_Left_Foot_Y" joint="Left_Foot_Y" kp="4192.234654" kv="41.922347" ctrlrange="-0.872665 0.872665" ctrllimited="true" forcelimited="true" forcerange="-250.000 250.000"/>
+    <position name="act_Left_Foot_Z" joint="Left_Foot_Z" kp="4226.962637" kv="42.269626" ctrlrange="-0.610865 0.610865" ctrllimited="true" forcelimited="true" forcerange="-250.000 250.000"/>
+    <position name="act_Left_Toe_X" joint="Left_Toe_X" kp="4005.028440" kv="40.050284" ctrlrange="-1.047198 0.087266" ctrllimited="true" forcelimited="true" forcerange="-60.000 60.000"/>
+    <position name="act_Right_leg_X" joint="Right_leg_X" kp="91549.179633" kv="915.491796" ctrlrange="-2.094395 0.523599" ctrllimited="true" forcelimited="true" forcerange="-750.000 750.000"/>
+    <position name="act_Right_leg_Y" joint="Right_leg_Y" kp="5641.887391" kv="56.418874" ctrlrange="-2.094395 2.094395" ctrllimited="true" forcelimited="true" forcerange="-750.000 750.000"/>
+    <position name="act_Right_leg_Z" joint="Right_leg_Z" kp="91503.590861" kv="915.035909" ctrlrange="-0.785398 0.785398" ctrllimited="true" forcelimited="true" forcerange="-750.000 750.000"/>
+    <position name="act_Right_Knee_X" joint="Right_Knee_X" kp="21001.244363" kv="210.012444" ctrlrange="-2.286381 0.000000" ctrllimited="true" forcelimited="true" forcerange="-450.000 450.000"/>
+    <position name="act_Right_Foot_X" joint="Right_Foot_X" kp="4059.870913" kv="40.598709" ctrlrange="-0.436332 0.436332" ctrllimited="true" forcelimited="true" forcerange="-250.000 250.000"/>
+    <position name="act_Right_Foot_Y" joint="Right_Foot_Y" kp="4191.665976" kv="41.916660" ctrlrange="-0.872665 0.872665" ctrllimited="true" forcelimited="true" forcerange="-250.000 250.000"/>
+    <position name="act_Right_Foot_Z" joint="Right_Foot_Z" kp="4226.394689" kv="42.263947" ctrlrange="-0.610865 0.610865" ctrllimited="true" forcelimited="true" forcerange="-250.000 250.000"/>
+    <position name="act_Right_Toe_X" joint="Right_Toe_X" kp="4005.028440" kv="40.050284" ctrlrange="-1.047198 0.087266" ctrllimited="true" forcelimited="true" forcerange="-60.000 60.000"/>
+  </actuator>
+</mujoco>
