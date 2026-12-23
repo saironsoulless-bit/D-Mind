@@ -55,6 +55,7 @@ class RoxyTrackEnv:
         self.kd = (2.0 * zeta * self.inertia * wn) if kd is None else kd
         self.maxforce = np.abs(self.m.actuator_ctrlrange[:, 1]).copy() * max_force_scale
         self.use_position_actuators = True
+        self._sole = [g for g in range(self.m.ngeom) if self.m.geom(g).name.startswith('sole_')]
         # data refs
         self._cache = {}
         self.clip = None; self.Q = None; self.A = None; self.T = 0; self.frame = 0
@@ -80,6 +81,13 @@ class RoxyTrackEnv:
         self.clip = d; self.Q = d["Q"]; self.A = d["A"]; self.T = d["T"]
 
     # ---------- env ----------
+    def _min_sole_y(self):
+        ys = []
+        for g in self._sole:
+            c = self.d.geom_xpos[g]; R = self.d.geom_xmat[g].reshape(3, 3)
+            ys.append(c[1] - (abs(R[1, 2]) * self.m.geom_size[g, 1] + self.m.geom_size[g, 0]))
+        return float(min(ys))
+
     def reset(self, path=None, frame=None):
         if path is not None:
             self.set_clip(path)
@@ -90,6 +98,9 @@ class RoxyTrackEnv:
         self.d.qpos[:] = self.Q[self.frame]
         self.d.qvel[:] = 0.0
         self.d.ctrl[:] = 0.0
+        self.mj.mj_forward(self.m, self.d)
+        # per-frame grounding: сдвиг root по Y так, чтобы минимальная точка подошвы касалась пола (y=0)
+        self.d.qpos[1] -= self._min_sole_y()
         self.mj.mj_forward(self.m, self.d)
         self.ep_steps = 0
         return self.obs()

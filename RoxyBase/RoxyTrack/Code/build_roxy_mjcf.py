@@ -191,7 +191,7 @@ def build():
         a = c0 - d * (hgt / 2); b = c0 + d * (hgt / 2)
         # drop so that bottom is at floor at rest
         bottom = (wpos[side + " Toe"] + qrot(wq[side + " Toe"], (a + b) / 2))[1] - rr
-        shift = 0.0   # НЕ опускать: в исходных коллайдерах Toe выше подошвы на 1.6 см (капсула 0.03, центр y=0.046)
+        shift = -bottom   # опустить капсулу носка в плоскость подошвы (низ = 0)
         aw = wpos[side + " Toe"] + qrot(wq[side + " Toe"], a) + np.array([0, shift, 0])
         bw = wpos[side + " Toe"] + qrot(wq[side + " Toe"], b) + np.array([0, shift, 0])
         al = qrot(qconj(wq[side + " Toe"]), aw - wpos[side + " Toe"]); bl = qrot(qconj(wq[side + " Toe"]), bw - wpos[side + " Toe"])
