@@ -21,7 +21,7 @@ from bc_train_fast import Policy  # noqa: E402
 V4 = os.path.join(ROOT, "Data", "dataset_v4")
 BC = os.path.join(ROOT, "Data", "bc")
 EXCL = {"100STYLE"}
-args_mpjpe_term = 0.50   # м
+args_mpjpe_term = 0.80   # м (поднято с 0.5, чтобы не обрезать эпизод раньше времени)
 args_h_term = 0.60       # м (высота таза)
 
 
@@ -131,7 +131,7 @@ def evaluate(env, actor, rows, clip_prefixes, seconds=5.0, frame0=0, seed=0):
             t = min(env.frame, env.T - 1)
             pos, quat, tilt, fy = env.model_state(); rpos, rquat, rtilt, rfy = env.ref_state(t)
             mp.append(float(np.linalg.norm(pos - rpos, axis=1).mean())); hs.append(float(env.d.qpos[1]))
-            if hs[-1] < 0.60 or mp[-1] > 0.50 or env.frame >= env.T - 1: break
+            if hs[-1] < 0.60 or mp[-1] > 0.80 or env.frame >= env.T - 1: break
         out.append({"clip": pref, "survived_s": len(mp) / 30.0, "mpjpe": float(np.mean(mp)), "h_min": float(min(hs))})
     return out
 
@@ -150,6 +150,7 @@ def main():
     ap.add_argument("--push", type=float, default=8.0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--init", default=os.path.join(BC, "bc_policy.pt"))
+    ap.add_argument("--resume", default="")
     ap.add_argument("--out", default=os.path.join(BC, "ppo_policy.pt"))
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
@@ -163,9 +164,24 @@ def main():
                 if r["dataset"] not in EXCL and r["clip_id"] not in _bad]
     rows_val = [r for r in rows_all if r["split"] == "val"]
 
-    ck = torch.load(args.init, weights_only=False)
-    actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"]); actor.load_state_dict(ck["state_dict"])
-    actor.log_std = nn.Parameter(torch.full((ck["act_dim"],), -1.8))
+    if args.resume:
+        ck = torch.load(args.resume, weights_only=False)
+        actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"])
+        actor.log_std = nn.Parameter(torch.full((ck["act_dim"],), -1.8))
+        sd = dict(ck["state_dict"])
+        actor.load_state_dict(sd)
+        try:
+            if "log_std" in ck:
+                actor.log_std.data.copy_(torch.tensor(ck["log_std"], dtype=torch.float32))
+        except Exception:
+            pass
+        start_iter = int(ck.get("iter", 0))
+        print("resume from", args.resume, "iter", start_iter, flush=True)
+    else:
+        ck = torch.load(args.init, weights_only=False)
+        actor = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"]); actor.load_state_dict(ck["state_dict"])
+        actor.log_std = nn.Parameter(torch.full((ck["act_dim"],), -1.8))
+        start_iter = 0
     critic = Critic(ck["obs_dim"])
     critic.mean.copy_(actor.mean); critic.std.copy_(actor.std)
     opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=args.lr)
@@ -175,7 +191,9 @@ def main():
     obs = roll.start_episode()
     n_iter = args.steps // args.rollout
     t0 = time.time(); logs = []
-    slices = [50000, 100000, 200000, 400000, 800000, 1000000]
+    _base = start_iter * args.rollout
+    slices = [_base + 50000, _base + 100000, _base + 150000, _base + 200000, _base + 300000]
+    slices = [x for x in slices if x <= (start_iter + n_iter) * args.rollout]
     eval_log = []
     gate_pref = ["LAFAN1/walk1_subject1", "CMU_MoCap/002/02_01", "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_normal_001", "SomaUniform/210531/jump_and_land_heavy_001/A001"]
     for it in range(n_iter):
@@ -242,16 +260,17 @@ def main():
             err = float(np.abs(mu - AC[:256]).mean())
         logs.append({"it": it, "steps": (it + 1) * args.rollout, "rew": float(RW.mean()),
                      "surv": float(np.mean(roll.ep_lens[-20:])) if roll.ep_lens else float(roll.steps), **stats, "t": round(time.time() - t0, 1)})
-        print("it", it, "steps", (it + 1) * args.rollout, "rew %.4f" % RW.mean(), "logstd %.3f" % float(actor.log_std.mean()),
+        gstep = (start_iter + it + 1) * args.rollout
+        print("it", it, "steps", gstep, "rew %.4f" % RW.mean(), "logstd %.3f" % float(actor.log_std.mean()),
               "t %.0fs" % (time.time() - t0), flush=True)
-        if slices and (it + 1) * args.rollout >= slices[0]:
+        if slices and gstep >= slices[0]:
             ev = evaluate(env, actor, rows_all, gate_pref, seconds=5.0)
-            ev.append({"steps": (it + 1) * args.rollout, "rew": float(RW.mean())})
+            ev.append({"steps": gstep, "rew": float(RW.mean())})
             slices.pop(0)
             eval_log.append(ev); json.dump(eval_log, open(os.path.join(BC, "ppo_eval_slices.json"), "w"), indent=1)
-            print("  EVAL@%d: " % ((it + 1) * args.rollout) + "; ".join("%s surv %.2f mpjpe %.3f" % (e["clip"].split("/")[1][:12] if "clip" in e else "rew", e.get("survived_s", -1), e.get("mpjpe", -1)) for e in ev), flush=True)
+            print("  EVAL@%d: " % gstep + "; ".join("%s surv %.2f mpjpe %.3f" % (e["clip"].split("/")[1][:12] if "clip" in e else "rew", e.get("survived_s", -1), e.get("mpjpe", -1)) for e in ev), flush=True)
         torch.save({"state_dict": actor.state_dict(), "obs_dim": ck["obs_dim"], "act_dim": ck["act_dim"], "hidden": ck["hidden"],
-                    "log_std": actor.log_std.detach().numpy().tolist(), "iter": it + 1,
+                    "log_std": actor.log_std.detach().numpy().tolist(), "iter": start_iter + it + 1,
                     "note": "PPO from BC (v4, 100STYLE excl)"}, args.out)
     json.dump(logs, open(os.path.join(BC, "ppo_log.json"), "w"), indent=1)
     # eval
