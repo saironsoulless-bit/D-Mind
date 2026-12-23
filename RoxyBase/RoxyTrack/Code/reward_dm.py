@@ -105,10 +105,14 @@ def components(pos, ref_pos, quat, ref_quat, tilt_deg, foot_clear_err, action, p
             "flight_pen": flight_pen}
 
 
-def total(c):
+def total(c, w_pose=None, w_contact=None, w_flight=None):
+    """Веса можно переопределить (куррикулум contact-приоритета)."""
+    wp = W_POSE if w_pose is None else w_pose
+    wc = W_CONTACT if w_contact is None else w_contact
+    wf = W_FLIGHT if w_flight is None else w_flight
     reg = float(c.get("lam_reg", 1.0)) * (W_TILT * c["r_tilt"] + W_FOOT * c["r_foot"] - W_JERK * c["r_jerk"])
-    track = (W_POSE * c["r_pose"] + W_VEL * c["r_v"] + W_EE * c["r_ee"] + W_COM * c["r_com"]
+    track = (wp * c["r_pose"] + W_VEL * c["r_v"] + W_EE * c["r_ee"] + W_COM * c["r_com"]
              + 0.15 * c.get("r_root_pos", 0.0) + 0.15 * c.get("r_root_vel", 0.0)
-             + W_CP * c.get("r_cp", 0.0) + W_CONTACT * c.get("r_contact", 0.0)
-             - W_FLIGHT * c.get("flight_pen", 0.0))
+             + W_CP * c.get("r_cp", 0.0) + wc * c.get("r_contact", 0.0)
+             - wf * c.get("flight_pen", 0.0))
     return track + W_ALIVE * c["r_alive"] + reg

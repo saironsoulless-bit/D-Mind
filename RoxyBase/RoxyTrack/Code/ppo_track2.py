@@ -59,6 +59,7 @@ class Roll:
         self.max_steps = max_steps; self.lam_reg = lam_reg
         self.stable_frames = None
         self.nc_p = []; self.nc_r = []
+        self.contact_curriculum = None
         self.link_thr = 0.5
         self.h_thr = 0.60
         self.tilt_thr = 0.80
@@ -73,6 +74,7 @@ class Roll:
         r = self.rows[int(self.rng.integers(0, len(self.rows)))]
         env._cache.clear(); env.set_clip(r["npz"]); self.stable_frames = None
         self.nc_p = []; self.nc_r = []
+        self.contact_curriculum = None
         # RSI: 70% стартов — из «стабильных» кадров (малая скорость корня эталона), 30% — любые
         if self.stable_frames is None:
             env_local = env
@@ -138,7 +140,13 @@ class Roll:
                            cp_err=(_xi - _xi_ref)[[0, 2]],
                            ncon_err=float(env.policy_ncon() - env.ref_ncon(t)),
                            ncon_pol=env.policy_ncon(), ncon_ref=env.ref_ncon(t))
-        rew = RDM.total(c)
+        # curriculum contact-приоритет: первые 200k..400k рана — pose .35 / contact .45 / flight .45
+        _cur = getattr(self, "contact_curriculum", None)
+        if _cur:
+            _w = _cur
+        else:
+            _w = {}
+        rew = RDM.total(c, w_pose=_w.get("pose"), w_contact=_w.get("contact"), w_flight=_w.get("flight"))
         _nc_p = env.policy_ncon(); _nc_r = env.ref_ncon(t)
         self.nc_p.append(_nc_p); self.nc_r.append(_nc_r)
         # ET: средняя дистанция (без ankle/toe) > 0.5, torso up<0.8, height<0.6, MPJPE>0.8
@@ -194,6 +202,7 @@ def main():
     ap.add_argument("--et_link_hi", type=float, default=0.7)
     ap.add_argument("--et_curriculum", type=int, default=0)
     ap.add_argument("--reflex_scale", type=float, default=0.0)   # 0.30 = sweet spot
+    ap.add_argument("--contact_curriculum", type=int, default=0)
     ap.add_argument("--desired_kl", type=float, default=0.02)
     ap.add_argument("--lr_floor", type=float, default=5e-5)
     ap.add_argument("--lr_abs_floor", type=float, default=1e-5)
@@ -271,6 +280,12 @@ def main():
     for it in range(n_iter):
         gstep = (start_iter + it + 1) * args.rollout
         lam_reg = min(1.0, gstep / max(1, args.warmup))
+        if args.contact_curriculum:
+            _rel = gstep - start_iter * args.rollout
+            if _rel < 400000:
+                roll.contact_curriculum = {"pose": 0.35, "contact": 0.45, "flight": 0.45}
+            else:
+                roll.contact_curriculum = None
         if args.et_curriculum:
             _cur0 = start_iter * args.rollout
             _a = min(1.0, max(0.0, gstep - _cur0) / 200000.0)   # 0..1 за первые 200k ПОСЛЕ старта (учёт resume)

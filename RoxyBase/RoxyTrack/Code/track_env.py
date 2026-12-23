@@ -251,8 +251,12 @@ class RoxyTrackEnv:
         return n
 
     def policy_ncon(self):
+        """Число подошвенных капсул в пределах 5 мм от пола (высотный прокси; согласован с ref_ncon)."""
         ys = self._sole_heights(self.d)
         return int((ys < 0.005).sum())
+
+    def sole_min_height(self):
+        return float(self._sole_heights(self.d).min())
 
     def model_state(self):
         self._ensure_ref()
