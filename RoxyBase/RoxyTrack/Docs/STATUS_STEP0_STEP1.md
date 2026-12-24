@@ -710,3 +710,31 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
 - НАЙДЕН БАГ: export_player_data.py (GIF) считал метрики ДО шага и ET без tilt/MPJPE → GIF не совпадал с eval (3.0 vs 1.9с).
   Исправлено: запись ПОСЛЕ шага, ET = h<.6 | tilt<.8 | mpjpe>.8, ref на новом кадре; теперь совпадает точно (1.13/34 кадра/.059).
 - Замечание: старый флаг ET_MPJPE=0.8 в eval_ramp ещё режет эпизоды; не трогал (заморожено).
+
+## Ход 39 (12-24, 21:35): ран anchor(b) — итог 200k и КРИТИЧЕСКОЕ признание
+- Ран ppo_arep.pt (BC-init, reward C, w_prog .30, anchor rest w=0.7) 200k:
+  | шаг | WALKING | guard | gait | surv | MPJPE | flight | frozen | STAND |
+  |---|---|---|---|---|---|---|---|---|
+  | 0 (BC) | .037 | .037 | .660 | .90±.39 | .143 | .074 | 0 | 1.30 |
+  | 100k | .030 | .030 | .658 | .87±.35 | .141 | .091 | 0 | 1.07 |
+  | 200k | .017 | .017 | .670 | .90±.34 | .142 | .092 | 0 | 1.07 |
+  Критерии: 100k STAND ≥2.0 — НЕ выполнен (1.07); 200k STAND ≥4.0 — НЕ выполнен; WALKING не ниже старта — НЕ выполнен (.017<.037). Ран закрыт.
+- Anchor(b) w=.7 НЕ помог вернуть STAND (1.07 — как без anchor(b) 1.10/1.17) и снизил WALKING.
+- Лог вкладов в stand-режиме (5с cap, per ep, anchor(b) w=.7):
+  ZERO action: surv 4.97 steps 149 total 1.16 | alive +11.92 pose +45.17 anchor −0.13 contact +0.03 other +115.84
+  BC+DAgger:  surv 1.05 steps 31 total 0.28 | alive +2.50 pose +13.08 anchor −1.31 contact +2.60 other +16.77
+  ppo_arep@200k: surv 0.89 steps 27 total 0.44 | alive +2.14 pose +11.55 anchor −1.14 contact +0.74 other +14.55
+- ПРИЗНАНИЕ (важное): stand_clip — это КАДР 0 walk1 (руки внизу, шаговая стойка, |L-R| стоп 0.22 м), НЕ rest-поза.
+  Zero-action держит 5.00 с потому, что ctrl=0 у position-актуатора ведёт q → qpos0 (T-поза, руки в стороны);
+  а qpos0 PD-hold даёт 5.00 с, тогда как поза stand_clip под PD ctrl=q_workstance держится ~1.1 с.
+  => «STAND 5.00» во всех прошлых ранах = удержание T-позы qpos0, а не рабочей стойки stable stance.
+  и anchor(b) с rest=qpos0 тянет политику К T-ПОЗЕ (руки в стороны), а не к рабочей стойке — это объясняет,
+  почему anchor(b) не улучшил STAND и ухудшил WALKING (для ходьбы T-поза — неверная цель).
+  Это моя ошибка выбора rest в anchor(b); надо было rest = рабочая стойка (например, средняя стойка walk-клипов
+  или стойка с руками внизу) либо мерить STAND по рабочей стойке.
+- GIF 200k: best (A317 f0=53): surv 1.97, MPJPE .147, flight .051, ncon 2.76/3.20, dx .132/.392=.34, cos −0.24 (✗),
+  slide .422 (✗), max_nc 1 ✓ → direction ✗, slide ✗, continuity ✓, flight ✓, not_frozen ✓.
+  med (A018 f0=2279): surv 1.53, MPJPE .190, flight .109, dx 1.097/1.301=.84, cos .98 ✓, slide .889 (✗), max_nc 4 (✗).
+- Displacement-only statistics (19 клипов, 950 эп.): 100k walking .004, gait .659, surv .84, MPJPE .138, flight .097;
+  200k walking .017, gait .679, surv .88, MPJPE .140, flight .098, STAND 1.07.
+- Экспортёр GIF синхронизирован с eval (запись после шага, ET h<.6|tilt<.8|mpjpe>.8); совпадение 1.13с/34 кадра/.059.
