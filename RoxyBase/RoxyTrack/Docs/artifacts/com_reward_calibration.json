@@ -1,0 +1,46 @@
+{
+ "BC_walk": {
+  "n": 323,
+  "r_com_old_mean": 0.7663,
+  "r_com_world_mean": 0.1054,
+  "com_term_old": 0.0766,
+  "com_term_world": 0.0105,
+  "total_old": 1.0844,
+  "total_world": 1.0183,
+  "delta_total": -0.0661,
+  "weight_equiv": 0.727
+ },
+ "BC_idle": {
+  "n": 272,
+  "r_com_old_mean": 0.8288,
+  "r_com_world_mean": 0.4312,
+  "com_term_old": 0.0829,
+  "com_term_world": 0.0431,
+  "total_old": 1.3642,
+  "total_world": 1.3244,
+  "delta_total": -0.0398,
+  "weight_equiv": 0.192
+ },
+ "warm_walk": {
+  "n": 356,
+  "r_com_old_mean": 0.7927,
+  "r_com_world_mean": 0.2524,
+  "com_term_old": 0.0793,
+  "com_term_world": 0.0252,
+  "total_old": 1.0089,
+  "total_world": 0.9549,
+  "delta_total": -0.054,
+  "weight_equiv": 0.314
+ },
+ "warm_idle": {
+  "n": 582,
+  "r_com_old_mean": 0.8315,
+  "r_com_world_mean": 0.8329,
+  "com_term_old": 0.0832,
+  "com_term_world": 0.0833,
+  "total_old": 1.6823,
+  "total_world": 1.6824,
+  "delta_total": 0.0001,
+  "weight_equiv": 0.1
+ }
+}
