@@ -802,3 +802,24 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
 - Следующий ран по приказу: idle-tracking (neutral_idle_loop_001 как tracking-таргет) warm start от balance_work_baked.pt,
   oversampling stand/idle (0%→~50%), pose ramp 0→.2→.4→.65, anchor .5→.2→0, contact/flight после 400k; цель STAND_work≥4 + WALKING≥.5; BC-ходьбу не ломать.
 - Артефакты: gif_balance_learned.gif (150 кадров, 5.0с, MPJPE .019, ncon 6/6, flight 0, slide .012), gif_balance_zero.gif (5.0с, .009); balance_work_slices.json, balance_work_final_checks.json.
+
+## Ход 43 (12-25, 00:20): idle-tracking ран — задача 0 и старт (v2 после фикса микса)
+- Task 0 → Docs/IDLE_TRACKING_PREFLIGHT.md (артефакты в Docs/artifacts).
+- idle A073: 362 кадра, петля (root drift max .0085 м, кадры от f0 отличаются); margin f0: support_margin 0.0925 (концы капсул) vs env.ref_margin 0.0404 (центры).
+- BC idle НЕ трекает: 1.40–1.77 с, MPJPE .119–.168, peak .70, root_disp .76; zero (const q_rest_work) трекает: 12.03 с весь клип, MPJPE .016, cos .93.
+- Мировой CoM калибровка: BC walk r_com old .766 → world .105 (com-вклад .077→.011, total 1.084→1.018, −6.1%); ref walk margin mean +.0028,
+  idle +.0984. Вес com .10 не менял. warm walk old .793→world .252.
+- contact/flight включаем сразу: BC idle contact .756/flight .132 (r), walk .414/.221.
+- warm start 0-step: WALKING .100 gait .299 surv 1.07±.73 frozen 2 (артефакт константы — не ходьба), STAND_work 5.00 frac 1.00, IDLE 4.96±3.49 ok .88,
+  full clip 12.03 с MPJPE .016. BC: WALKING .037, STAND 1.77, IDLE 1.40.
+- ppo_idle.py: warm start balance_work_baked; targets idle A073 + 21 walk; микс 1:1 по ШАГАМ (контроллер квоты на rollout);
+  мировой CoM (support margin/0.0925); pose .65, contact .25, flight .20, root .15, vel .10, ee .15, com .10, cp .08, alive .08, tilt .12, foot .05, jerk .01;
+  anchor_work .5→.2@200k→0@400k; w_prog .30; σ .03, lr 2e-5, KL .08, рефлексы .30x, epochs 2, early-stop; толчки 6Н p=.03 ТОЛЬКО idle;
+  eval 100k: eval_set 50×21 + stand_work(50) + push6 + eval_idle 50; ladder микса при срезах.
+- v1 БАГ: после лестницы p_idle .667 накопительные счётчики микса дали батчи 100% idle (ходьба выпала) → остановлен на 135k, архив *_v1_*.
+  Исправлено: счётчики микса сбрасываются каждый rollout. v2 перезапущен с нуля (warm start), микс 50% держится.
+- v1 срез 100k (для истории): WALKING .046 guard .046 gait .410 surv 1.17±.76 MPJPE .202 flight .217 frozen 0 | STAND 3.37 frac 0 push6 3.19 | IDLE 2.38±1.28 MPJPE .177 ncon 4.48 ok .30 | anchor .50 p_idle .50→.667.
+  GIF 100k v1: idle100k_walk_best.gif (A235 f0 115): 2.93с, MPJPE .169, flight .057, dx .52/.071, cos .99, slide .697, max_nc 4 ✗;
+  idle100k_walk_med.gif (walk_proud f0 190): 1.8с, MPJPE .269, dx .973/1.169, cos .96, slide .584;
+  idle100k_idle_best.gif (idle f0 108): 8.63с, MPJPE .036, flight .015, ncon 5.46/6.0, dx .365, slide .133 ✓, max_nc 3 ✗;
+  idle100k_idle_med.gif (f0 279): 2.37с, MPJPE .295, ncon 3.83/6.0, dx .8, slide .795 ✗.

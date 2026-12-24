@@ -302,12 +302,12 @@ def main():
     roll.w_prog = float(args.w_prog)
     n_iter = args.steps // args.rollout
     p_idle = float(args.p_idle)
-    v_idle = 0; v_walk = 0
+    mix = {"idle": 0, "walk": 0}      # счётчики ТЕКУЩЕГО rollout (квота по шагам внутри батча)
     def next_mode():
-        tot = v_idle + v_walk
+        tot = mix["idle"] + mix["walk"]
         if tot == 0:
             return "idle" if p_idle >= 0.5 else "walk"
-        return "idle" if (v_idle / tot) < p_idle else "walk"
+        return "idle" if (mix["idle"] / tot) < p_idle else "walk"
     roll.start(mode=next_mode())
     logs = []; evlog = []
     t0 = time.time(); _last_warm = -1; _vwarm = 0
@@ -334,6 +334,7 @@ def main():
         if do_vwarm: _last_warm = _wb
         OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []
         ep_log = []; n_idle_steps = 0; n_walk_steps = 0
+        mix["idle"] = 0; mix["walk"] = 0
         for st in range(args.rollout):
             ob = torch.as_tensor(roll.obs[None], dtype=torch.float32)
             with torch.no_grad():
@@ -346,8 +347,8 @@ def main():
                     torch.as_tensor(a_np[None], dtype=torch.float32)).sum(-1)
             _mode = roll.cur_mode
             nobs, rew, term, trunc, comps, nc_p, nc_r = roll.step(a_np)
-            if _mode == "idle": n_idle_steps += 1; v_idle += 1
-            else: n_walk_steps += 1; v_walk += 1
+            if _mode == "idle": n_idle_steps += 1; mix["idle"] += 1
+            else: n_walk_steps += 1; mix["walk"] += 1
             OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew)
             TERM.append(term); TRUNC.append(trunc); VA.append(float(v))
             if term or trunc:
