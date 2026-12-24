@@ -738,3 +738,49 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
 - Displacement-only statistics (19 клипов, 950 эп.): 100k walking .004, gait .659, surv .84, MPJPE .138, flight .097;
   200k walking .017, gait .679, surv .88, MPJPE .140, flight .098, STAND 1.07.
 - Экспортёр GIF синхронизирован с eval (запись после шага, ET h<.6|tilt<.8|mpjpe>.8); совпадение 1.13с/34 кадра/.059.
+
+## Ход 40 (12-24, 22:00): ран anchor-work (rest=q_rest_work) — 0-step и 100k
+- REST_DEFINITION.md: qpos0=T-поза; q_rest_work = idle A073 frame 0 (руки внизу, ширина 0.21 м, margin +0.04, 6/6 капсул,
+  PD-hold 5.00 с). stand_work_clip.npz = тот кадр ×150. Скрин: Data/bc/rest_work_preview.png (Player/rest_work.json).
+- anchor_work = −w·mean(((q−q_rest_work)/half_range)²), w=0.5. Обоснование: BC в рабочей стойке (dev 0.0001) — штраф ~0;
+  walk cand5 dev 0.0643 → −0.032/шаг (7.7% pose); ZERO (T-поза) dev 0.026 → −1.96/эп. w=1 → ~15% ходьбы.
+  Групповой anchor логируется (gr_anchor_legs/torso/arms): смоук legs −0.013 torso −0.003 arms −0.009.
+- STAND_work = eval_stand_work (stand_work_clip, 50 эп., 5 с cap, dev). PD-бейзлайн 5.00 с; zero-action 5.00 (T-поза).
+- 0-step BC+DAgger: WALKING .037 guard .037 gait .660 surv .90±.39 MPJPE .143 flight .074 frozen 0 | STAND_work **1.77±0.00** (dev .0001).
+- РАН ppo_work.pt (work.log): BC-init, reward C, w_prog .30, anchor work w=.5, lr 2e-5, KL .08, рефлексы .30x.
+  100k (EVAL@100352): WALKING .022 (✓≥.02), frozen 0, gait .667, surv .91±.38, MPJPE .143, flight .076,
+  **STAND_work 1.57±0.00** (ниже старта 1.77; цель 1.5× = 2.66 — НЕ достигнута).
+  Вклады it65: alive +1.70 prog −.07 pose +8.65 anchor −.55 contact −.73 other +11.57 steps 22.
+- GIF 100k: gif_work100k_best.gif (A317 f0=53): 1.53с, MPJPE .157, flight .087, ncon 1.85/2.98, dx .911/.397=2.29, cos .98,
+  slide .564 ✗, max_nc 3 ✗ → direction ✓, slide ✗, continuity ✗, flight ✓, not_frozen ✓.
+  gif_work100k_med.gif (A202 f0=325): 1.17с, MPJPE .073, flight .029, dx .341/.314=1.09, cos .94, slide .419 ✗, max_nc 1 ✓,
+  → direction ✓, slide ✗, continuity ✓, flight ✓, not_frozen ✓.
+- Выборка displacement (19, 12 эп=228, seed 5): long+движущийся реф 14, walk_ok 7.
+
+## Ход 41 (12-24, 22:15): ран anchor-work (rest=q_rest_work) — 200k, критерии НЕ выполнены
+### Основные цифры (0-step → 100k → 200k; 50 эп.×21 клип + 50 stand_work)
+| шаг | WALKING | guard | gait | surv | MPJPE | flight | frozen | STAND_work |
+|---|---|---|---|---|---|---|---|---|
+| 0 (BC) | .037 | .037 | .660 | .90±.39 | .143 | .074 | 0 | **1.77±0.00** |
+| 100k | .022 | .022 | .667 | .91±.38 | .143 | .076 | 0 | **1.57** (цель 1.5×=2.66 ✗) |
+| 200k | .026 | .025 | .671 | .92±.38 | .147 | .094 | **1** | **1.57** (цель 3×=5.31 ✗) |
+- Displacement-only (19 клипов, 950 эп.): 100k walking .022, gait .686, surv .89, MPJPE .140, flight .080, frozen 0; 200k walking .025, gait .689, surv .90, MPJPE .144, flight .101, frozen 1. STAND_work 1.57.
+- STAND_work таблица: BC 1.77, 100k 1.57, 200k 1.57 (dev .0001/.0005/.0009); **PD-бейзлайн ctrl=q_work = 5.00 с**. frac≥4s = 0.00 везде.
+- Ран остановлен: WALKING на 200k .026 ниже старта .037 (по приказу «WALKING не ниже старта» порог не выполнен), frozen 1 ≠ 0, STAND_work не вырос.
+### Вклады в stand_work-режиме (5с cap, per ep, anchor work w=0.5)
+| политика | surv | шагов | total | alive | pose | anchor | contact | other | anchor legs/torso/arms |
+|---|---|---|---|---|---|---|---|---|---|
+| ZERO action | 4.97 | 149 | 1.76 | +11.92 | +84.83 | **−1.96** | +37.25 | +129.95 | −1.144/−0.149/−0.663 |
+| BC+DAgger | 1.64 | 49 | 0.14 | +3.92 | +23.71 | −0.00 | +8.11 | +32.71 | −0.001/−0.000/−0.001 |
+| ppo_work@100k | 1.41 | 42 | 0.14 | +3.38 | +20.08 | −0.01 | +5.56 | +27.29 | −0.005/−0.001/−0.003 |
+| ppo_work@200k | 1.43 | 43 | 0.06 | +3.38 | +20.25 | −0.02 | +5.75 | +27.39 | −0.012/−0.001/−0.004 |
+- ВЫВОД: anchor work w=.5 НЕ наказывает политику в рабочей стойке (штраф ~0.01–0.02 vs pose 20.25) — политика и так сидит на q_work (dev .0009), но падает за 1.57 с; zero-action (T-поза) получает −1.96 и держится 5 с.
+  => Проблема НЕ в anchor-весе: BC-политика не умеет балансировать в рабочей стойке (PD-бейзлайн 5.00 с при ctrl=q_work, а политика падает 1.57 с), и anchor к q_work ничего не меняет — она УЖЕ в q_work. Это задача обучения балансу, а не anchor'а.
+  По приказу: «если STAND_work ≥4.0 не достигнут — ревизия anchor-веса с логом вкладов ИЛИ признать “стоять в рабочей стойке — задача баланса”, тогда отдельный balance-only ран от q_rest_work (не anchor, а баланс)».
+  РЕКОМЕНДАЦИЯ: признать «стояние в рабочей стойке — задача баланса» и запустить balance-only ран от q_rest_work (init q_work policy: ctrl=q_rest_work; reward alive+tilt+CoM; 100-200k; критерий STAND_work ≥4).
+- Anchor по группам на ходу (наблюдение): в логе gr_anchor_legs/torso/arms (смоук legs −.013 torso −.003 arms −.009 на шаг; per-episode anchor −0.55).
+### GIF 200k (HTML-плеер, ET синхронён)
+- best (A018 f0=1789): 1.63с, MPJPE .169, flight 0.0, ncon 1.69/2.92, dx .54/.427=1.26, **cos .18 ✗**, slide .379 ✗, max_nc 0 ✓ → direction ✗, continuity ✓, flight ✓, not_frozen ✓.
+- med (Bandai walk-right_proud f0=136): 1.87с, MPJPE .196, flight .089, dx .534/1.051=.51, cos .83 ✓, slide .822 ✗, max_nc 1 ✓.
+- 100k: best (A317 f0=53) 1.53с/.157/.087/fl/cos .98 ✓/dx 2.29/slide .564 ✗/max_nc 3 ✗; med (A202 f0=325) 1.17с/.073/.029/cos .94 ✓/slide .419 ✗/max_nc 1 ✓.
+- Slide .38–.82 — зафиксирован, не чинился (по приказу).
