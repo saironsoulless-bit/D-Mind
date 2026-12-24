@@ -121,7 +121,10 @@ def main():
             bones[n] = {"parent": None, "local": [0.0, 0.0, 0.0]}
     print("bones exported:", len(bones), "Hips local", bones["Hips"]["local"])
     man = os.path.join(ROOT, "Data", "dataset_v4", "dataset_manifest.csv")
-    row = [x for x in csv.DictReader(open(man, encoding="utf-8")) if x["clip_id"].startswith(args.clip)][0]
+    if args.clip.lower().endswith(".npz") and os.path.exists(args.clip):
+        row = {"npz": args.clip, "clip_id": os.path.basename(args.clip)}
+    else:
+        row = [x for x in csv.DictReader(open(man, encoding="utf-8")) if x["clip_id"].startswith(args.clip)][0]
     env = RoxyTrackEnv()
     r = env.ensure_reflex(True, True)
     r.spring *= 0.3; r.damper *= 0.3; r.vest_k *= 0.3

@@ -1,0 +1,118 @@
+{
+ "slices": [
+  {
+   "step": 51200,
+   "ckpt": "balance_work_ck51k.pt",
+   "learned": {
+    "surv_mean": 5.0,
+    "surv_std": 0.0,
+    "frac_ge_4s": 1.0,
+    "dev_sq": 2e-05,
+    "n_ep": 50
+   },
+   "learned_push": {
+    "surv_mean": 4.81,
+    "surv_std": 0.59,
+    "frac_ge_4s": 0.92,
+    "dev_sq": 2e-05,
+    "n_ep": 50
+   },
+   "zero_push": {
+    "surv_mean": 4.88,
+    "surv_std": 0.42,
+    "frac_ge_4s": 0.94,
+    "dev_sq": 1e-05,
+    "n_ep": 50
+   }
+  },
+  {
+   "step": 102400,
+   "ckpt": "balance_work_ck102k.pt",
+   "learned": {
+    "surv_mean": 5.0,
+    "surv_std": 0.0,
+    "frac_ge_4s": 1.0,
+    "dev_sq": 5e-05,
+    "n_ep": 50
+   },
+   "learned_push": {
+    "surv_mean": 4.9,
+    "surv_std": 0.5,
+    "frac_ge_4s": 0.96,
+    "dev_sq": 5e-05,
+    "n_ep": 50
+   },
+   "zero_push": {
+    "surv_mean": 4.88,
+    "surv_std": 0.42,
+    "frac_ge_4s": 0.94,
+    "dev_sq": 1e-05,
+    "n_ep": 50
+   }
+  },
+  {
+   "step": 153600,
+   "ckpt": "balance_work_ck153k.pt",
+   "learned": {
+    "surv_mean": 5.0,
+    "surv_std": 0.0,
+    "frac_ge_4s": 1.0,
+    "dev_sq": 5e-05,
+    "n_ep": 50
+   },
+   "learned_push": {
+    "surv_mean": 4.87,
+    "surv_std": 0.5,
+    "frac_ge_4s": 0.94,
+    "dev_sq": 5e-05,
+    "n_ep": 50
+   },
+   "zero_push": {
+    "surv_mean": 4.88,
+    "surv_std": 0.42,
+    "frac_ge_4s": 0.94,
+    "dev_sq": 1e-05,
+    "n_ep": 50
+   }
+  },
+  {
+   "step": 198656,
+   "ckpt": "balance_work.pt",
+   "learned": {
+    "surv_mean": 5.0,
+    "surv_std": 0.0,
+    "frac_ge_4s": 1.0,
+    "dev_sq": 6e-05,
+    "n_ep": 50
+   },
+   "learned_push": {
+    "surv_mean": 4.89,
+    "surv_std": 0.56,
+    "frac_ge_4s": 0.96,
+    "dev_sq": 6e-05,
+    "n_ep": 50
+   },
+   "zero_push": {
+    "surv_mean": 4.88,
+    "surv_std": 0.42,
+    "frac_ge_4s": 0.94,
+    "dev_sq": 1e-05,
+    "n_ep": 50
+   }
+  }
+ ],
+ "zero_no_push": {
+  "surv_mean": 5.0,
+  "surv_std": 0.0,
+  "frac_ge_4s": 1.0,
+  "dev_sq": 1e-05,
+  "n_ep": 50
+ },
+ "zero_push": {
+  "surv_mean": 4.88,
+  "surv_std": 0.42,
+  "frac_ge_4s": 0.94,
+  "dev_sq": 1e-05,
+  "n_ep": 50
+ }
+}
