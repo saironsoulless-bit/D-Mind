@@ -406,3 +406,19 @@ KL 0.045-0.101, clip 0.25-0.38, lr качается 1.3e-5 ↔ 5e-5, surv 10.3-1
 - Curriculum contact-приоритет: pose .35 / contact .45 / flight .45 на первые 400k рана, потом возврат .65/.25/.20.
   (Первая попытка: окно 200k-400k считалось от старта рана, а стартовали с ~390k → не включилось; исправлено на _rel<400k.)
   Запущено (ppo_v21.log, ppo_c3.pt, от ppo_c2.pt): flight 54%→33%→40%, ncon 1.08→1.33→0.60, KL .032-.036, clip .20-.23.
+
+## Ход 22 (12-24, 03:15): BALANCE-ONLY ТЕСТ (блокер)
+- Stand clip: rest-поза 150 кадров (Data/bc/stand_clip.npz).
+- balance_only.py: reward = 1.0·alive + 0.3·tilt + 0.3·CoM(root-relative), БЕЗ pose/vel/ee/root/contact/flight;
+  старт с нуля (random), σ=0.25, lr 3e-4, 400k шагов, толчки 6 Н·с p=0.03, эпизод 5 с.
+- РЕЗУЛЬТАТ 400k: survival (eval 25 эп., 4 клипа): walk1 0.544±0.13, CMU 0.513±0.12, Bandai 0.608, SOMA ~0.6.
+  На stand-клипе: balance_only 0.77 с.
+- КОНТРОЛИ: zero-action (ctrl=0 → rest) на stand-клипе держит **4.97 с** (PD rest-hold), BC 1.23 с.
+  => ФИЗИКА ПОЗВОЛЯЕТ БАЛАНС (rest-hold 4.97 с), значит проблема НЕ в актуаторах/CoM/подошвах.
+- Physics: ankle kp 5748, at limit err 0.87 rad → 6318 Н·м (нужно 141 Н·м при 10°, 278 при 20°) — запас x20+;
+  hip kp 15551; CoM height 0.857 m; mass 96.74; support gaps: foot capsules x=-0.143..0.142, z=-0.038..0.079 → подошвы не узкие.
+- ВЫВОД: balance-only PPO 400k НЕ научился (0.4-0.6 с), но zero-action держит 4.97 с → это НЕ физический блок,
+  а неспособность PPO с нуля найти «стоять» (sparse alive signal, random init падает за 0.5 с).
+  Развилка приказа «<1 с → физика» НЕ подтверждена: физика ок. Решение: balance-pretrain СТАРТОВАТЬ ИЗ
+  нулевой/rest-политики (или BC) с малой σ, затем ramp tracking.
+- Ран curriculum (ppo_v22, resume ckpt 2.85M, contact-приоритет на первые 400k): 3.02M, flight 60-67%, KL .031-.040, clip .25-.29.
