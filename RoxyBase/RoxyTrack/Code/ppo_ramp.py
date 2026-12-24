@@ -64,7 +64,8 @@ class Roll:
         self.env = env; self.rows = rows; self.rng = rng
         self.push = push; self.max_steps = max_steps
         self.w = schedule(0)
-        self.ep_lens = []; self.nc_p = []; self.nc_r = []
+        self.ep_lens = []; self.nc_p = []; self.nc_r = []; self._wt_list = []
+        self.adaptive = False; self.tau = 0.10; self.w_min = 0.25; self.w_max = 0.65
 
     def start(self):
         env = self.env
@@ -109,7 +110,15 @@ class Roll:
                            cp_err=(_xi - _xi_ref)[[0, 2]],
                            ncon_err=float(nc_p - nc_r), ncon_pol=nc_p, ncon_ref=nc_r)
         w = self.w
-        rew = (w["pose"] * c["r_pose"] + w["vel"] * c["r_v"] + w["ee"] * c["r_ee"] + w["com"] * c["r_com"]
+        if getattr(self, "adaptive", False):
+            _mg = env.ref_margin(t)
+            _tau = self.tau; _wmin = self.w_min; _wmax = self.w_max
+            _f = float(np.clip((_mg + _tau) / _tau, 0.0, 1.0))     # 0 при margin<=-tau, 1 при margin>=0
+            _wt = _wmin + (_wmax - _wmin) * _f
+        else:
+            _wt = w["pose"]
+        self._wt_list.append(float(_wt))
+        rew = (_wt * c["r_pose"] + w["vel"] * c["r_v"] + w["ee"] * c["r_ee"] + w["com"] * c["r_com"]
                + w["root"] * (c["r_root_pos"] + c["r_root_vel"]) + w["cp"] * c["r_cp"]
                + w["contact"] * c["r_contact"] - w["flight"] * c["flight_pen"]
                + RDM.W_ALIVE * c["r_alive"] + RDM.W_TILT * c["r_tilt"] + RDM.W_FOOT * c["r_foot"]
@@ -170,7 +179,13 @@ def main():
     ap.add_argument("--ent", type=float, default=0.005)
     ap.add_argument("--kl_target", type=float, default=-1.0)   # <0 = авто от sigma
     ap.add_argument("--sigma", type=float, default=0.03)
+    ap.add_argument("--eval_ep", type=int, default=50)
     ap.add_argument("--reflex_scale", type=float, default=0.3)
+    ap.add_argument("--adaptive", type=int, default=1)
+    ap.add_argument("--fixed_weights", type=int, default=1)   # 1 = финальные веса сразу (ramp пройден)
+    ap.add_argument("--tau", type=float, default=0.10)
+    ap.add_argument("--w_min", type=float, default=0.25)
+    ap.add_argument("--w_max", type=float, default=0.65)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--resume", default="")
     ap.add_argument("--out", default=os.path.join(BC, "ppo_ramp.pt"))
@@ -212,6 +227,8 @@ def main():
     opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=args.lr)
 
     roll = Roll(env, rows, rng)
+    roll.adaptive = bool(args.adaptive)
+    roll.tau = args.tau; roll.w_min = args.w_min; roll.w_max = args.w_max
     roll.start()
     n_iter = args.steps // args.rollout
     logs = []; evlog = []
@@ -222,6 +239,9 @@ def main():
         gstep = (start_iter + it + 1) * args.rollout
         rel = gstep - start_iter * args.rollout
         roll.w = schedule(rel)
+        if args.fixed_weights:
+            roll.w = dict(pose=0.65, anchor=0.02, contact=0.25, flight=0.20, root=0.15, vel=0.15,
+                          ee=0.15, com=0.15, cp=0.08)
         # value warmup каждые 10k шагов (1 итерация actor lr=0)
         _wb = rel // 10000
         do_vwarm = (_wb != _last_warm) and rel > 0
@@ -321,10 +341,18 @@ def main():
                "ncon_ref": float(np.mean(roll.nc_r)) if roll.nc_r else None,
                "flight": float(np.mean(np.array(roll.nc_p) == 0)) if roll.nc_p else None,
                "w": roll.w, "vwarm": do_vwarm,
-               "rs_mean": float(rs["m"]), "rs_std": float(rs["v"])}
+               "rs_mean": float(rs["m"]), "rs_std": float(rs["v"]),
+               "w_track_mean": float(roll._wt_mean) if hasattr(roll, "_wt_mean") else None}
         logs.append(rec)
+        roll._wt_mean = float(np.mean(roll._wt_list)) if roll._wt_list else None
+        roll._wt_list.clear()
         if it % 5 == 0:
-            print("it %3d step %7d rew %.3f kl %.4f lr %.1e surv %.2f s | ncon %.2f/%.2f flight %.0f%% | pose %.2f anchor %.2f contact %.2f t %.0fs" % (
+            print("it %3d step %7d rew %.3f kl %.4f lr %.1e surv %.2f s | ncon %.2f/%.2f flight %.0f%% | w_track %.2f anchor %.2f contact %.2f t %.0fs" % (
+                it, gstep, rec["rew"], mkl, args.lr, rec["surv_s"] or -1,
+                rec["ncon_pol"] or -1, rec["ncon_ref"] or -1, 100 * (rec["flight"] or 0),
+                (rec.get("w_track_mean") or 0), roll.w["anchor"], roll.w["contact"], time.time() - t0), flush=True)
+        if it % 5 == 0 and False:
+            print("old it %3d step %7d rew %.3f kl %.4f lr %.1e surv %.2f s | ncon %.2f/%.2f flight %.0f%% | pose %.2f anchor %.2f contact %.2f t %.0fs" % (
                 it, gstep, rec["rew"], mkl, args.lr, rec["surv_s"] or -1,
                 rec["ncon_pol"] or -1, rec["ncon_ref"] or -1, 100 * (rec["flight"] or 0),
                 roll.w["pose"], roll.w["anchor"], roll.w["contact"], time.time() - t0), flush=True)
@@ -336,7 +364,7 @@ def main():
         if gstep % 100000 < args.rollout:
             torch.save(payload, args.out.replace(".pt", "_ck%dk.pt" % (gstep // 1000)))
         if gstep % 100000 < args.rollout or (it == n_iter - 1):
-            ev = evaluate(env, actor, rows, 25)
+            ev = evaluate(env, actor, rows, args.eval_ep)
             evlog.append({"step": gstep, "eval": ev, "w": roll.w})
             json.dump(evlog, open(os.path.join(BC, "ppo_ramp_slices.json"), "w"), indent=1)
             json.dump(logs, open(os.path.join(BC, "ppo_ramp_log.json"), "w"), indent=1)
