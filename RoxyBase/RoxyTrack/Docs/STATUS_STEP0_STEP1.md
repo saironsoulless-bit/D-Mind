@@ -599,3 +599,40 @@ GIF-приёмка: make_gif.py (offscreen MuJoCo) → Data/bc/walk1_ramp4.gif, 
 - Точка встройки: ppo_walk.Roll.step. Юнит-тесты test_root_prog.py 24/24 PASS (телескоп, стояние→отриц,
   следование→0, прогресс→положительно каждый шаг, w=0→0).
 - Ожидание: standing/ступание на месте → F<0; критерий 200-400k: root_progress≥0.5, cos_dir>0.5, WALKING≥0.3.
+
+## Ход 33 (12-24, 18:40): блокеры старта root-progress рана
+### Блокер 1: определения + противоречие «80% при 3%»
+- root_disp = ||r_pol(f0+surv) - r_pol(f0)|| в (x,z), ФИНАЛЬНЫЙ сдвиг root политики от начала эпизода, критерий walking_ok: root_disp >= 0.5*ref_disp (REF_FRAC=0.5).
+- root_progress (в моём 200k-замере cosdir) = ||r_pol_disp|| / ||r_ref_disp|| (то же отношение; median ratio 1.50).
+- ПРОТИВОРЕЧИЕ ОБЪЯСНЕНО: 0.80 «progress>=0.5» — это доля СРЕДИ LONG-эпизодов (surv>=1.5s, n=163) по моему cosdir-скрипту,
+  а «3%» (root_disp 0.035 vs ref 1.048) — с одного конкретного эпизода GIF (A024, start frame 0). Это разные выборки.
+- Полный eval-замер (1050 эп., 21 клип, eval_ramp ET): long 251/338, ratio median 2.17, frac>=0.5 0.76,
+  НО: ref_disp median 0.066 м (!!), frac ref_disp<0.2 м = 0.60; среди длинных 60% имеют ref_disp<0.2 м →
+  ratio = dx/(~0)=раздут. При ref_disp>=0.2 м: frac>=0.5 = 0.56. 38% длинных имеют ref_disp<0.05 м.
+- ПРИЧИНА: кандидаты частично «walk-in-place» (ходьба на месте: full-дисп 0.12–2.35 м при 45-кадровом окне 0.0–1.0 м),
+  и старт с кадров, где реф уже не движется (14% клипов 45f disp<0.05). ratio на крошечном знаменателе → взрыв (max 820).
+  В evAL «root_progress>=0.5 от рефа» при in-place таргете = мерить относительный шум — надо использовать
+  АБСОЛЮТНЫЙ порог (например dx>=0.25 м за эпизод) или min(ref_disp, floor).
+- Это нужно исправить в КРИТЕРИИ walking_ok до запуска (либо явно оставить: «ratio>=0.5 при ref_disp>=0.2»).
+### Блокер 2: 0-step eval трёх init (50 эп.×21 кандидат = 1050, eval_ramp ET)
+| init | walking | surv | MPJPE | flight | frozen | STAND | long(n) | ratio med | frac>=0.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| ppo_walk@200k (ck1400k) | 0.116 | 1.30±1.12 | .186 | .197 | 7 (0.7%) | **5.00** | 251 | 2.17 | 0.76 |
+| BC+DAgger (bc_policy.pt) | 0.037 | 0.90±0.39 | .143 | .074 | 0 | 1.30 | 77 | 1.28 | 0.90 |
+| adapt_ck1400k (статуя) | 0.078 | 1.12±0.79 | .189 | .211 | 2 (0.2%) | 5.00 | 211 | 3.81 | 0.82 |
+ВЫБОР: ppo_walk@200k — максимум walking (0.116) + STAND 5.00 + frozen 7 (не минимум, но 0.7%);
+BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen 2, STAND 5.00, walking 0.078, ratio 3.81 —
+высокий ratio из-за стояния на месте при движущемся рефе (фальшивый «прогресс»), помечен как «старт из статуи».
+Итог: init = ppo_walk@200k, остальные отвергнуты как нарушающие STAND>=4 (BC) или «статуя» (adapt).
+
+## Ход 34 (12-24, 18:50): ран с root-progress термом запущен
+- Реализован potential-based shaping в ppo_walk.Roll.step: F = w_prog*(d_t - d_{t+1}), d = ||r_pol(x,z)-r_ref(x,z)||,
+  w_prog=0.10 (--w_prog), всё прочее как в прошлом ране: reward C fixed, anchor .02, авто-KL (kl_target .08),
+  рефлексы 0.30x, lr 2e-5, epochs 2, minibatch 256, rollout 2048, target = 21 stable candidates.
+- Лог вкладов за эпизод добавлен (обязательный стандарт): per-ep alive / prog / pose / anchor / contact / other / steps.
+- Init: ppo_walk_ck1400k.pt (ppo_walk@200k), 0-step eval: WALKING .116, surv 1.30±1.12, MPJPE .186, flight .197,
+  frozen 7 (0.7%), STAND 5.00. Альтернативы: BC+DAgger WALKING .037, STAND 1.30 (не прошёл STAND>=4);
+  adapt_ck1400k «статуя» WALKING .078, STAND 5.00, ratio 3.81 (фальшивый на движущемся рефе) — отвергнута.
+- Вличные вклады в начале рана: alive +1.85, prog −0.02, pose +7.40, anchor −0.00, contact −0.84, other +12.11 (steps 23).
+  prog пока ОТРИЦАТЕЛЬНЫЙ (политика уходит от рефа) — это честно до обучения.
+- Ран: wp.log (ppo_wp.pt), шаг 1.47M; KL 0.07-0.10 после resume-пика; срез 100k решающий.

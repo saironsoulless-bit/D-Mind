@@ -66,6 +66,9 @@ class Roll:
         self.w = schedule(0)
         self.ep_lens = []; self.nc_p = []; self.nc_r = []; self._wt_list = []
         self.adaptive = False; self.tau = 0.10; self.w_min = 0.25; self.w_max = 0.65
+        self.w_prog = 0.0
+        self.contrib = {"alive": [], "prog": [], "pose": [], "anchor": [], "contact": [], "other": []}
+        self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0}
 
     def start(self):
         env = self.env
@@ -74,6 +77,9 @@ class Roll:
         env.reset(frame=int(self.rng.integers(0, max(1, env.T - 2))))
         self.steps = 0; self.prev_a = None; self.obs = env.obs()
         self._prev_com = env.d.subtree_com[1].copy()
+        _f0 = int(env.frame)
+        self._d_prev = float(np.linalg.norm(env.d.qpos[[0, 2]] - env.Q[min(_f0, env.T - 1)][[0, 2]]))
+        self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0}
         return self.obs
 
     def step(self, a):
@@ -118,11 +124,23 @@ class Roll:
         else:
             _wt = w["pose"]
         self._wt_list.append(float(_wt))
-        rew = (_wt * c["r_pose"] + w["vel"] * c["r_v"] + w["ee"] * c["r_ee"] + w["com"] * c["r_com"]
+        _pose_t = _wt * c["r_pose"]; _alive_t = RDM.W_ALIVE * c["r_alive"]
+        _anchor_t = -w["anchor"] * float(np.mean(np.asarray(a) ** 2)); _contact_t = w["contact"] * c["r_contact"] - w["flight"] * c["flight_pen"]
+        rew = (_pose_t + w["vel"] * c["r_v"] + w["ee"] * c["r_ee"] + w["com"] * c["r_com"]
                + w["root"] * (c["r_root_pos"] + c["r_root_vel"]) + w["cp"] * c["r_cp"]
-               + w["contact"] * c["r_contact"] - w["flight"] * c["flight_pen"]
-               + RDM.W_ALIVE * c["r_alive"] + RDM.W_TILT * c["r_tilt"] + RDM.W_FOOT * c["r_foot"]
-               - RDM.W_JERK * c["r_jerk"] - w["anchor"] * float(np.mean(np.asarray(a) ** 2)))
+               + _contact_t + _alive_t + RDM.W_TILT * c["r_tilt"] + RDM.W_FOOT * c["r_foot"]
+               - RDM.W_JERK * c["r_jerk"] + _anchor_t)
+        # ---- potential-based shaping: root-progress F = w_prog*(d_t - d_{t+1}), d = ||r_pol(x,z) - r_ref(x,z)||
+        _d_now = float(np.linalg.norm(env.d.qpos[[0, 2]] - env.Q[t][[0, 2]]))
+        _F = float(self.w_prog) * (float(self._d_prev) - _d_now) if self.w_prog > 0 else 0.0
+        self._d_prev = _d_now
+        rew += _F
+        self.contrib["alive"].append(_alive_t); self.contrib["prog"].append(_F); self.contrib["pose"].append(_pose_t)
+        self.contrib["anchor"].append(_anchor_t); self.contrib["contact"].append(_contact_t)
+        self.contrib["other"].append(rew - _alive_t - _F - _pose_t - _anchor_t - _contact_t)
+        _ec = self.ep_contrib
+        _ec["alive"] += _alive_t; _ec["prog"] += _F; _ec["pose"] += _pose_t; _ec["anchor"] += _anchor_t
+        _ec["contact"] += _contact_t; _ec["other"] += (rew - _alive_t - _F - _pose_t - _anchor_t - _contact_t); _ec["steps"] += 1
         # ET: только падение/наклон/высота (link-distance не режем — трекинг ещё слабый)
         term = (float(env.d.qpos[1]) < ET_H) or (torso_up_y(quat) < ET_TILT) or (c["e_pos"] > 0.8)
         trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= self.max_steps)
@@ -177,6 +195,7 @@ def main():
     ap.add_argument("--lr_floor", type=float, default=3e-5)
     ap.add_argument("--lr_max", type=float, default=1e-4)
     ap.add_argument("--ent", type=float, default=0.005)
+    ap.add_argument("--w_prog", type=float, default=0.0)   # potential-based root-progress shaping
     ap.add_argument("--kl_target", type=float, default=-1.0)   # <0 = авто от sigma
     ap.add_argument("--sigma", type=float, default=0.03)
     ap.add_argument("--eval_ep", type=int, default=50)
@@ -232,6 +251,8 @@ def main():
     roll = Roll(env, rows, rng)
     roll.adaptive = False
     roll.tau = args.tau; roll.w_min = args.w_min; roll.w_max = args.w_max
+    roll.w_prog = float(args.w_prog)
+    print("root-progress shaping w_prog = %.2f" % roll.w_prog, flush=True)
     roll.start()
     n_iter = args.steps // args.rollout
     logs = []; evlog = []
@@ -249,6 +270,7 @@ def main():
         do_vwarm = (_wb != _last_warm) and rel > 0
         if do_vwarm: _last_warm = _wb
         OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []
+        ep_contrib_log = []
         for st in range(args.rollout):
             ob = torch.as_tensor(roll.obs[None], dtype=torch.float32)
             with torch.no_grad():
@@ -263,7 +285,10 @@ def main():
             OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew)
             TERM.append(term); TRUNC.append(trunc); VA.append(float(v))
             if term or trunc:
-                roll.ep_lens.append(roll.steps); roll.start()
+                roll.ep_lens.append(roll.steps)
+                _e = roll.ep_contrib
+                ep_contrib_log.append(_e)
+                roll.start()
         with torch.no_grad():
             last_v = float(critic(torch.as_tensor(roll.obs[None], dtype=torch.float32)))
         OB = np.asarray(OB, np.float32); AC = np.asarray(AC, np.float32)
@@ -344,7 +369,18 @@ def main():
                "flight": float(np.mean(np.array(roll.nc_p) == 0)) if roll.nc_p else None,
                "w": roll.w, "vwarm": do_vwarm,
                "rs_mean": float(rs["m"]), "rs_std": float(rs["v"]),
-               "w_track_mean": float(roll._wt_mean) if hasattr(roll, "_wt_mean") else None}
+               "w_track_mean": float(roll._wt_mean) if hasattr(roll, "_wt_mean") else None,
+               # вклады за эпизод (среднее по завершившимся эпизодам окна) и на шаг
+               "ep_alive": float(np.mean([e["alive"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "ep_prog": float(np.mean([e["prog"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "ep_pose": float(np.mean([e["pose"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "ep_anchor": float(np.mean([e["anchor"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "ep_contact": float(np.mean([e["contact"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "ep_other": float(np.mean([e["other"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "ep_steps": float(np.mean([e["steps"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "step_alive": float(np.mean(roll.contrib["alive"][-2048:])) if roll.contrib["alive"] else None,
+               "step_prog": float(np.mean(roll.contrib["prog"][-2048:])) if roll.contrib["prog"] else None,
+               "step_pose": float(np.mean(roll.contrib["pose"][-2048:])) if roll.contrib["pose"] else None}
         logs.append(rec)
         roll._wt_mean = float(np.mean(roll._wt_list)) if roll._wt_list else None
         roll._wt_list.clear()
@@ -353,6 +389,10 @@ def main():
                 it, gstep, rec["rew"], mkl, args.lr, rec["surv_s"] or -1,
                 rec["ncon_pol"] or -1, rec["ncon_ref"] or -1, 100 * (rec["flight"] or 0),
                 (rec.get("w_track_mean") or 0), roll.w["anchor"], roll.w["contact"], time.time() - t0), flush=True)
+        if it % 5 == 0:
+            print("   per-ep: alive %+.2f  prog %+.2f  pose %+.2f  anchor %+.2f  contact %+.2f  other %+.2f  (steps %.0f)" % (
+                rec["ep_alive"] or 0, rec["ep_prog"] or 0, rec["ep_pose"] or 0, rec["ep_anchor"] or 0,
+                rec["ep_contact"] or 0, rec["ep_other"] or 0, rec["ep_steps"] or 0), flush=True)
         if it % 5 == 0 and False:
             print("old it %3d step %7d rew %.3f kl %.4f lr %.1e surv %.2f s | ncon %.2f/%.2f flight %.0f%% | pose %.2f anchor %.2f contact %.2f t %.0fs" % (
                 it, gstep, rec["rew"], mkl, args.lr, rec["surv_s"] or -1,

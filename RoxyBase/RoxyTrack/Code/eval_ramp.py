@@ -62,10 +62,18 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
                                env.Q[min(frame0 + n + 15, T - 1)][2] - ref_root0[2]))
     frozen = bool(surv > 1.5 and dx < 0.05 * max(ref_dx, 1e-6) and dx < 0.05 * max(ref_full, 1e-6))
     # прогресс имеет смысл только для эпизодов, доживших до порога; иначе ref_disp ~0 -> деление взрывается
+    # guard: ratio при ref_disp<0.2 м раздут (in-place таргет); для гарда — абсолютный сдвиг >=0.1 м
+    if surv >= THRESH:
+        if ref_dx >= 0.2:
+            prog_ok_guard = bool(dx >= REF_FRAC * ref_dx)
+        else:
+            prog_ok_guard = bool(dx >= 0.10)
+    else:
+        prog_ok_guard = False
     prog_ok = bool(dx >= REF_FRAC * max(ref_dx, 1e-6)) if surv >= THRESH else False
     mpjpe = float(np.mean(mp))
     ok = bool(surv >= THRESH and mpjpe <= MPJPE_OK and prog_ok and not frozen)
-    return {"surv_s": round(surv, 2), "mpjpe": round(mpjpe, 3), "flight": round(float(np.mean(fl)), 3),
+    return {"surv_s": round(surv, 2), "mpjpe": round(mpjpe, 3), "flight": round(float(np.mean(fl)), 3), "walk_ok_guard": bool(surv >= THRESH and mpjpe <= MPJPE_OK and prog_ok_guard and not frozen),
             "ncon_pol": round(float(np.mean(ncp)), 2), "ncon_ref": round(float(np.mean(ncr)), 2),
             "root_disp": round(dx, 3), "ref_disp": round(ref_dx, 3),
             "ref_frac": (round(dx / max(ref_dx, 1e-6), 3) if surv >= THRESH else None),
@@ -83,7 +91,7 @@ def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
             f0 = int(rng.integers(0, max(1, T - 2)))
             eps.append(run_episode(env, pol, c["npz"], f0, seconds))
         surv = np.array([x["surv_s"] for x in eps]); mp = np.array([x["mpjpe"] for x in eps])
-        frz = sum(1 for x in eps if x["frozen"]); ok = sum(1 for x in eps if x["walk_ok"])
+        frz = sum(1 for x in eps if x["frozen"]); ok = sum(1 for x in eps if x["walk_ok"]); okg = sum(1 for x in eps if x["walk_ok_guard"])
         tot += n_ep; okc += ok; frozen += [x for x in eps if x["frozen"]]
         sur += list(surv); mps += list(mp); fls += [x["flight"] for x in eps]
         rf += [x["ref_frac"] for x in eps if x["ref_frac"] is not None]
