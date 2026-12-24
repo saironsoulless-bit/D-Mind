@@ -500,3 +500,26 @@ KL 0.045-0.101, clip 0.25-0.38, lr качается 1.3e-5 ↔ 5e-5, surv 10.3-1
   EVAL@1.200M: STAND 5.00; walk1 0.78±0.94 (.234, fl .43); CMU 0.49±0.12; Bandai 0.58±0.17
   => адаптивный вес пока НЕ даёт роста (0.84→0.78), MPJPE чуть лучше (0.242→0.234).
 GIF-приёмка: make_gif.py (offscreen MuJoCo) → Data/bc/walk1_ramp4.gif, 120 кадров = 4.0 с (старт с кадра 0).
+
+## Ход 29 (12-24, 15:40): финальный приказ — п.1-7
+- п.1 ран с адаптивным весом идёт (1.47M): walk1 0.86±1.11 (плато), KL 0.10-0.17, lr 2e-5, w_track 0.51-0.54.
+- п.4 flight референса walk1 = **0.00%** (ncon mean 1.81, min 1, ни одного нулевого кадра) → «политика скачет» = дефект;
+  непрерывность контактов добавлена в GIF-чек-лист (max_consecutive_no_contact).
+- п.5 ревизия: Docs/REWARD_TOTAL_AUDIT.md — раны до 12-24 02:07 обучались на reward_dm БЕЗ root/CP/contact/flight
+  (commit 8c413159..93e98110): ppo_v2..v17, ppo_v18..v22 (до 02:07). После фикса (93e98110) — все термы.
+  reward_track.py (раны ppo_t*/train*) имел root-термы, но без contact/cp.
+- п.2 офлайн-статистика: 220 walk-клипов; CoM margin>0 у ≥50%, ncon>=2 у ≥50%, speed<0.8 → **6 кандидатов**
+  (SomaUniform: walk_the_dog_ff_000_pull_back_leash_R_002/A495 margin>0 1.00, ncon>=2 0.93, speed 0.14; и 5 др.)
+  → Data/bc/stable_candidates.json. (walk1: margin>0 20%, ncon>=2 ~30% — неустойчив.)
+- п.3 IK-гейт v3: ik_gate_v3.py, 100 клипов, p50 0.0038 м, p95 0.142, PASS 26/100.
+  ВАЖНО: bad НЕ рассыпан — тело (Hips/Spine/Chest/legs/knees) = 0.000; bad только кисти (0.32-0.34) и стопы (0.10-0.14).
+  => whole-body IK НЕ блокер ходьбы; нужен контакт-фильтр клипов по стопам.
+  Найден и исправлен баг: npz world_quat = xyzw, MuJoCo xquat = wxyz (rot err был 179° → 59°).
+  Пальцы: fingers.py (30 фаланг L/R, thumb opposition отдельно), build_fingers_v4.py → Data/dataset_v4/fingers/
+  (3 клипа 163-костные: 30/30 фаланг; диапазон движения 7.7° walk, 33.0° Dwarf idle (max 70.2°), 0° fast_run;
+  зеркальная несогласованность 14.8/30.9/10.7°). ВАЖНО: BandaiNamco BVH (3079 клипов v4) — 22 сустава, ПАЛЬЦЕВ НЕТ;
+  пальцы есть в BandaiNamco_FBX (31 клип, 15/15) и Mixamo_local (14/14). Конвертация 163-костных bin: stride = nb*4+3,
+  quat xyzw — исправлено в fingers.py.
+- п.6 GIF-приёмка: gif_dual.py → Policy|Reference рядом + чек-лист JSON (root, контакты, flight, пальцы).
+  gif_walk1_adapt.gif: 150 кадров, survival 5.0 с, но MPJPE 1.02 и ncon_pol 5.87: политика СТОИТ 5 с (стоит как статуя),
+  flight 0.007 — «survival 5с» включает стояние → надо различать «стоит» vs «идёт» в eval (MPJPE отдельно это ловит).
