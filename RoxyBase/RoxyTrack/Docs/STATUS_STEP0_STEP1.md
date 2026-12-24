@@ -784,3 +784,21 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
 - med (Bandai walk-right_proud f0=136): 1.87с, MPJPE .196, flight .089, dx .534/1.051=.51, cos .83 ✓, slide .822 ✗, max_nc 1 ✓.
 - 100k: best (A317 f0=53) 1.53с/.157/.087/fl/cos .98 ✓/dx 2.29/slide .564 ✗/max_nc 3 ✗; med (A202 f0=325) 1.17с/.073/.029/cos .94 ✓/slide .419 ✗/max_nc 1 ✓.
 - Slide .38–.82 — зафиксирован, не чинился (по приказу).
+
+## Ход 42 (12-24, 23:30): диагностика баланса + balance-only ран от q_rest_work — итог
+- Docs/BALANCE_DIAGNOSIS.md, BALANCE_WORK_RUN.md, BALANCE_WORK_REPORT.md; артефакты в Docs/artifacts.
+- Диагностика: падение = экспоненциальный дрейф вперёд (margin .089→.037→0→−.57, tilt 9.9→44.7°), не вылет.
+  CoM root-relative СЛЕП (r_com .98–1.00 при margin −.57); stand_work reset margin +.0925 (6/6); walk reset 51% <2см;
+  ankle первые 0.5с близко к PD, Right_Foot_Y знак противоположен (PD +17 → BC −7.7, ppo −21.2); опора .222×.293 м, капсулы .149–.177;
+  ppo_walk обучает 21 walking-клип, stand_work/idle в миксе 0% (stand градиент 0; при 1:1 дал бы 20.5%).
+- STAND_work (50 эп., без толчков): PD/zero 5.00 (frac 1.0); BC 1.77; ppo_bcwalk 2.17 (max); ppo_walk@1400k 1.93; ppo_work@200k 1.57; ppo_arep@200k 1.60; ppo_bcwalk@200k 1.90.
+  => ни одна политика не даёт «ходьба + STAND_work ≥4» → curriculum нужен.
+- balance_work.py: ctrl = q_rest_work + residual (zero-init, last layer 0), σ=.03, lr 1e-4, KL .08, рефлексы .30x, толчки 6Н p=.03,
+  reward alive + .3 tilt + .3 CoM(мировой CoM vs опорный полигон, margin/0.0925) − .5 anchor_work; без jerk/tracking. 200k (97 it, 20 мин).
+- ZERO vs LEARNED: init 5.00; 51.2k 5.00 (push6 4.81 vs zero 4.88); 102.4k 5.00 (4.90); 153.6k 5.00 (4.87); 198.7k **5.00±0.00 frac 1.00** (push6 4.89 vs 4.88; push10 4.64 vs 4.65; push15 4.06 vs 3.83).
+  dev .00006; rollout-эпизоды 1.24→1.54 с (σ роняет), alive .973→.978, anchor −.0009→−.0014, KL .045–.074.
+- ВЕРДИКТ: критерий STAND_work ≥4.0 выполнен (5.00, frac 1.0), НО PPO не дал прироста над zero-policy — это PD-удержание q_rest_work,
+  а не выученный баланс. zero-init = оптимум; σ=.03 роняет rollout до ~1.3 с. Для реального learning нужны сильнее толчки (push15 +0.23 с).
+- Следующий ран по приказу: idle-tracking (neutral_idle_loop_001 как tracking-таргет) warm start от balance_work_baked.pt,
+  oversampling stand/idle (0%→~50%), pose ramp 0→.2→.4→.65, anchor .5→.2→0, contact/flight после 400k; цель STAND_work≥4 + WALKING≥.5; BC-ходьбу не ломать.
+- Артефакты: gif_balance_learned.gif (150 кадров, 5.0с, MPJPE .019, ncon 6/6, flight 0, slide .012), gif_balance_zero.gif (5.0с, .009); balance_work_slices.json, balance_work_final_checks.json.
