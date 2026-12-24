@@ -240,8 +240,9 @@ def main():
         rel = gstep - start_iter * args.rollout
         roll.w = schedule(rel)
         if args.fixed_weights:
-            roll.w = dict(pose=0.65, anchor=0.02, contact=0.25, flight=0.20, root=0.15, vel=0.15,
-                          ee=0.15, com=0.15, cp=0.08)
+            # ВЕРСИЯ C (фиксированная): четко по ТЗ — vel 0.10, com 0.10, root 0.15, ee 0.15
+            roll.w = dict(pose=0.65, anchor=0.02, contact=0.25, flight=0.20, root=0.15, vel=0.10,
+                          ee=0.15, com=0.10, cp=0.08)
         # value warmup каждые 10k шагов (1 итерация actor lr=0)
         _wb = rel // 10000
         do_vwarm = (_wb != _last_warm) and rel > 0

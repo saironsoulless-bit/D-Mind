@@ -536,3 +536,31 @@ GIF-приёмка: make_gif.py (offscreen MuJoCo) → Data/bc/walk1_ramp4.gif, 
 - Локальный сервер: python -m http.server 8931 → http://127.0.0.1:8931/roxy_player.html (200, 12.4 КБ), данные 1.81 МБ.
 - Эпизоды: ppo_adapt 2.33 с / MPJPE .285; ppo_ramp4 4.0 с / .68. (survival у adapt упал при честном экспорте состояния —
   в eval 0.86±1.11, тут один конкретный старт с кадра 0.)
+
+## Ход 31 (12-24, 16:50): ПРИКАЗ ДИРЕКТОРА — новый ран на устойчивых клипах
+### Сверка reward версии C (блокер) — PASS
+- Docs/REWARD_C_VERIFY.md, Code/test_reward_c.py → PASS.
+- Код total() совпадает с ТЗ C по всем 13 весам (pose .65, vel .10, ee .15, com .10, root_pos/vel .15,
+  contact .25, flight −.20, cp .08, alive .08, tilt .12, foot .05, jerk .01).
+- НАЙДЕНО РАСХОЖДЕНИЕ: ppo_ramp.py ветка fixed_weights (прошлый адаптивный ран) ставила vel=0.15, com=0.15
+  вместо 0.10/0.10. ИСПРАВЛЕНО. После фикса реальный Roll.step + anchor(0.003423) == RDM.total(c) (diff 2.2e-16).
+- Docs/CONVENTIONS.md создан; test_quat_convention.py 6/6 PASS (npz xyzw, MuJoCo wxyz, json xyzw, bin stride nb*4+3).
+
+### Контакт-фильтр (Docs/CONTACT_FILTER_V2.md, Data/bc/stable_candidates_v2.json)
+- Воронка: walk-like 23 862 + CMU 2 179 → prefilter скорости 0.3–0.8: 15 069 → детально 411 → PASS 21.
+- По датасетам: Bandai 10, SOMA 9, CMU 2, LAFAN1 0 (3 источника — риск стиля отмечен: доминирут Bandai/SOMA).
+- Скорость: mean .466, p10 .331, p50 .432, p90 .685, min .303, max .709 (все в полосе).
+- Все 21 — train split dataset_v4. walk1 не проходит (margin>0 20%).
+
+### Eval со split (Code/eval_ramp.py)
+- Walking survival = доля эп.: surv ≥1.5c И MPJPE ≤0.18 И root_progress ≥50% ref И НЕ frozen.
+- Frozen: root_disp <5% ref И surv>1.5c. Standing survival — отдельно (STAND 5.00).
+- Исправлен баг ref_frac (деление на ~0 при коротких эпизодах): ref_frac=None если surv<1.5.
+
+### Ран (ppo_walk.py → ppo_walk.pt, walk.log): старт ppo_ramp4 (STAND 5.00), КАНДИДАТЫ-ТОЛЬКО,
+- reward C fixed (adaptive 0), anchor .02, lr 2e-5, sigma .03, kl_target 0.08, рефлексы 0.30x.
+- Стартовый eval (0 шагов, поправка: 1.101M): WALKING 0.078 (surv 1.13±0.82, MPJPE .186, flight .198, frozen 5), STAND 5.00.
+- EVAL 100k: WALKING 0.093 (surv 1.20±0.95, MPJPE .186, flight .196, frozen 6), STAND 5.00.
+  Лучшие клипы: SOMA walk_sideway_135_loop A024 50%, walk_ff_stop_360 A235 32%, walk_arc_cw A216 24%.
+- GIF-приёмка: gif_start_walk.gif (start; 1.0c, fl 16.7%, max_nc 5), gif_walk100k.gif
+  (A024: 2.0c, MPJPE .403, fl 0, ncon 3.77, root_progress 0.11, cos 0.06 — СТУПАЕТ НА МЕСТЕ, direction_ok false).
