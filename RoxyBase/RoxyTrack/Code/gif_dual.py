@@ -27,6 +27,9 @@ def render(env, cam, qpos=None):
     r = getattr(render, "_r", None)
     if r is None:
         r = env.mj.Renderer(env.m, 400, 320, False)
+        # КРИТИЧНО: scene.maxgeom по умолчанию 0 -> сцена пустая -> чёрные кадры
+        if int(r.scene.maxgeom) < env.m.ngeom + 100:
+            r.scene.maxgeom = max(2000, int(env.m.ngeom) + 500)
         render._r = r
     r.update_scene(env.d, camera=cam)
     return r.render()
@@ -102,7 +105,9 @@ def main():
                          "flight_le_5pct": bool(np.mean(fl) <= 0.05),
                          "fingers_present_in_data": os.path.exists(os.path.join(ROOT, "Data", "dataset_v4", "fingers")),
                          "stand_ge_4s": None}}
-    json.dump(chk, open(os.path.join(BC, "gif_%s_checklist.json" % name), "w"), indent=1)
+    _keep = os.environ.get("KEEP_CHECKLIST") == "1"
+    if not _keep:
+        json.dump(chk, open(os.path.join(BC, "gif_%s_checklist.json" % name), "w"), indent=1)
     print(json.dumps(chk, indent=1)[:600])
     print("gif", out_gif)
 

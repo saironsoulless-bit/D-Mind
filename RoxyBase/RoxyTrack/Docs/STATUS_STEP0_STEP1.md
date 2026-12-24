@@ -523,3 +523,16 @@ GIF-приёмка: make_gif.py (offscreen MuJoCo) → Data/bc/walk1_ramp4.gif, 
 - п.6 GIF-приёмка: gif_dual.py → Policy|Reference рядом + чек-лист JSON (root, контакты, flight, пальцы).
   gif_walk1_adapt.gif: 150 кадров, survival 5.0 с, но MPJPE 1.02 и ncon_pol 5.87: политика СТОИТ 5 с (стоит как статуя),
   flight 0.007 — «survival 5с» включает стояние → надо различать «стоит» vs «идёт» в eval (MPJPE отдельно это ловит).
+
+## Ход 30 (12-24, 16:05): HTML-плеер
+- Player/roxy_player.html: Canvas-2D проволочный плеер, POLICY|REFERENCE рядом, орбита (ЛКМ), zoom (колесо),
+  play/pause (Space), seek ←/→, скорость 0.25-2×, выбор эпизода, HUD (t, MPJPE, ncon/ncon_ref, h, FLIGHT),
+  трейл root, подошвы зелёным при контакте. Данные: Player/player_data.json (2 эпизода × кадры, 51 кость,
+  21 тело + 30 фаланг; мировые позиции тел + world-quats).
+- Экспортёр Code/export_player_data.py: пишет bones{parent,local(world-rest из модели)}, order, episodes.
+  ВАЖНО: worldQuat в roxy_skeleton.json — xyzw (Unity) → конвертация в wxyz; rest-смещения из модели qpos0.
+- Проверка: node --check js OK; headless Edge (playwright) — 0 ошибок, seek 40 → «40 / 69», HUD MPJPE 0.182,
+  ncon 4/2; скрин 1600×1000: POLICY bright 1.5% (жёлтый 0.56%), REFERENCE bright 0.8% (голубой 0.27%).
+- Локальный сервер: python -m http.server 8931 → http://127.0.0.1:8931/roxy_player.html (200, 12.4 КБ), данные 1.81 МБ.
+- Эпизоды: ppo_adapt 2.33 с / MPJPE .285; ppo_ramp4 4.0 с / .68. (survival у adapt упал при честном экспорте состояния —
+  в eval 0.86±1.11, тут один конкретный старт с кадра 0.)
