@@ -69,9 +69,19 @@ class Roll:
         self.w_prog = 0.0
         # anchor (b): отклонение qpos от rest (qpos0), нормированное на полуширину лимитов
         self.q_rest = env.m.qpos0[env.qadr].copy()
+        self.q_rest_work = np.load(os.path.join(BC, "q_rest_work.npy"))
         self.half_range = np.maximum((env.hi - env.lo) / 2.0, 1e-6)
-        self.anchor_form = "rest"   # "rest" = вариант (б); "action" = старая форма a^2
+        self.anchor_form = "work"   # "work" = рабочая стойка (idle A073 f0); "rest" = qpos0 (старое); "action" = a^2
+        # маска групп суставов для наблюдения за anchor (не меняет reward)
+        self._jnames = [j["name"] for j in env.r.joints]
+        def _gid(n):
+            nl = n.lower()
+            if any(k in nl for k in ("leg", "knee", "foot", "toe")): return "legs"
+            if any(k in nl for k in ("spine", "chest", "neck", "head")): return "torso"
+            return "arms"
+        self._grp = [ _gid(n) for n in self._jnames ]
         self.contrib = {"alive": [], "prog": [], "pose": [], "anchor": [], "contact": [], "other": []}
+        self.gr_anchor = {"legs": [], "torso": [], "arms": []}
         self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0}
 
     def start(self):
@@ -129,10 +139,18 @@ class Roll:
             _wt = w["pose"]
         self._wt_list.append(float(_wt))
         _pose_t = _wt * c["r_pose"]; _alive_t = RDM.W_ALIVE * c["r_alive"]
-        if self.anchor_form == "rest":
-            # anchor (b): наказание за позу, отличную от rest (qpos0), нормированное на полуширину лимитов
-            _aq = (env.d.qpos[env.qadr] - self.q_rest) / self.half_range
+        if self.anchor_form in ("rest", "work"):
+            _qref = self.q_rest_work if self.anchor_form == "work" else self.q_rest
+            _aq = (env.d.qpos[env.qadr] - _qref) / self.half_range
             _anchor_t = -w["anchor"] * float(np.mean(_aq ** 2))
+            # наблюдение: вклад anchor по группам суставов (legs / torso / arms)
+            _sq = _aq ** 2
+            _ga = {"legs": 0.0, "torso": 0.0, "arms": 0.0}
+            for _i, _g in enumerate(self._grp):
+                _ga[_g] += float(_sq[_i])
+            self.gr_anchor.setdefault("legs", []).append(-w["anchor"] * _ga["legs"] / len(_sq))
+            self.gr_anchor.setdefault("torso", []).append(-w["anchor"] * _ga["torso"] / len(_sq))
+            self.gr_anchor.setdefault("arms", []).append(-w["anchor"] * _ga["arms"] / len(_sq))
         else:
             _anchor_t = -w["anchor"] * float(np.mean(np.asarray(a) ** 2))
         _contact_t = w["contact"] * c["r_contact"] - w["flight"] * c["flight_pen"]
@@ -207,7 +225,7 @@ def main():
     ap.add_argument("--ent", type=float, default=0.005)
     ap.add_argument("--w_prog", type=float, default=0.0)   # potential-based root-progress shaping
     ap.add_argument("--anchor_w", type=float, default=0.02)   # вес anchor (для fixed_weights)
-    ap.add_argument("--anchor_form", type=str, default="rest")   # "rest" = вариант (б) / "action" = старая a^2
+    ap.add_argument("--anchor_form", type=str, default="work")   # "work" = рабочая стойка; "rest" = qpos0; "action" = a^2
     ap.add_argument("--kl_target", type=float, default=-1.0)   # <0 = авто от sigma
     ap.add_argument("--sigma", type=float, default=0.03)
     ap.add_argument("--eval_ep", type=int, default=50)
@@ -391,6 +409,9 @@ def main():
                "ep_anchor": float(np.mean([e["anchor"] for e in ep_contrib_log])) if ep_contrib_log else None,
                "ep_contact": float(np.mean([e["contact"] for e in ep_contrib_log])) if ep_contrib_log else None,
                "ep_other": float(np.mean([e["other"] for e in ep_contrib_log])) if ep_contrib_log else None,
+               "gr_anchor_legs": float(np.mean(roll.gr_anchor["legs"][-2048:])) if roll.gr_anchor["legs"] else None,
+               "gr_anchor_torso": float(np.mean(roll.gr_anchor["torso"][-2048:])) if roll.gr_anchor["torso"] else None,
+               "gr_anchor_arms": float(np.mean(roll.gr_anchor["arms"][-2048:])) if roll.gr_anchor["arms"] else None,
                "ep_steps": float(np.mean([e["steps"] for e in ep_contrib_log])) if ep_contrib_log else None,
                "step_alive": float(np.mean(roll.contrib["alive"][-2048:])) if roll.contrib["alive"] else None,
                "step_prog": float(np.mean(roll.contrib["prog"][-2048:])) if roll.contrib["prog"] else None,
@@ -415,22 +436,22 @@ def main():
         payload = {"state_dict": actor.state_dict(), "critic": critic.state_dict(), "obs_dim": obs_dim,
                    "act_dim": act_dim, "hidden": 256, "log_std": actor.log_std.detach().numpy().tolist(),
                    "iter": start_iter + it + 1, "global_step": gstep,
-                   "note": "ppo_walk: reward C fixed + anchor 0.02, target = stable candidates v2 (21); start = ppo_ramp4 (STAND 5.0)"}
+                   "note": "ppo_walk: reward C fixed + anchor work (q_rest_work) + shaping .30"}
         torch.save(payload, args.out)
         if gstep % 100000 < args.rollout:
             torch.save(payload, args.out.replace(".pt", "_ck%dk.pt" % (gstep // 1000)))
         if gstep % 100000 < args.rollout or (it == n_iter - 1):
-            from eval_ramp import eval_set, eval_stand
+            from eval_ramp import eval_set, eval_stand_work
             _cands = json.load(open(os.path.join(BC, "stable_candidates_v2.json"), encoding="utf-8"))["selected_clips"]
             ev = eval_set(env, actor, _cands, n_ep=50)
-            st = eval_stand(env, actor, 25)
+            st = eval_stand_work(env, actor, n_ep=50)
             evlog.append({"step": gstep, "walk": ev, "stand": st})
             json.dump(evlog, open(os.path.join(BC, "ppo_walk_slices.json"), "w"), indent=1)
             json.dump(logs, open(os.path.join(BC, "ppo_walk_log.json"), "w"), indent=1)
-            print("  EVAL@%d  WALKING %.3f  surv %.2f±%.2f  MPJPE %.3f  flight %.3f  frozen %d  STAND %.2f" % (
+            print("  EVAL@%d  WALKING %.3f  surv %.2f±%.2f  MPJPE %.3f  flight %.3f  frozen %d  gait %.3f | STAND_work %.2f±%.2f dev %.4f" % (
                 gstep, ev["summary"]["walking_survival"], ev["summary"]["surv_mean"], ev["summary"]["surv_std"],
                 ev["summary"]["mpjpe_mean"], ev["summary"]["flight_mean"], ev["summary"]["frozen_episodes"],
-                st["surv_mean"]), flush=True)
+                ev["summary"].get("gait_cycle_frac", -1), st["surv_mean"], st["surv_std"], st["dev_sq"]), flush=True)
     print("done")
 
 
