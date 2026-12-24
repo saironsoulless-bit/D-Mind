@@ -67,6 +67,10 @@ class Roll:
         self.ep_lens = []; self.nc_p = []; self.nc_r = []; self._wt_list = []
         self.adaptive = False; self.tau = 0.10; self.w_min = 0.25; self.w_max = 0.65
         self.w_prog = 0.0
+        # anchor (b): отклонение qpos от rest (qpos0), нормированное на полуширину лимитов
+        self.q_rest = env.m.qpos0[env.qadr].copy()
+        self.half_range = np.maximum((env.hi - env.lo) / 2.0, 1e-6)
+        self.anchor_form = "rest"   # "rest" = вариант (б); "action" = старая форма a^2
         self.contrib = {"alive": [], "prog": [], "pose": [], "anchor": [], "contact": [], "other": []}
         self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0}
 
@@ -125,7 +129,13 @@ class Roll:
             _wt = w["pose"]
         self._wt_list.append(float(_wt))
         _pose_t = _wt * c["r_pose"]; _alive_t = RDM.W_ALIVE * c["r_alive"]
-        _anchor_t = -w["anchor"] * float(np.mean(np.asarray(a) ** 2)); _contact_t = w["contact"] * c["r_contact"] - w["flight"] * c["flight_pen"]
+        if self.anchor_form == "rest":
+            # anchor (b): наказание за позу, отличную от rest (qpos0), нормированное на полуширину лимитов
+            _aq = (env.d.qpos[env.qadr] - self.q_rest) / self.half_range
+            _anchor_t = -w["anchor"] * float(np.mean(_aq ** 2))
+        else:
+            _anchor_t = -w["anchor"] * float(np.mean(np.asarray(a) ** 2))
+        _contact_t = w["contact"] * c["r_contact"] - w["flight"] * c["flight_pen"]
         rew = (_pose_t + w["vel"] * c["r_v"] + w["ee"] * c["r_ee"] + w["com"] * c["r_com"]
                + w["root"] * (c["r_root_pos"] + c["r_root_vel"]) + w["cp"] * c["r_cp"]
                + _contact_t + _alive_t + RDM.W_TILT * c["r_tilt"] + RDM.W_FOOT * c["r_foot"]
@@ -196,6 +206,8 @@ def main():
     ap.add_argument("--lr_max", type=float, default=1e-4)
     ap.add_argument("--ent", type=float, default=0.005)
     ap.add_argument("--w_prog", type=float, default=0.0)   # potential-based root-progress shaping
+    ap.add_argument("--anchor_w", type=float, default=0.02)   # вес anchor (для fixed_weights)
+    ap.add_argument("--anchor_form", type=str, default="rest")   # "rest" = вариант (б) / "action" = старая a^2
     ap.add_argument("--kl_target", type=float, default=-1.0)   # <0 = авто от sigma
     ap.add_argument("--sigma", type=float, default=0.03)
     ap.add_argument("--eval_ep", type=int, default=50)
@@ -250,6 +262,8 @@ def main():
 
     roll = Roll(env, rows, rng)
     roll.adaptive = False
+    roll.anchor_form = args.anchor_form
+    print("anchor form=%s weight=%.3f" % (roll.anchor_form, args.anchor_w), flush=True)
     roll.tau = args.tau; roll.w_min = args.w_min; roll.w_max = args.w_max
     roll.w_prog = float(args.w_prog)
     print("root-progress shaping w_prog = %.2f" % roll.w_prog, flush=True)
@@ -263,7 +277,7 @@ def main():
         gstep = (start_iter + it + 1) * args.rollout
         rel = gstep - start_iter * args.rollout
         # ВЕРСИЯ C, ФИКСИРОВАННАЯ — единственное изменение относительно прошлых ранов: таргет
-        roll.w = dict(pose=0.65, anchor=0.02, contact=0.25, flight=0.20, root=0.15, vel=0.10,
+        roll.w = dict(pose=0.65, anchor=float(args.anchor_w), contact=0.25, flight=0.20, root=0.15, vel=0.10,
                       ee=0.15, com=0.10, cp=0.08)
         # value warmup каждые 10k шагов (1 итерация actor lr=0)
         _wb = rel // 10000

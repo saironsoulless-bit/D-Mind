@@ -692,3 +692,21 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
 - GIF bcwalk200k forward A202: surv 2.0с, MPJPE .140, flight 0.0, ncon 2.70 vs ref 4.02, root_disp .593 vs .637 (progress .93),
   cos_dir .98, slide .42 (✗ >0.30), max_no_contact 0 (✓), frozen false → checklist: direction ✓, continuity ✓, flight ✓,
   frozen ✓, **slide ✗**. Впервые почти всё зелёное, кроме скольжения.
+
+## Ход 38 (12-24, 21:20): ран «anchor-ремонт» (вариант б), 100k срез
+- reward C сверен: test_reward_c.py PASS (2.22e-16). Anchor(b): -w*mean(((q-qpos0)/half_range)^2), rest=qpos0 (bind), half_range=(hi-lo)/2 (med .79 rad). test_anchor_b.py 7/7.
+- Обоснование w=0.7: pose/шаг zero-stand .303, BC-stand .422 (gap +.118), BC-walk .415; anchor sq/шаг stand .0601 walk .0799;
+  w=.7: stand 0.042/шаг = 36% gap; walk .056/шаг = 13.5% pose / 5.6% шаговой награды. w=1: 51%/19%; w=.5: 25%/9.6%. (Docs/ANCHOR_B_REPAIR.md)
+- 0-step (BC+DAgger, 1050 эп.): WALKING .037, guard .037, gait_cycle_frac .660 (n=693), surv .90±.39, MPJPE .143, flight .074, frozen 0, STAND 1.30.
+- РАН ppo_arep.pt (arep.log): init bc_policy, reward C, w_prog .30, anchor rest .7, lr 2e-5, KL target .08, рефлексы .30x.
+  100k (ck100k, it 45): WALKING .030 (guard .030), gait_cycle .658 (n=691), surv .87±.35, MPJPE .141, flight .091, frozen 0, STAND **1.07** (<2.0 — не дотягивает).
+  Вклады (it 45): alive +1.75 prog −.06 pose +8.83 anchor −.66 contact −.60 other +11.68 steps 22.
+- Прежний BC-init ран без anchor(b): 100k STAND 1.10, 200k 1.17. С anchor(b) .7: 100k 1.07 — НЕ ЛУЧШЕ (в пределах шума).
+- GIF 100k: gif_arep100k_best.gif (A339 f0=134): surv 1.60с, MPJPE .129, flight .167, ncon 1.62/2.23, dx .710/.582=1.22, cos .99,
+  slide .522 (✗), max_nc 5 (✗), frozen false → direction ✓, slide ✗, continuity ✗, flight ✗, not_frozen ✓.
+  gif_arep100k_med.gif (A202 f0=138): surv 1.53с, MPJPE .116, flight 0.0, ncon 2.67/4.52, dx .548/.436=1.26, cos .89, slide .42 (✗),
+  max_nc 0 ✓, frozen false → direction ✓, slide ✗, continuity ✓, flight ✓, not_frozen ✓.
+- Выборка displacement-клипов (19, 12 эп. каждый = 228): LONG (surv>=1.5) 12, walk_ok 7, gait 148/228=0.65; лучший A339 f134 1.90с.
+- НАЙДЕН БАГ: export_player_data.py (GIF) считал метрики ДО шага и ET без tilt/MPJPE → GIF не совпадал с eval (3.0 vs 1.9с).
+  Исправлено: запись ПОСЛЕ шага, ET = h<.6 | tilt<.8 | mpjpe>.8, ref на новом кадре; теперь совпадает точно (1.13/34 кадра/.059).
+- Замечание: старый флаг ET_MPJPE=0.8 в eval_ramp ещё режет эпизоды; не трогал (заморожено).

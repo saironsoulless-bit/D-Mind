@@ -31,6 +31,14 @@ def load_policy(path):
     return pol, ck
 
 
+def _foot_contacts(env):
+    """(left_in_contact, right_in_contact) по 6 подошвенным капсулам (высотный прокси <5 мм)."""
+    ys = env._sole_heights(env.d)
+    left = any(ys[i] < 0.005 for i, g in enumerate(env._sole) if "Left" in env.m.geom(g).name)
+    right = any(ys[i] < 0.005 for i, g in enumerate(env._sole) if "Right" in env.m.geom(g).name)
+    return bool(left), bool(right)
+
+
 def run_episode(env, pol, npz, frame0, seconds=5.0):
     env._cache.clear(); env.set_clip(npz)
     T = env.T
@@ -39,6 +47,7 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
     ref_root0 = np.asarray(env.Q[frame0][0:3], float).copy()
     pos0 = env.d.qpos[0:3].copy()
     mp = []; fl = []; ncp = []; ncr = []
+    lonly = 0; ronly = 0
     k = 0
     for k in range(int(seconds * 30)):
         with torch.no_grad():
@@ -50,6 +59,9 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
         cp = env.policy_ncon(); cr = env.ref_ncon(t)
         ncp.append(cp); ncr.append(cr)
         fl.append(1.0 if (cp == 0 and cr > 0) else 0.0)
+        _lc, _rc = _foot_contacts(env)
+        lonly += 1 if (_lc and not _rc) else 0
+        ronly += 1 if (_rc and not _lc) else 0
         if float(env.d.qpos[1]) < ET_H or torso_up_y(quat) < ET_TILT or mp[-1] > 0.8:
             break
     n = len(mp)
@@ -77,13 +89,15 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
             "ncon_pol": round(float(np.mean(ncp)), 2), "ncon_ref": round(float(np.mean(ncr)), 2),
             "root_disp": round(dx, 3), "ref_disp": round(ref_dx, 3),
             "ref_frac": (round(dx / max(ref_dx, 1e-6), 3) if surv >= THRESH else None),
-            "frozen": frozen, "walk_ok": ok}
+            "frozen": frozen, "walk_ok": ok,
+            "gait_cycle": bool(lonly >= 2 and ronly >= 2),
+            "frames_lonly": lonly, "frames_ronly": ronly}
 
 
 def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
     rng = np.random.default_rng(seed)
     out = {"per_clip": [], "n_ep_per_clip": n_ep}
-    tot = 0; okc = 0; okg_tot = 0; frozen = []; sur = []; mps = []; fls = []; rf = []
+    tot = 0; okc = 0; okg_tot = 0; gait_tot = 0; frozen = []; sur = []; mps = []; fls = []; rf = []
     for c in cands:
         env._cache.clear(); env.set_clip(c["npz"]); T = env.T
         eps = []
@@ -92,6 +106,7 @@ def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
             eps.append(run_episode(env, pol, c["npz"], f0, seconds))
         surv = np.array([x["surv_s"] for x in eps]); mp = np.array([x["mpjpe"] for x in eps])
         frz = sum(1 for x in eps if x["frozen"]); ok = sum(1 for x in eps if x["walk_ok"]); okg = sum(1 for x in eps if x["walk_ok_guard"])
+        gait = sum(1 for x in eps if x.get("gait_cycle", False)); gait_tot += gait
         tot += n_ep; okc += ok; okg_tot += okg; frozen += [x for x in eps if x["frozen"]]
         sur += list(surv); mps += list(mp); fls += [x["flight"] for x in eps]
         rf += [x["ref_frac"] for x in eps if x["ref_frac"] is not None]
@@ -99,9 +114,13 @@ def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
                                 "surv_mean": round(float(surv.mean()), 2), "surv_std": round(float(surv.std()), 2),
                                 "mpjpe": round(float(mp.mean()), 3), "flight": round(float(np.mean([x["flight"] for x in eps])), 3),
                                 "frozen": frz, "walk_ok_frac": round(ok / n_ep, 2),
-                                "walk_ok": int(ok), "n_ep": n_ep})
+                                "walk_ok": int(ok), "n_ep": n_ep,
+                                "gait_cycle_frac": round(gait / n_ep, 2),
+                                "gait_cycle_all": sum(1 for x in eps if x.get("gait_cycle", False))})
     out["summary"] = {"n_episodes": tot, "walk_ok": okc, "walking_survival": round(okc / max(tot, 1), 3),
                       "walking_survival_guard": round(okg_tot / max(tot, 1), 3),
+                      "gait_cycle_frac": round(gait_tot / max(tot, 1), 3),
+                      "gait_cycle_n": int(gait_tot),
                       "frozen_episodes": len(frozen),
                       "surv_mean": round(float(np.mean(sur)), 2), "surv_std": round(float(np.std(sur)), 2),
                       "mpjpe_mean": round(float(np.mean(mps)), 3),

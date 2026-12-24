@@ -17,9 +17,10 @@ BC = os.path.join(ROOT, "Data", "bc")
 HTML = os.path.join(PLAYER, "roxy_player.html")
 
 
-def export(ckpt, clip, frames, out_json):
+def export(ckpt, clip, frames, out_json, start=0):
     r = subprocess.run([sys.executable, os.path.join(HERE, "export_player_data.py"),
-                        "--ckpts", ckpt, "--clip", clip, "--frames", str(frames), "--out", out_json],
+                        "--ckpts", ckpt, "--clip", clip, "--frames", str(frames), "--out", out_json,
+                        "--start", str(start)],
                        capture_output=True, text=True, cwd=HERE)
     if not os.path.exists(out_json):
         raise RuntimeError("export failed: " + (r.stderr or r.stdout)[-300:])
@@ -94,8 +95,9 @@ def main():
     ckpt = sys.argv[1]; clip = sys.argv[2] if len(sys.argv) > 2 else "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk-back_not-confident_001"
     tag = sys.argv[3] if len(sys.argv) > 3 else "walk"
     frames = int(sys.argv[4]) if len(sys.argv) > 4 else 150
+    start = int(sys.argv[5]) if len(sys.argv) > 5 else 0
     out_json = os.path.join(PLAYER, tag + ".json")
-    d = export(ckpt, clip, frames, out_json)
+    d = export(ckpt, clip, frames, out_json, start)
     ep = d["episodes"][0]
     chk = checklist(ep)
     print("episode:", ep["ckpt"], "frames", len(ep["frames"]), "summary", ep["summary"])

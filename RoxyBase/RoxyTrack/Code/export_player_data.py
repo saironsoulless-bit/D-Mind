@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from track_env import RoxyTrackEnv  # noqa: E402
 from roxy_model import NAMES  # noqa: E402
-from ppo_track2 import Policy  # noqa: E402
+from ppo_track2 import Policy, torso_up_y  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 BC = os.path.join(ROOT, "Data", "bc")
@@ -101,6 +101,7 @@ def main():
     ap.add_argument("--clip", default="LAFAN1/walk1_subject1")
     ap.add_argument("--frames", type=int, default=120)
     ap.add_argument("--out", default=os.path.join(OUTDIR, "player_data.json"))
+    ap.add_argument("--start", type=int, default=0)
     args = ap.parse_args()
     skel = json.load(open(os.path.join(ROOT, "Data", "roxy_skeleton.json"), encoding="utf-8"))
     names = BODY_BONES + FINGER_BONES
@@ -131,37 +132,35 @@ def main():
         pol = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"])
         pol.load_state_dict({k: v for k, v in ck["state_dict"].items() if k != "log_std"})
         pol.eval()
-        env.reset(frame=0)
+        env.reset(frame=int(args.start))
         frames = []
         surv = 0
         for k in range(args.frames):
+            with torch.no_grad():
+                a = pol(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
+            env.step(np.clip(a, env.lo, env.hi))
+            surv += 1
             t = min(env.frame, env.T - 1)
             ppos, pquat, _, _ = env.model_state()
             rpos, rquat, _, _ = env.ref_state(t)
-            # world quats тел 21 (wxyz); пальцы — из rest (плеер растянет сам)
+            mp = float(np.linalg.norm(ppos - rpos, axis=1).mean())
             pol_q = np.zeros((len(names), 4), dtype=np.float32); pol_q[:, 0] = 1
             ref_q = np.zeros((len(names), 4), dtype=np.float32); ref_q[:, 0] = 1
             for i, n in enumerate(names):
                 if n in NAMES:
                     j = NAMES.index(n)
-                    pol_q[i] = pquat[j]
-                    ref_q[i] = rquat[j]
+                    pol_q[i] = pquat[j]; ref_q[i] = rquat[j]
                 elif n in skel:
-                    pol_q[i] = skel[n]["worldQuat"]
-                    ref_q[i] = skel[n]["worldQuat"]
-            mp = float(np.linalg.norm(ppos - rpos, axis=1).mean())
-            frames.append({"t": round(k / 30.0, 3),
+                    pol_q[i] = skel[n]["worldQuat"]; ref_q[i] = skel[n]["worldQuat"]
+            frames.append({"t": round((k + 1) / 30.0, 3),
                            "policy": {"q": np.round(pol_q, 4).tolist(), "root": np.round(env.d.qpos[0:3], 4).tolist(),
                                       "p": np.round(np.asarray(ppos), 4).tolist()},
                            "ref": {"q": np.round(ref_q, 4).tolist(), "root": np.round(np.asarray(rpos[0]), 4).tolist(),
                                    "p": np.round(np.asarray(rpos), 4).tolist()},
                            "m": {"mpjpe": round(mp, 3), "ncon": env.policy_ncon(), "ncon_ref": env.ref_ncon(t),
                                  "h": round(float(env.d.qpos[1]), 3)}})
-            with torch.no_grad():
-                a = pol(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
-            env.step(np.clip(a, env.lo, env.hi))
-            surv += 1
-            if env.d.qpos[1] < 0.6:
+            # ТОТ ЖЕ ET, что в eval_ramp: состояние ПОСЛЕ шага, ref на новом кадре
+            if float(env.d.qpos[1]) < 0.6 or torso_up_y(pquat) < 0.8 or mp > 0.8:
                 break
         episodes.append({"ckpt": os.path.basename(cp), "clip": args.clip,
                          "frames": frames, "summary": {"survival_s": round(surv / 30.0, 2),
