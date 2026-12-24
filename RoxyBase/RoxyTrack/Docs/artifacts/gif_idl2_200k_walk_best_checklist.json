@@ -1,0 +1,26 @@
+{
+ "frames": 58,
+ "survival_s": 1.93,
+ "mpjpe": 0.163,
+ "flight_frac": 0.0,
+ "ncon_pol": 4.45,
+ "ncon_ref": 3.02,
+ "root_disp_policy": 0.589,
+ "root_disp_ref": 0.873,
+ "root_progress_frac": 0.67,
+ "root_cos_dir": 0.96,
+ "foot_slide_mps_mean": 0.306,
+ "max_consecutive_no_contact": 0,
+ "zero_contact_frac": 0.0,
+ "frozen": false,
+ "checklist": {
+  "root_direction_ok": true,
+  "foot_slide_ok": false,
+  "contact_continuity_ok": true,
+  "flight_le_10pct": true,
+  "fingers_present_in_data": true,
+  "not_frozen": true
+ },
+ "gif": "gif_idl2_200k_walk_best.gif",
+ "gif_frames": 20
+}

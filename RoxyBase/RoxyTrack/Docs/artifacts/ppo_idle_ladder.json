@@ -5,5 +5,12 @@
   "to": 0.4,
   "walk_green": false,
   "stand_ok": false
+ },
+ {
+  "step": 200704,
+  "from": 0.4,
+  "to": 0.667,
+  "walk_green": true,
+  "stand_ok": false
  }
 ]
