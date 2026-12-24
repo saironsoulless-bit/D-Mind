@@ -31,14 +31,32 @@ ET_LINK, ET_TILT, ET_H = 0.5, 0.80, 0.60
 
 
 def schedule(step):
-    """веса по шагам рана (в шагах среды)."""
-    if step < 100000:
-        return dict(pose=0.2, anchor=0.10, contact=0.0, flight=0.0, root=0.0, vel=0.0, ee=0.0, com=0.0, cp=0.0)
+    """ЛИНЕЙНЫЙ ramp по шагам рана: pose 0.2->0.4 за 200k, 0.4->0.65 за 200k;
+    anchor 0.10->0.05 за 200k, 0.05->0.02 за 200k, 0.02->0 за 400k;
+    contact/flight/cp — только после 400k."""
+    def lerp(a, b, t):
+        t = max(0.0, min(1.0, t))
+        return a + (b - a) * t
     if step < 200000:
-        return dict(pose=0.4, anchor=0.05, contact=0.0, flight=0.0, root=0.10, vel=0.10, ee=0.10, com=0.10, cp=0.0)
-    if step < 400000:
-        return dict(pose=0.65, anchor=0.02, contact=0.25, flight=0.20, root=0.15, vel=0.15, ee=0.15, com=0.15, cp=0.0)
-    return dict(pose=0.65, anchor=0.0, contact=0.25, flight=0.20, root=0.15, vel=0.15, ee=0.15, com=0.15, cp=0.08)
+        t = step / 200000.0
+        pose = lerp(0.2, 0.4, t); anchor = lerp(0.10, 0.05, t)
+        root = vel = ee = com = 0.0
+    elif step < 400000:
+        t = (step - 200000) / 200000.0
+        pose = lerp(0.4, 0.65, t); anchor = lerp(0.05, 0.02, t)
+        root = vel = ee = com = 0.10
+    else:
+        t = (step - 400000) / 400000.0
+        pose = 0.65; anchor = lerp(0.02, 0.0, t)
+        root = vel = ee = com = 0.15
+    contact = 0.25 if step >= 400000 else 0.0
+    flight = 0.20 if step >= 400000 else 0.0
+    cp = 0.08 if step >= 400000 else 0.0
+    if step < 200000:
+        root = vel = ee = com = 0.0
+    elif step < 400000:
+        root = vel = ee = com = 0.10
+    return dict(pose=pose, anchor=anchor, contact=contact, flight=flight, root=root, vel=vel, ee=ee, com=com, cp=cp)
 
 
 class Roll:
@@ -150,13 +168,17 @@ def main():
     ap.add_argument("--lr_floor", type=float, default=3e-5)
     ap.add_argument("--lr_max", type=float, default=1e-4)
     ap.add_argument("--ent", type=float, default=0.005)
-    ap.add_argument("--kl_target", type=float, default=0.02)
+    ap.add_argument("--kl_target", type=float, default=-1.0)   # <0 = авто от sigma
     ap.add_argument("--sigma", type=float, default=0.03)
     ap.add_argument("--reflex_scale", type=float, default=0.3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--resume", default="")
     ap.add_argument("--out", default=os.path.join(BC, "ppo_ramp.pt"))
     args = ap.parse_args()
+    if args.kl_target is None or args.kl_target < 0:
+        # KL ≈ (Δμ/σ)²/2; при σ=0.03 и Δμ=0.4σ → 0.08
+        args.kl_target = 0.08 * (args.sigma / 0.03) ** 2
+    print("kl_target = %.3f (sigma %.3f)" % (args.kl_target, args.sigma), flush=True)
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
 
@@ -179,8 +201,14 @@ def main():
         actor.load_state_dict({k: v for k, v in ck["state_dict"].items()}, strict=False)
         start_iter = int(ck.get("global_step", 0)) // args.rollout
         print("resume", args.resume, "step", start_iter * args.rollout, flush=True)
+        _ck_critic = ck.get("critic")
     actor.log_std = nn.Parameter(torch.full((act_dim,), float(np.log(args.sigma))))
     critic = Critic(obs_dim)
+    if args.resume and _ck_critic is not None:
+        try:
+            critic.load_state_dict(_ck_critic); print("resume: critic restored", flush=True)
+        except Exception as e:
+            print("resume: critic load failed", e, flush=True)
     opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=args.lr)
 
     roll = Roll(env, rows, rng)
@@ -188,9 +216,16 @@ def main():
     n_iter = args.steps // args.rollout
     logs = []; evlog = []
     t0 = time.time()
+    _last_warm = -1
+    _vwarm = 0
     for it in range(n_iter):
         gstep = (start_iter + it + 1) * args.rollout
-        roll.w = schedule(gstep - start_iter * args.rollout)
+        rel = gstep - start_iter * args.rollout
+        roll.w = schedule(rel)
+        # value warmup каждые 10k шагов (1 итерация actor lr=0)
+        _wb = rel // 10000
+        do_vwarm = (_wb != _last_warm) and rel > 0
+        if do_vwarm: _last_warm = _wb
         OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []
         for st in range(args.rollout):
             ob = torch.as_tensor(roll.obs[None], dtype=torch.float32)
@@ -261,20 +296,32 @@ def main():
                         for p, o in zip(list(actor.parameters()) + list(critic.parameters()), snap): p.copy_(o)
                     opt.zero_grad(); continue
                 _kls.append(kl)
-                if len(_kls) >= 8 and float(np.mean(_kls[-8:])) > 1.5 * args.kl_target:
+                if kl > 1.5 * args.kl_target:      # СРАЗУ break, не по среднему
                     break
-            if len(_kls) >= 8 and float(np.mean(_kls[-8:])) > 1.5 * args.kl_target:
+            if len(_kls) and _kls[-1] > 1.5 * args.kl_target:
                 break
+        if do_vwarm:
+            # НАСТОЯЩИЙ value warmup: 40 шагов только по критику (актор не трогаем)
+            vopt = torch.optim.Adam(critic.parameters(), lr=1e-3)
+            for _ in range(40):
+                mb = rng.integers(0, len(OB), 256)
+                vq = critic(torch.from_numpy(OB[mb]))
+                vlq = ((vq - torch.from_numpy(ret[mb])) ** 2).mean()
+                if not torch.isfinite(vlq):
+                    break
+                vopt.zero_grad(); vlq.backward(); vopt.step()
+            _vwarm += 1
         mkl = float(np.mean(_kls)) if _kls else 0.0
-        if mkl > 2 * args.kl_target: args.lr = max(args.lr_floor, args.lr * 0.7)
-        elif mkl < args.kl_target: args.lr = min(args.lr_max, args.lr * 1.1)
+        if mkl > 2.0 * args.kl_target: args.lr = max(args.lr_floor, args.lr * 0.7)
+        elif mkl < 0.5 * args.kl_target: args.lr = min(args.lr_max, args.lr * 1.15)
         for g in opt.param_groups: g["lr"] = args.lr
         rec = {"it": it, "step": gstep, "rew": float(RW.mean()), "kl": mkl, "lr": args.lr,
                "surv_s": float(np.mean(roll.ep_lens[-20:])) / 30.0 if roll.ep_lens else None,
                "ncon_pol": float(np.mean(roll.nc_p)) if roll.nc_p else None,
                "ncon_ref": float(np.mean(roll.nc_r)) if roll.nc_r else None,
                "flight": float(np.mean(np.array(roll.nc_p) == 0)) if roll.nc_p else None,
-               "w": roll.w}
+               "w": roll.w, "vwarm": do_vwarm,
+               "rs_mean": float(rs["m"]), "rs_std": float(rs["v"])}
         logs.append(rec)
         if it % 5 == 0:
             print("it %3d step %7d rew %.3f kl %.4f lr %.1e surv %.2f s | ncon %.2f/%.2f flight %.0f%% | pose %.2f anchor %.2f contact %.2f t %.0fs" % (
