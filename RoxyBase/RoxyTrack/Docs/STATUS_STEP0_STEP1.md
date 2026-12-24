@@ -636,3 +636,20 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
 - Вличные вклады в начале рана: alive +1.85, prog −0.02, pose +7.40, anchor −0.00, contact −0.84, other +12.11 (steps 23).
   prog пока ОТРИЦАТЕЛЬНЫЙ (политика уходит от рефа) — это честно до обучения.
 - Ран: wp.log (ppo_wp.pt), шаг 1.47M; KL 0.07-0.10 после resume-пика; срез 100k решающий.
+
+## Ход 35 (12-24, 19:25): root-progress shaping w=0.10 — триггер 100k сработал → ступень 2 (w=0.30)
+- Ран w_prog=0.10 (ppo_wp.pt, wp.log): 0-step eval (ck1400k): WALKING .116, surv 1.30±1.12, MPJPE .186,
+  flight .197, frozen 7, STAND 5.00. Срез 100k (ck1601k): WALKING .117, surv 1.31±1.12, MPJPE .187, flight .202,
+  frozen 6, STAND 5.00.
+- Триггер-проверка на 1050 эп.: старт (ppo_walk@200k) frozen 7, root_disp median 0.444 (fwd 0.433),
+  frac dx>=0.25 = .63, ratio med 2.17, frac>=0.5 .76, ref_disp med .066.
+  после 100k w=.10: frozen 6, root_disp 0.414 (fwd 0.415), frac dx>=0.25 .60, ratio med 2.27, frac .76, ref_disp .072.
+  → frozen НЕ падает (7→6), root_disp НЕ растёт (0.444→0.414) → ПО ПРИКАЗУ ран закрыт досрочно.
+- Вклады (среднее за эпизод, it 95): alive +1.73, prog −0.02, pose +6.53, anchor −0.00, contact −0.92, other +10.91, steps 22.
+  prog отрицательный и почти нулевой (w=.10 мал против pose 6.5) — согласуется с отсутствием эффекта.
+- GIF 100k forward-лидер A235 (gif_wp100k_forward.gif): surv 1.5с, MPJPE .256, flight .111, ncon 1.53/2.0,
+  root_disp .865 vs ref .974 (progress .89), cos_dir .75, frozen false, checklist: direction ✓, slide ✓ (0.194),
+  continuity ✗ (max_no_contact 5), flight ✓? flight=0.111>0.10 → ✗; not_frozen ✓.
+  → впервые политика ВИДИМО идёт вперёд (89% дистанции, направление 0.75), но падает на 1.5с и с полётом 11%.
+- Ступень 2 по лестнице: w_prog=0.30 (ppo_wp30.pt, wp30.log) от того же init (ppo_walk_ck1400k.pt),
+  всё остальное без изменений (reward C, anchor .02, авто-KL, рефлексы .30x, lr 2e-5).

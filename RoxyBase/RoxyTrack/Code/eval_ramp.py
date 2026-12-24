@@ -83,7 +83,7 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
 def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
     rng = np.random.default_rng(seed)
     out = {"per_clip": [], "n_ep_per_clip": n_ep}
-    tot = 0; okc = 0; frozen = []; sur = []; mps = []; fls = []; rf = []
+    tot = 0; okc = 0; okg_tot = 0; frozen = []; sur = []; mps = []; fls = []; rf = []
     for c in cands:
         env._cache.clear(); env.set_clip(c["npz"]); T = env.T
         eps = []
@@ -92,7 +92,7 @@ def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
             eps.append(run_episode(env, pol, c["npz"], f0, seconds))
         surv = np.array([x["surv_s"] for x in eps]); mp = np.array([x["mpjpe"] for x in eps])
         frz = sum(1 for x in eps if x["frozen"]); ok = sum(1 for x in eps if x["walk_ok"]); okg = sum(1 for x in eps if x["walk_ok_guard"])
-        tot += n_ep; okc += ok; frozen += [x for x in eps if x["frozen"]]
+        tot += n_ep; okc += ok; okg_tot += okg; frozen += [x for x in eps if x["frozen"]]
         sur += list(surv); mps += list(mp); fls += [x["flight"] for x in eps]
         rf += [x["ref_frac"] for x in eps if x["ref_frac"] is not None]
         out["per_clip"].append({"clip": c["clip_id"], "dataset": c["dataset"],
@@ -101,6 +101,7 @@ def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
                                 "frozen": frz, "walk_ok_frac": round(ok / n_ep, 2),
                                 "walk_ok": int(ok), "n_ep": n_ep})
     out["summary"] = {"n_episodes": tot, "walk_ok": okc, "walking_survival": round(okc / max(tot, 1), 3),
+                      "walking_survival_guard": round(okg_tot / max(tot, 1), 3),
                       "frozen_episodes": len(frozen),
                       "surv_mean": round(float(np.mean(sur)), 2), "surv_std": round(float(np.std(sur)), 2),
                       "mpjpe_mean": round(float(np.mean(mps)), 3),
