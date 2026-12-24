@@ -1,0 +1,26 @@
+{
+ "frames": 35,
+ "survival_s": 1.17,
+ "mpjpe": 0.073,
+ "flight_frac": 0.029,
+ "ncon_pol": 2.31,
+ "ncon_ref": 3.11,
+ "root_disp_policy": 0.341,
+ "root_disp_ref": 0.314,
+ "root_progress_frac": 1.09,
+ "root_cos_dir": 0.94,
+ "foot_slide_mps_mean": 0.419,
+ "max_consecutive_no_contact": 1,
+ "zero_contact_frac": 0.029,
+ "frozen": false,
+ "checklist": {
+  "root_direction_ok": true,
+  "foot_slide_ok": false,
+  "contact_continuity_ok": true,
+  "flight_le_10pct": true,
+  "fingers_present_in_data": true,
+  "not_frozen": true
+ },
+ "gif": "gif_work100k_med.gif",
+ "gif_frames": 12
+}

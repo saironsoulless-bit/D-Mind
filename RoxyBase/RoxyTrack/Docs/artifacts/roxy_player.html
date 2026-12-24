@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>RoxyTrack — плеер эпизодов (политика | референс)</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --fg:#e6edf3; --dim:#8b949e; --acc:#ffd166; --acc2:#4cc9f0; --bad:#ef476f; --ok:#06d6a0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding:10px 16px; border-bottom:1px solid #21262d; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; font-weight:600; letter-spacing:.2px; }
+  .badge { font-size:12px; color:var(--dim); border:1px solid #30363d; border-radius:999px; padding:2px 8px; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:#21262d; }
+  .pane { position:relative; background:#0b0f14; }
+  .pane canvas { display:block; width:100%; height:min(62vh, 560px); }
+  .tag { position:absolute; top:8px; left:10px; font-size:12px; letter-spacing:.8px; }
+  .tag.pol { color:var(--acc); } .tag.ref { color:var(--acc2); }
+  .hud { position:absolute; right:10px; top:8px; font-size:12px; color:var(--dim); text-align:right; }
+  .hud b { color:var(--fg); font-weight:600; }
+  footer { padding:10px 16px; border-top:1px solid #21262d; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  button, select { background:var(--panel); color:var(--fg); border:1px solid #30363d; border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; }
+  button:hover { border-color:#8b949e; }
+  input[type=range] { width:min(46vw, 520px); accent-color:var(--acc); }
+  .metric { font-variant-numeric: tabular-nums; }
+  .warn { color:var(--bad); } .good { color:var(--ok); }
+  .hint { color:var(--dim); font-size:12px; }
+  #status { color:var(--dim); font-size:12px; }
+  .legend { display:flex; gap:10px; font-size:12px; color:var(--dim); }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RoxyTrack — плеер эпизодов</h1>
+  <span class="badge" id="meta">загрузка…</span>
+  <select id="epi"></select>
+  <span class="hint">ЛКМ — вращение, колесо — масштаб, Пробел — пауза, ←/→ — кадр</span>
+</header>
+
+<main>
+  <div class="pane"><canvas id="cPol"></canvas><div class="tag pol">POLICY</div><div class="hud" id="hudPol"></div></div>
+  <div class="pane"><canvas id="cRef"></canvas><div class="tag ref">REFERENCE</div><div class="hud" id="hudRef"></div></div>
+</main>
+
+<footer>
+  <button id="play">⏸ Пауза</button>
+  <input type="range" id="seek" min="0" max="1" value="0" step="1">
+  <span class="metric" id="frame">0 / 0</span>
+  <select id="speed">
+    <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option><option value="2">2×</option>
+  </select>
+  <div class="legend">
+    <span><i class="dot" style="background:#ffd166"></i>политика</span>
+    <span><i class="dot" style="background:#4cc9f0"></i>референс</span>
+    <span><i class="dot" style="background:#06d6a0"></i>стопа в контакте</span>
+  </div>
+  <span id="status"></span>
+</footer>
+
+<script>
+"use strict";
+// ---------- утилиты кватернионов (wxyz) ----------
+const qrot = (q, v) => {
+  const [x,y,z,w] = q, [vx,vy,vz] = v;
+  const ix =  w*vx + y*vz - z*vy, iy = w*vy + z*vx - x*vz, iz = w*vz + x*vy - y*vx, iw = -x*vx - y*vy - z*vz;
+  return [ix*w + iw*-x + iy*-z - iz*-y, iy*w + iw*-y + iz*-x - ix*-z, iz*w + iw*-z + ix*-y - iy*-x];
+};
+const qconj = q => [-q[0], -q[1], -q[2], q[3]];
+const qmul = (a,b) => {
+  const [ax,ay,az,aw]=a, [bx,by,bz,bw]=b;
+  return [aw*bx+ax*bw+ay*bz-az*by, aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw, aw*bw-ax*bx-ay*by-az*bz];
+};
+
+let DATA = null, EPI = 0, FRAME = 0, PLAYING = true, SPEED = 1, LAST = 0, ACC = 0;
+const state = { yaw: 0.6, pitch: -0.12, zoom: 1.0, drag: false, px: 0, py: 0 };
+
+// ---------- геометрия скелета: локальные смещения из rest-поз ----------
+function buildRig(bones, order) {
+  const parent = {}, local = {};
+  for (const n of order) {
+    const b = bones[n] || {};
+    parent[n] = b.parent || null;
+    local[n] = b.local || [0, 0, 0];
+  }
+  return { parent, local };
+}
+
+function worldPositions(rig, order, qs, root) {
+  const pos = {};
+  for (const n of order) {
+    const p = rig.parent[n];
+    if (!p || !(p in pos)) { pos[n] = [root[0]+rig.local[n][0], root[1]+rig.local[n][1], root[2]+rig.local[n][2]]; }
+    else {
+      const off = qrot(qs[p] || [0,0,0,1], rig.local[n]);
+      pos[n] = [pos[p][0]+off[0], pos[p][1]+off[1], pos[p][2]+off[2]];
+    }
+  }
+  return pos;
+}
+
+function buildPosFromP(side) {
+  if (!side.p) return null;
+  const out = {};
+  const n = Math.min(DATA.order.length, side.p.length);   // p содержит только 21 тело (пальцы без позиций)
+  for (let i = 0; i < n; i++) out[DATA.order[i]] = side.p[i];
+  return out;
+}
+
+// ---------- проекция ----------
+function project(p, w, h) {
+  const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+  let x = p[0]*cy - p[2]*sy, z = p[0]*sy + p[2]*cy;
+  const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+  let y = p[1]*cp - z*sp; z = p[1]*sp + z*cp;
+  const dist = 3.2 / state.zoom, f = Math.min(w, h) * 1.25;
+  const s = f / (z + dist);
+  return [w/2 + x*s, h*0.58 - (y-0.85)*s, s];
+}
+
+function drawScene(cv, rig, order, qs, root, color, feetContact) {
+  const ctx = cv.getContext("2d"), w = cv.width, h = cv.height;
+  ctx.clearRect(0,0,w,h);
+  // пол
+  ctx.strokeStyle = "#1c2430"; ctx.lineWidth = 1;
+  for (let i=-3;i<=3;i++) {
+    const a = project([i*0.35, 0, -1.2], w, h), b = project([i*0.35, 0, 1.2], w, h);
+    const c = project([-1.2, 0, i*0.35], w, h), d = project([1.2, 0, i*0.35], w, h);
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.moveTo(c[0],c[1]); ctx.lineTo(d[0],d[1]); ctx.stroke();
+  }
+  let pos = null;
+  if (window._framePositions) pos = window._framePositions;
+  if (!pos) pos = worldPositions(rig, order, qs, root);
+  const thick = { Hips:7, Spine:7, Chest:7, Neck:3, Head:9,
+                  "Left leg":6, "Right leg":6, "Left Knee":5, "Right Knee":5,
+                  "Left Arm":4, "Right Arm":4, "Left Elbow":3, "Right Elbow":3,
+                  "Left Shoulder":3, "Right Shoulder":3 };
+  ctx.lineCap = "round";
+  for (const n of order) {
+    const p = rig.parent[n];
+    if (!p || !(p in pos) || !(n in pos)) continue;
+    const A = project(pos[p], w, h), B = project(pos[n], w, h);
+    const foot = (n === "Left Foot" || n === "Right Foot" || n === "Left Toe" || n === "Right Toe");
+    ctx.strokeStyle = foot && feetContact ? "#06d6a0" : color;
+    ctx.globalAlpha = foot ? 1.0 : 0.92;
+    ctx.lineWidth = Math.max(2.6, (thick[n] || 3.0) * (B[2] / (w * 0.9)) * 3.6);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // узлы
+  for (const n of order) {
+    if (!(n in pos)) continue;
+    const P = project(pos[n], w, h);
+    const big = (n === "Head" || n === "Chest" || n === "Hips");
+    ctx.fillStyle = big ? color : "rgba(230,237,243,.75)";
+    ctx.beginPath(); ctx.arc(P[0], P[1], big ? 7 : 3.2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// ---------- кадр ----------
+function render() {
+  if (!DATA) return;
+  const ep = DATA.episodes[EPI], f = ep.frames[Math.min(FRAME, ep.frames.length - 1)];
+  const cPol = document.getElementById("cPol"), cRef = document.getElementById("cRef");
+  window._trail = ep.frames.slice(0, Math.min(FRAME + 1, ep.frames.length)).filter((_, i) => i % 3 === 0)
+      .map(fr => fr.policy.root);
+  window._framePositions = buildPosFromP(f.policy);
+  drawScene(cPol, RIG, DATA.order, f.policy.q, f.policy.root, "#ffd166", f.m.ncon > 0);
+  window._framePositions = buildPosFromP(f.ref);
+  drawScene(cRef, RIG, DATA.order, f.ref.q, f.ref.root, "#4cc9f0", f.m.ncon_ref > 0);
+  window._framePositions = null;
+  const flight = (f.m.ncon === 0 && f.m.ncon_ref > 0);
+  document.getElementById("hudPol").innerHTML =
+    `t <b>${f.t.toFixed(2)}s</b> · MPJPE <b class="${f.m.mpjpe <= 0.18 ? "good" : "warn"}">${f.m.mpjpe.toFixed(3)}</b><br>` +
+    `ncon <b>${f.m.ncon}</b> · h <b>${f.m.h.toFixed(3)}</b>${flight ? ' · <b class="warn">FLIGHT</b>' : ""}`;
+  document.getElementById("hudRef").innerHTML =
+    `t <b>${f.t.toFixed(2)}s</b><br>ncon_ref <b>${f.m.ncon_ref}</b>`;
+  document.getElementById("frame").textContent = `${FRAME} / ${ep.frames.length - 1}`;
+  document.getElementById("seek").value = FRAME;
+}
+
+function tick(ts) {
+  const dt = Math.min(0.1, (ts - LAST) / 1000 || 0); LAST = ts;
+  if (PLAYING && DATA) {
+    ACC += dt * 30 * SPEED;
+    if (ACC >= 1) {
+      const n = DATA.episodes[EPI].frames.length;
+      FRAME = (FRAME + Math.floor(ACC)) % n; ACC -= Math.floor(ACC);
+      render();
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function loadData(d) {
+  DATA = d;
+  RIG = buildRig(d.bones, d.order);
+  const sel = document.getElementById("epi");
+  sel.innerHTML = d.episodes.map((e, i) => `<option value="${i}">${e.ckpt} · ${e.clip.split("/").pop()} · ${e.summary.survival_s}s</option>`).join("");
+  sel.onchange = () => { EPI = +sel.value; FRAME = 0; document.getElementById("seek").max = DATA.episodes[EPI].frames.length - 1; render(); };
+  document.getElementById("meta").textContent = `${d.episodes.length} эпизод(а) · ${d.order.length} костей · сборка ${d.meta.built}`;
+  document.getElementById("seek").max = d.episodes[0].frames.length - 1;
+  render();
+}
+
+// ---------- управление ----------
+function setup() {
+  const cv = document.getElementById("cPol");
+  for (const c of [document.getElementById("cPol"), document.getElementById("cRef")]) {
+    c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio;
+  }
+  window.addEventListener("resize", () => {
+    for (const c of [document.getElementById("cPol"), document.getElementById("cRef")]) {
+      c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio;
+    }
+    render();
+  });
+  cv.addEventListener("mousedown", e => { state.drag = true; state.px = e.clientX; state.py = e.clientY; });
+  window.addEventListener("mouseup", () => state.drag = false);
+  window.addEventListener("mousemove", e => {
+    if (!state.drag) return;
+    state.yaw += (e.clientX - state.px) * 0.008;
+    state.pitch = Math.max(-0.9, Math.min(0.9, state.pitch + (e.clientY - state.py) * 0.005));
+    state.px = e.clientX; state.py = e.clientY; render();
+  });
+  cv.addEventListener("wheel", e => { e.preventDefault(); state.zoom = Math.max(0.4, Math.min(3, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); render(); }, { passive:false });
+  document.getElementById("play").onclick = (e) => { PLAYING = !PLAYING; e.target.textContent = PLAYING ? "⏸ Пауза" : "▶ Пуск"; };
+  document.getElementById("seek").oninput = (e) => { FRAME = +e.target.value; render(); };
+  document.getElementById("speed").onchange = (e) => SPEED = +e.target.value;
+  window.addEventListener("keydown", e => {
+    if (e.code === "Space") { e.preventDefault(); document.getElementById("play").click(); }
+    if (e.code === "ArrowRight") { FRAME = Math.min(FRAME + 1, DATA.episodes[EPI].frames.length - 1); render(); }
+    if (e.code === "ArrowLeft") { FRAME = Math.max(FRAME - 1, 0); render(); }
+  });
+}
+
+let RIG = null;
+setup();
+requestAnimationFrame(tick);
+const _dataFile = new URLSearchParams(location.search).get("data") || "player_data.json";
+fetch(_dataFile).then(r => r.json()).then(loadData).catch(err => {
+  document.getElementById("status").textContent = "не удалось загрузить player_data.json (открой через локальный сервер: python -m http.server) — " + err;
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json";
+  inp.onchange = () => { const fr = new FileReader(); fr.onload = () => loadData(JSON.parse(fr.result)); fr.readAsText(inp.files[0]); };
+  document.getElementById("status").appendChild(inp);
+});
+</script>
+</body>
+</html>

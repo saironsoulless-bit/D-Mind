@@ -1,0 +1,262 @@
+{
+ "criteria": {
+  "frac_margin_pos_min": 0.5,
+  "frac_ncon2_min": 0.5,
+  "speed_max": 0.8,
+  "speed_band": [
+   0.3,
+   0.8
+  ],
+  "foot_p95_max": 0.1
+ },
+ "pool": {
+  "walk_like": 23862,
+  "cmu": 2179,
+  "speed_prefiltered": 15069
+ },
+ "evaluated": 411,
+ "passed": 21,
+ "selected": 21,
+ "by_dataset": {
+  "LAFAN1": {
+   "evaluated": 7,
+   "passed": 0,
+   "selected": 0
+  },
+  "BandaiNamco": {
+   "evaluated": 106,
+   "passed": 10,
+   "selected": 10
+  },
+  "SomaUniform": {
+   "evaluated": 150,
+   "passed": 9,
+   "selected": 9
+  },
+  "CMU_MoCap": {
+   "evaluated": 148,
+   "passed": 2,
+   "selected": 2
+  }
+ },
+ "speed_dist": {
+  "mean": 0.4663856259616716,
+  "p10": 0.3307078633309979,
+  "p50": 0.4319984664904559,
+  "p90": 0.685370404845743,
+  "min": 0.30324755727702096,
+  "max": 0.7090785717251055
+ },
+ "selected_clips": [
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk-back_not-confident_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000110.npz",
+   "frac_margin_pos": 0.833,
+   "frac_ncon2": 0.633,
+   "speed_mean": 0.571,
+   "foot_p95": 0.0809,
+   "T": 364
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk-back_sad_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000113.npz",
+   "frac_margin_pos": 0.7,
+   "frac_ncon2": 0.633,
+   "speed_mean": 0.432,
+   "foot_p95": 0.0288,
+   "T": 392
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-2/data/dataset-2_walk_elderly_016",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\002326.npz",
+   "frac_margin_pos": 0.667,
+   "frac_ncon2": 0.7,
+   "speed_mean": 0.685,
+   "foot_p95": 0.0669,
+   "T": 435
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk-back_proud_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000112.npz",
+   "frac_margin_pos": 0.633,
+   "frac_ncon2": 0.533,
+   "speed_mean": 0.489,
+   "foot_p95": 0.0301,
+   "T": 391
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_sad_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000173.npz",
+   "frac_margin_pos": 0.6,
+   "frac_ncon2": 0.867,
+   "speed_mean": 0.57,
+   "foot_p95": 0.0313,
+   "T": 347
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk-back_old_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000111.npz",
+   "frac_margin_pos": 0.567,
+   "frac_ncon2": 0.633,
+   "speed_mean": 0.5,
+   "foot_p95": 0.0425,
+   "T": 282
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_proud_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000171.npz",
+   "frac_margin_pos": 0.533,
+   "frac_ncon2": 0.633,
+   "speed_mean": 0.709,
+   "foot_p95": 0.0719,
+   "T": 331
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk-right_proud_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000142.npz",
+   "frac_margin_pos": 0.5,
+   "frac_ncon2": 0.7,
+   "speed_mean": 0.606,
+   "foot_p95": 0.0568,
+   "T": 264
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk-back_childish_001",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000102.npz",
+   "frac_margin_pos": 0.5,
+   "frac_ncon2": 0.933,
+   "speed_mean": 0.69,
+   "foot_p95": 0.0413,
+   "T": 240
+  },
+  {
+   "dataset": "BandaiNamco",
+   "clip_id": "BandaiNamco/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_sad_002",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\BandaiNamco\\000174.npz",
+   "frac_margin_pos": 0.5,
+   "frac_ncon2": 0.767,
+   "speed_mean": 0.368,
+   "foot_p95": 0.03,
+   "T": 411
+  },
+  {
+   "dataset": "CMU_MoCap",
+   "clip_id": "CMU_MoCap/074/74_06",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\CMU_MoCap\\000894.npz",
+   "frac_margin_pos": 0.733,
+   "frac_ncon2": 0.833,
+   "speed_mean": 0.368,
+   "foot_p95": 0.0445,
+   "T": 82
+  },
+  {
+   "dataset": "CMU_MoCap",
+   "clip_id": "CMU_MoCap/090/90_14",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\CMU_MoCap\\001347.npz",
+   "frac_margin_pos": 0.5,
+   "frac_ncon2": 0.767,
+   "speed_mean": 0.356,
+   "foot_p95": 0.0706,
+   "T": 210
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/231011/idle_right_R_point_dir_horizontal_right_hand_head_090_R_walk_ff_start_360_R_001/A478_M",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\125506.npz",
+   "frac_margin_pos": 0.7,
+   "frac_ncon2": 0.767,
+   "speed_mean": 0.374,
+   "foot_p95": 0.054,
+   "T": 294
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/230302/walk_ff_stop_360_R_002/A235_M",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\077808.npz",
+   "frac_margin_pos": 0.633,
+   "frac_ncon2": 0.933,
+   "speed_mean": 0.387,
+   "foot_p95": 0.0136,
+   "T": 190
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/230216/lift_crate_walk_ff_loop_360_R_003/A202_M",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\064642.npz",
+   "frac_margin_pos": 0.633,
+   "frac_ncon2": 0.967,
+   "speed_mean": 0.303,
+   "foot_p95": 0.0214,
+   "T": 386
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/220713/walk_sideway_135_loop_001/A024",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\003452.npz",
+   "frac_margin_pos": 0.633,
+   "frac_ncon2": 0.933,
+   "speed_mean": 0.322,
+   "foot_p95": 0.0539,
+   "T": 550
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/230223/walk_arc_cw_stop_R_002/A216_M",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\069080.npz",
+   "frac_margin_pos": 0.6,
+   "frac_ncon2": 0.833,
+   "speed_mean": 0.376,
+   "foot_p95": 0.0183,
+   "T": 196
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/230419/injured_torso_walk_ff_loop_315_R_002/A339_M",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\106740.npz",
+   "frac_margin_pos": 0.6,
+   "frac_ncon2": 0.867,
+   "speed_mean": 0.368,
+   "foot_p95": 0.0277,
+   "T": 234
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/230413/dance_hiphop_camel_walk_360_R_fast_003/A317",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\098271.npz",
+   "frac_margin_pos": 0.567,
+   "frac_ncon2": 0.967,
+   "speed_mean": 0.331,
+   "foot_p95": 0.0314,
+   "T": 134
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/220705/Stop_forward_Walk_001/A018",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\001232.npz",
+   "frac_margin_pos": 0.567,
+   "frac_ncon2": 0.833,
+   "speed_mean": 0.451,
+   "foot_p95": 0.0429,
+   "T": 3237
+  },
+  {
+   "dataset": "SomaUniform",
+   "clip_id": "SomaUniform/230713/hifive_walking_R_003/A432_M",
+   "npz": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\dataset_v4\\npz\\SomaUniform\\119524.npz",
+   "frac_margin_pos": 0.5,
+   "frac_ncon2": 0.833,
+   "speed_mean": 0.539,
+   "foot_p95": 0.0526,
+   "T": 278
+  }
+ ]
+}
