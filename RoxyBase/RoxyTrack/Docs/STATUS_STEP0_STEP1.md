@@ -667,3 +667,28 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   Вывод (не радужный): forward-лидер в плеере ИДЁТ ВПЕРЁД на 88% дистанции рефа и в правильном направлении,
   но эпизод 1.5с, 11.6% полёта и 5 кадров подряд без контакта. До PASS по чек-листу далеко.
 - Ран продолжается; следующая контрольная точка 200k.
+
+## Ход 37 (12-24, 20:25): BC-init ран (reward C + shaping 0.30), 200k → STAND 1.17 < 4.0
+- Ступень 2 (w=.30) остановлена (170k); лестница alive 0.08→0.03 снята.
+- Переклассификация (Data/bc/candidates_v3_classified.json, Docs/CURRICULUM_AND_CLASSIFICATION.md):
+  by full clip: inplace 1 / displacement 20; by 45-frame window: inplace 2 (A478 medWin .03, A024 medWin .06),
+  displacement 19 (medWin .40–1.06). Скорости: 0.3–0.5 = 13, 0.5–0.8 = 8 (0 <0.3, 0 >=0.8).
+- ЗАПУЩЕН: ppo_bcwalk.pt от bc_policy.pt (BC+DAgger), reward C + w_prog 0.30, anchor .02, авто-KL, рефлексы .30x, lr 2e-5.
+  - 0-step (из eval_init_compare): WALKING .037, surv 0.90±0.39, MPJPE .143, flight .074, frozen 0, STAND 1.30.
+  - 100k (ck100k): WALKING .024 (guard .024), surv 0.91±0.36, MPJPE .146, flight .085, frozen 0, **STAND 1.10**.
+  - 200k (ck200k): WALKING .026 (guard .026), surv 0.91±0.35, MPJPE .143, flight .091, frozen 0, **STAND 1.17**.
+  - Критерий возврата STAND ≥4.0 к 200k НЕ выполнен (1.17) → ран остановлен, ревизия anchor-веса.
+- РЕВИЗИЯ ANCHOR (числа):
+  - ZERO action на stand-клипе: surv 4.97с, 149 шагов, total 1.16, alive +11.92, pose +45.17 (!! pose в 4x больше alive!),
+    anchor 0.00, contact +0.03, other +115.85 (root/vel/ee/com/cp/tilt/foot). 
+  - BC+DAgger: surv 1.06с, 32 шага, total 0.37, alive +2.53, pose +13.20, contact +2.38, **anchor −0.12**, other +17.03.
+  - ppo_bcwalk@200k: surv 0.91с, 27 шагов, total 0.47, alive +2.17, pose +12.33, contact +1.69, anchor −0.10, other +15.67.
+  - anchor за шаг: 0.0037 = 4.6% от alive (0.08); над BC-действиями mean(a^2)=0.185.
+  - ВЫВОД: anchor 0.02 ничтожен по сравнению с pose (13–45); стояние теряет ~12-13 очков pose за эпизод, anchor даёт
+    −0.12. Чтобы anchor компенсировал потерю pose, w_anchor должен быть ~ 12.9/0.185/32 ≈ **2.2** (в ~100x больше).
+    Значит «вернуть STAND якорем 0.02» нереально по арифметике; или anchor надо мерить по отклонению от rest не a^2, а через
+    квадрат ошибки целевых углов с w ~ 0.3–1.0. Рекомендация: либо w_anchor 0.10→… (поlsx), либо использовать init с
+    работающим STAND (ppo_walk@200k: STAND 5.00) как было.
+- GIF bcwalk200k forward A202: surv 2.0с, MPJPE .140, flight 0.0, ncon 2.70 vs ref 4.02, root_disp .593 vs .637 (progress .93),
+  cos_dir .98, slide .42 (✗ >0.30), max_no_contact 0 (✓), frozen false → checklist: direction ✓, continuity ✓, flight ✓,
+  frozen ✓, **slide ✗**. Впервые почти всё зелёное, кроме скольжения.
