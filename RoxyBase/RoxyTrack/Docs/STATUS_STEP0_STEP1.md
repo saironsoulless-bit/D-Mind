@@ -823,3 +823,27 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   idle100k_walk_med.gif (walk_proud f0 190): 1.8с, MPJPE .269, dx .973/1.169, cos .96, slide .584;
   idle100k_idle_best.gif (idle f0 108): 8.63с, MPJPE .036, flight .015, ncon 5.46/6.0, dx .365, slide .133 ✓, max_nc 3 ✗;
   idle100k_idle_med.gif (f0 279): 2.37с, MPJPE .295, ncon 3.83/6.0, dx .8, slide .795 ✗.
+
+## Ход 44 (12-25, 01:40): idle-tracking v2 (ppo_idle, 598k) — ИТОГ: цель не достигнута
+- Конфиг: warm start balance_work_baked (zero-эквивалент), idle A073 (362 к.) + 21 walk, микс 1:1 по шагам (квота на rollout),
+  мировой CoM (support margin/0.0925), pose .65, contact .25, flight -.20, anchor_work .5→.2@200k→0@400k, w_prog .30,
+  σ .03, lr 2e-5, KL .08, рефлексы .30x, толчки 6Н p=.03 только idle, 598016 шагов.
+- Срезы (step | p_idle | WALKING | gait | frozen | STAND_work | frac>=4 | push6 | IDLE surv | idle MPJPE | idle ok):
+  init | — | .100* | .299 | 2 | 5.00 | 1.00 | — | 4.96 | .039 | .88   (* константа, не ходьба)
+  100352 | .50 | .068 | .334 | 1 | 1.67 | .00 | 1.73 | 3.53 | .090 | .66
+  200704 | .40 | .050 | .414 | 0 | 3.17 | .00 | 2.85 | 2.30 | .150 | .18
+  301056 | .67 | .049 | .433 | 0 | 2.43 | .00 | 2.53 | 2.10 | .154 | .04
+  401408 | .67 | .054 | .429 | 0 | 3.00 | .00 | 2.93 | 2.05 | .182 | 0
+  501760 | .67 | .054 | .464 | 0 | 1.93 | .00 | 2.25 | 2.19 | .179 | 0
+  598016 | .67 | .045 | .446 | 0 | 3.30 | .00 | 2.87 | 2.19 | .168 | 0
+- Цель «STAND_work ≥4.0 frac≥.8 + WALKING ≥.5» НЕ достигнута: STAND ни разу ≥4 после старта, frac=0 на всех срезах; WALKING .045–.068 (< .10/.30);
+  IDLE деградирует (zero держит 12 с, .016). Лестница: 100к walk не зелёный → p_idle .4; 200к walk зелёный, STAND нет → .667; далее без изменений.
+- Вклады 600k (per-ep): idle alive +.079 pose +.412 contact +.020 com +.022 flight -.133 anchor .000 steps 37 | walk alive +.080 pose +.319 contact +.049 com +.007 flight -.112 steps 23.
+  => com-вклад .022 idle (мал), flight-штраф idle -.133 > com-награды; anchor ~0.
+- GIF 100k: walk best A432 f0: 1.87с .121 fl .036 cos .99 slide .252 max_nc 2 — все зелёные; walk med 1.83с .313;
+  idle best f42: 10.3с .075 ncon 5.82 slide .109; idle med f181: 2.47с .085.
+- GIF 200k: walk best A432 f0 1.93с .163 cos .96 slide .306; idle best f81 8.6с .114 ncon 5.53 slide .211.
+- GIF 600k: walk best sad_002 f98 1.93с .156 cos 1.00 slide .954 ✗ flight .103 ✗; idle best f220 4.8с .366 ✗ slide .736 ✗.
+- ГЛАВНЫЙ ВЫВОД: PPO уходит от zero-init оптимума (STAND 5.00→1.67–3.30, idle ok .88→0); σ=.03 + walk-градиент; микс 67% idle не удержал;
+  flight в idle доминирует над com. Рекомендация: σ→.005–.01, L2-якорь на действия к q_work, в idle снизить/выключить flight, отдельный pretrain idle → ramp walk.
+- Docs/IDLE_TRACKING_REPORT.md; артефакты: Docs/artifacts (gif_*idl2_*, ppo_idle_slices/ladder/log/log).
