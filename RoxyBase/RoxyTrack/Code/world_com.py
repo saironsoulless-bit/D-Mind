@@ -80,3 +80,31 @@ def ref_world_margin(env, t):
 
 def r_com_world(env, scale=R_COM_SCALE):
     return float(np.clip(support_margin(env) / scale, 0.0, 1.0))
+
+
+def support_margins(env, contact_th=0.01):
+    """Запас мирового CoM до границ опорного полигона по осям: lateral (x) и fore-aft (z).
+    ВАЖНО: в этой модели up = y (высота), горизонталь = (x, z); lateral = x, forward = z.
+    Возвращает (lat, fwd, xi) или (None, None, None), если опорных точек < 2."""
+    m = env.m
+    ys = env._sole_heights(env.d)
+    pts = []
+    for i, g in enumerate(env._sole):
+        if ys[i] < contact_th:
+            c = env.d.geom_xpos[g]; R = env.d.geom_xmat[g].reshape(3, 3)
+            ax = R[:, 2] * m.geom_size[g, 1]
+            for sgn in (-1, 1):
+                pts.append((c[0] + sgn * ax[0], c[2] + sgn * ax[2]))
+    if len(pts) < 2:
+        return None, None, None
+    pts = np.asarray(pts); com = env.d.subtree_com[1]
+    xmin, xmax = pts[:, 0].min(), pts[:, 0].max()
+    zmin, zmax = pts[:, 1].min(), pts[:, 1].max()
+    lat = float(min(com[0] - xmin, xmax - com[0]))
+    fwd = float(min(com[2] - zmin, zmax - com[2]))
+    return lat, fwd, float(com[0])
+
+
+def lateral_margin(env):
+    lat, fwd, xi = support_margins(env)
+    return lat

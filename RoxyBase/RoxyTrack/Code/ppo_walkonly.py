@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 from track_env import RoxyTrackEnv, bad_clip_ids  # noqa: E402
 from roxy_model import NAMES  # noqa: E402
 import reward_dm as RDM  # noqa: E402
-from world_com import support_margin, R_COM_SCALE, MARGIN0  # noqa: E402
+from world_com import support_margin, support_margins, R_COM_SCALE, MARGIN0  # noqa: E402
 from bc_train_fast import Policy  # noqa: E402
 from ppo_track2 import Critic, torso_up_y, ET_IDX, EE_IDX  # noqa: E402
 
@@ -69,6 +69,7 @@ class Roll:
         self.idle_rows = [r for r in rows if r.get("mode") == "idle"]
         self.walk_rows = [r for r in rows if r.get("mode") != "idle"]
         self.com_scale = R_COM_SCALE
+        self.w_lat = 0.0; self.w_yaw = 0.0   # lateral balance (added in ppo_lat run)
         self.w = schedule(0)
         self.ep_lens = []; self.nc_p = []; self.nc_r = []; self._wt_list = []
         self.adaptive = False; self.tau = 0.10; self.w_min = 0.25; self.w_max = 0.65
@@ -86,9 +87,9 @@ class Roll:
             if any(k in nl for k in ("spine", "chest", "neck", "head")): return "torso"
             return "arms"
         self._grp = [ _gid(n) for n in self._jnames ]
-        self.contrib = {"alive": [], "prog": [], "pose": [], "anchor": [], "contact": [], "other": [], "com": [], "flight": []}
+        self.contrib = {"alive": [], "prog": [], "pose": [], "anchor": [], "contact": [], "other": [], "com": [], "flight": [], "lat": [], "yaw": []}
         self.gr_anchor = {"legs": [], "torso": [], "arms": []}
-        self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0, "com": 0.0, "flight": 0.0, "mode": "walk"}
+        self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0, "com": 0.0, "flight": 0.0, "lat": 0.0, "yaw": 0.0, "mode": "walk"}
 
     def start(self, mode=None):
         env = self.env
@@ -106,7 +107,7 @@ class Roll:
         self._prev_com = env.d.subtree_com[1].copy()
         _f0 = int(env.frame)
         self._d_prev = float(np.linalg.norm(env.d.qpos[[0, 2]] - env.Q[min(_f0, env.T - 1)][[0, 2]]))
-        self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0, "com": 0.0, "flight": 0.0, "mode": "walk"}
+        self.ep_contrib = {"alive": 0.0, "prog": 0.0, "pose": 0.0, "anchor": 0.0, "contact": 0.0, "other": 0.0, "steps": 0, "com": 0.0, "flight": 0.0, "lat": 0.0, "yaw": 0.0, "mode": "walk"}
         self.ep_contrib["mode"] = self.cur_mode
         return self.obs
 
@@ -175,10 +176,22 @@ class Roll:
         _com_t = w["com"] * c["r_com"]
         _contact_t = w["contact"] * c["r_contact"]
         _flight_t = -w["flight"] * c["flight_pen"]
+        # ---- LATERAL BALANCE (приказ 12-25 23:40): латераль = ось x (up = y, forward = z)
+        _lat_m, _fwd_m, _xi = support_margins(env)
+        _lat_t = 0.0; _yaw_t = 0.0
+        if self.w_lat > 0.0:
+            if _lat_m is None:
+                _lat_m = -0.5
+            # буквальная формула приказа: -w * max(0, edge - CoM) в метрах
+            _lat_pen = max(0.0, -float(_lat_m))
+            _lat_t = -self.w_lat * _lat_pen
+        if self.w_yaw > 0.0:
+            _yaw_rate = float(env.d.qvel[4])                    # angular vel about up-axis y = yaw rate, rad/s
+            _yaw_t = -self.w_yaw * (_yaw_rate / 0.5) ** 2
         rew = (_pose_t + w["vel"] * c["r_v"] + w["ee"] * c["r_ee"] + _com_t
                + w["root"] * (c["r_root_pos"] + c["r_root_vel"]) + w["cp"] * c["r_cp"]
                + _contact_t + _flight_t + _alive_t + RDM.W_TILT * c["r_tilt"] + RDM.W_FOOT * c["r_foot"]
-               - RDM.W_JERK * c["r_jerk"] + _anchor_t)
+               - RDM.W_JERK * c["r_jerk"] + _anchor_t + _lat_t + _yaw_t)
         # ---- potential-based shaping: root-progress F = w_prog*(d_t - d_{t+1}), d = ||r_pol(x,z) - r_ref(x,z)||
         _d_now = float(np.linalg.norm(env.d.qpos[[0, 2]] - env.Q[t][[0, 2]]))
         _F = float(self.w_prog) * (float(self._d_prev) - _d_now) if self.w_prog > 0 else 0.0
@@ -187,11 +200,12 @@ class Roll:
         self.contrib["alive"].append(_alive_t); self.contrib["prog"].append(_F); self.contrib["pose"].append(_pose_t)
         self.contrib["anchor"].append(_anchor_t); self.contrib["contact"].append(_contact_t)
         self.contrib["com"].append(_com_t); self.contrib["flight"].append(_flight_t)
-        self.contrib["other"].append(rew - _alive_t - _F - _pose_t - _anchor_t - _contact_t - _flight_t - _com_t)
+        self.contrib["lat"].append(_lat_t); self.contrib["yaw"].append(_yaw_t)
+        self.contrib["other"].append(rew - _alive_t - _F - _pose_t - _anchor_t - _contact_t - _flight_t - _com_t - _lat_t - _yaw_t)
         _ec = self.ep_contrib
         _ec["alive"] += _alive_t; _ec["prog"] += _F; _ec["pose"] += _pose_t; _ec["anchor"] += _anchor_t
-        _ec["contact"] += _contact_t; _ec["other"] += (rew - _alive_t - _F - _pose_t - _anchor_t - _contact_t - _flight_t - _com_t); _ec["steps"] += 1
-        _ec["com"] += _com_t; _ec["flight"] += _flight_t; _ec["mode"] = self.cur_mode
+        _ec["contact"] += _contact_t; _ec["other"] += (rew - _alive_t - _F - _pose_t - _anchor_t - _contact_t - _flight_t - _com_t - _lat_t - _yaw_t); _ec["steps"] += 1
+        _ec["com"] += _com_t; _ec["flight"] += _flight_t; _ec["lat"] += _lat_t; _ec["yaw"] += _yaw_t; _ec["mode"] = self.cur_mode
         # ET: только падение/наклон/высота (link-distance не режем — трекинг ещё слабый)
         term = (float(env.d.qpos[1]) < ET_H) or (torso_up_y(quat) < ET_TILT) or (c["e_pos"] > 0.8)
         trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= self.max_steps)
@@ -265,6 +279,10 @@ def main():
     ap.add_argument("--out", default=os.path.join(BC, "ppo_walkonly.pt"))
     ap.add_argument("--eval_ep", type=int, default=50)
     ap.add_argument("--no_ladder", type=int, default=0)
+    ap.add_argument("--w_lat", type=float, default=0.0)      # lateral CoM margin penalty weight (normalized by MARGIN0)
+    ap.add_argument("--w_yaw", type=float, default=0.0)      # yaw-rate penalty weight (normalized by (0.5 rad/s)^2)
+    ap.add_argument("--com_walk", type=float, default=-1.0)  # walk-mode com weight override (default: w["com"])
+    ap.add_argument("--eval_prefix", type=str, default="ppo_walkonly")  # prefix for slices/log json
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -311,6 +329,7 @@ def main():
     roll.adaptive = False
     roll.anchor_form = args.anchor_form
     roll.w_prog = float(args.w_prog)
+    roll.w_lat = float(args.w_lat); roll.w_yaw = float(args.w_yaw)
     roll.anchor_idle_only = bool(args.anchor_idle_only)
     print("anchor_idle_only=%s  sigma=%.4f  kl_target=%.5f" % (roll.anchor_idle_only, args.sigma, args.kl_target), flush=True)
     n_iter = args.steps // args.rollout
@@ -337,7 +356,7 @@ def main():
         rel = gstep - start_iter * args.rollout
         aw = float(args.anchor_const) if args.anchor_const >= 0 else anchor_w_for(gstep)
         roll.w = dict(pose=0.65, anchor=float(aw), contact=0.25, flight=0.20, root=0.15, vel=0.10,
-                      ee=0.15, com=0.10, cp=0.08)
+                      ee=0.15, com=(float(args.com_walk) if args.com_walk >= 0 else 0.10), cp=0.08)
         roll.p_idle = float(p_idle)
         _wb = rel // 10000
         do_vwarm = (_wb != _last_warm) and rel > 0
@@ -461,6 +480,8 @@ def main():
                "idle_com": _mean_mode(("com",), "idle"), "walk_com": _mean_mode(("com",), "walk"),
                "idle_anchor": _mean_mode(("anchor",), "idle"), "walk_anchor": _mean_mode(("anchor",), "walk"),
                "idle_flight": _mean_mode(("flight",), "idle"), "walk_flight": _mean_mode(("flight",), "walk"),
+               "idle_lat": _mean_mode(("lat",), "idle"), "walk_lat": _mean_mode(("lat",), "walk"),
+               "idle_yaw": _mean_mode(("yaw",), "idle"), "walk_yaw": _mean_mode(("yaw",), "walk"),
                "idle_steps": _ep_mode("steps", "idle"), "walk_steps": _ep_mode("steps", "walk")}
         logs.append(rec)
         if it % 5 == 0:
@@ -470,13 +491,14 @@ def main():
             print("   idle: alive %+.2f pose %+.2f anchor %+.2f contact %+.2f com %+.2f flight %+.2f (steps %.0f)" % (
                 rec["idle_alive"] or 0, rec["idle_pose"] or 0, rec["idle_anchor"] or 0, rec["idle_contact"] or 0,
                 rec["idle_com"] or 0, rec["idle_flight"] or 0, rec["idle_steps"] or 0), flush=True)
-            print("   walk: alive %+.2f pose %+.2f anchor %+.2f contact %+.2f com %+.2f flight %+.2f (steps %.0f)" % (
+            print("   walk: alive %+.2f pose %+.2f anchor %+.2f contact %+.2f com %+.2f flight %+.2f lat %+.3f yaw %+.3f (steps %.0f)" % (
                 rec["walk_alive"] or 0, rec["walk_pose"] or 0, rec["walk_anchor"] or 0, rec["walk_contact"] or 0,
-                rec["walk_com"] or 0, rec["walk_flight"] or 0, rec["walk_steps"] or 0), flush=True)
+                rec["walk_com"] or 0, rec["walk_flight"] or 0, rec.get("walk_lat") or 0, rec.get("walk_yaw") or 0,
+                rec["walk_steps"] or 0), flush=True)
         payload = {"state_dict": actor.state_dict(), "critic": critic.state_dict(), "obs_dim": obs_dim,
                    "act_dim": act_dim, "hidden": 256, "log_std": actor.log_std.detach().numpy().tolist(),
                    "iter": start_iter + it + 1, "global_step": gstep,
-                   "note": "ppo_idle: idle-tracking (A073) + walk 21, mix 1:1, world-CoM, anchor_work, warm start balance_work_baked"}
+                   "note": "ppo_walkonly/lat: walk 21, world-CoM, w_lat/w_yaw optional"}
         torch.save(payload, args.out)
         if gstep % 100000 < args.rollout:
             torch.save(payload, args.out.replace(".pt", "_ck%dk.pt" % (gstep // 1000)))
@@ -485,8 +507,8 @@ def main():
             st = eval_stand_work_nopush(env, actor, n_ep=args.eval_ep)
             st6 = eval_stand_work_push(env, actor, n_ep=args.eval_ep, push=6.0, push_prob=0.03)
             evlog.append({"step": gstep, "walk": ev, "stand": st, "stand_push6": st6, "anchor_w": aw, "p_idle": 0.0})
-            json.dump(evlog, open(os.path.join(BC, "ppo_walkonly_slices.json"), "w"), indent=1)
-            json.dump(logs, open(os.path.join(BC, "ppo_walkonly_log.json"), "w"), indent=1)
+            json.dump(evlog, open(os.path.join(BC, args.eval_prefix + "_slices.json"), "w"), indent=1)
+            json.dump(logs, open(os.path.join(BC, args.eval_prefix + "_log.json"), "w"), indent=1)
             s = ev["summary"]
             print("  EVAL@%d WALKING %.3f guard %.3f gait %.3f surv %.2f±%.2f MPJPE %.3f flight %.3f frozen %d | STAND_work %.2f±%.2f frac>=4 %.2f push6 %.2f±%.2f | anchor %.2f | walk_only" % (
                 gstep, s["walking_survival"], s["walking_survival_guard"], s.get("gait_cycle_frac", -1), s["surv_mean"], s["surv_std"],

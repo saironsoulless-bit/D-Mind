@@ -49,7 +49,7 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
     ref_root0 = np.asarray(env.Q[frame0][0:3], float).copy()
     pos0 = env.d.qpos[0:3].copy()
     mp = []; fl = []; ncp = []; ncr = []
-    lonly = 0; ronly = 0
+    lonly = 0; ronly = 0; latm = []
     k = 0
     for k in range(int(seconds * 30)):
         with torch.no_grad():
@@ -64,6 +64,13 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
         _lc, _rc = _foot_contacts(env)
         lonly += 1 if (_lc and not _rc) else 0
         ronly += 1 if (_rc and not _lc) else 0
+        try:
+            from world_com import support_margins
+            _lm, _fm, _ = support_margins(env)
+            if _lm is not None:
+                latm.append(float(_lm))
+        except Exception:
+            pass
         if float(env.d.qpos[1]) < ET_H or torso_up_y(quat) < ET_TILT or mp[-1] > 0.8:
             break
     n = len(mp)
@@ -93,13 +100,17 @@ def run_episode(env, pol, npz, frame0, seconds=5.0):
             "ref_frac": (round(dx / max(ref_dx, 1e-6), 3) if surv >= THRESH else None),
             "frozen": frozen, "walk_ok": ok,
             "gait_cycle": bool(lonly >= 2 and ronly >= 2),
-            "frames_lonly": lonly, "frames_ronly": ronly}
+            "frames_lonly": lonly, "frames_ronly": ronly,
+            "lat_margin_mean": (round(float(np.mean(latm)), 4) if latm else None),
+            "lat_margin_min": (round(float(np.min(latm)), 4) if latm else None),
+            "lat_frac_pos": (round(float(np.mean(np.array(latm) > 0.0)), 3) if latm else None)}
 
 
 def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
     rng = np.random.default_rng(seed)
     out = {"per_clip": [], "n_ep_per_clip": n_ep}
     tot = 0; okc = 0; okg_tot = 0; gait_tot = 0; frozen = []; sur = []; mps = []; fls = []; rf = []
+    lat_fp = []; lat_mn = []
     for c in cands:
         env._cache.clear(); env.set_clip(c["npz"]); T = env.T
         eps = []
@@ -112,7 +123,12 @@ def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
         tot += n_ep; okc += ok; okg_tot += okg; frozen += [x for x in eps if x["frozen"]]
         sur += list(surv); mps += list(mp); fls += [x["flight"] for x in eps]
         rf += [x["ref_frac"] for x in eps if x["ref_frac"] is not None]
+        _lfp = [x.get("lat_frac_pos") for x in eps if x.get("lat_frac_pos") is not None]
+        _lmn = [x.get("lat_margin_mean") for x in eps if x.get("lat_margin_mean") is not None]
+        lat_fp += _lfp; lat_mn += _lmn
         out["per_clip"].append({"clip": c["clip_id"], "dataset": c["dataset"],
+                                "lat_frac_pos_mean": (round(float(np.mean(_lfp)), 3) if _lfp else None),
+                                "lat_margin_mean": (round(float(np.mean(_lmn)), 4) if _lmn else None),
                                 "surv_mean": round(float(surv.mean()), 2), "surv_std": round(float(surv.std()), 2),
                                 "mpjpe": round(float(mp.mean()), 3), "flight": round(float(np.mean([x["flight"] for x in eps])), 3),
                                 "frozen": frz, "walk_ok_frac": round(ok / n_ep, 2),
@@ -127,7 +143,9 @@ def eval_set(env, pol, cands, n_ep=50, seed=11, seconds=5.0):
                       "surv_mean": round(float(np.mean(sur)), 2), "surv_std": round(float(np.std(sur)), 2),
                       "mpjpe_mean": round(float(np.mean(mps)), 3),
                       "flight_mean": round(float(np.mean(fls)), 3),
-                      "ref_frac_mean": (round(float(np.mean(rf)), 2) if rf else None), "ref_frac_n": len(rf)}
+                      "ref_frac_mean": (round(float(np.mean(rf)), 2) if rf else None), "ref_frac_n": len(rf),
+                      "lat_frac_pos_mean": (round(float(np.mean(lat_fp)), 3) if lat_fp else None),
+                      "lat_margin_mean": (round(float(np.mean(lat_mn)), 4) if lat_mn else None)}
     return out
 
 
