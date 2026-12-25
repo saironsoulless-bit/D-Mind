@@ -914,3 +914,19 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   ЧЕСТНАЯ СВЕРКА на одном наборе (14 клипов): gate_policy **.143** > ck100k .119 > финал .097; lat_frac .634 > .613 > .591; → «рост» был сменой eval-набора 21→14. На 21 клипах ck100k .105 / lat_frac .577 / cos median .927.
   Вывод: curriculum НЕ помог; PPO-ручки (lateral, yaw, com, speed) потолок не сдвинули; для ≥.30 нужна другая постановка.
 - Не трогали: idle 12.03с / distill / gate_policy; σ .005 не возвращали; ходьба BC (1.60с) цела. Коммит 8230f8ae, push ok.
+
+## Ход 49 (12-26, 03:05): приказ 12-26 — CPG фаза A (выполнена) + фаза B CPG+velocity (не достигнута)
+- Docs/TRACKING_CEILING.md: lateral — ложный след; curriculum slow-first — артефакт eval-набора; tracking потолок .11–.14; нужна другая постановка; MVP: distill (стоит 12.03с, .012) + gate_policy (шагает .110, cos median .940).
+- ФАЗА A (cpg.py, cpg_walk.py, cpg_standalone.py): Unity Hco портирован → в MuJoCo насыщался; использован Matsuoka half-center
+  (tau .10, tau_f .30, w 2.5, beta 2.5, u 1.0; период 1.10 с, corr L/R −0.89). Выход центрирован (mean L .3485 / R .3446),
+  ctrl = q_rest_work ± (amp/2)·s, hip и knee — ОТРИЦАТЕЛЬНЫЕ (сгибание). Баланс: tilt-feedback по голеностопу kt=.12.
+  Итог standalone: **surv 5.00 с, hip L 22.8/R 23.3°, knee 31.6/35.3°, антифаза corr −0.89, период 1.10 с**, tilt 18.9/51.5°, ncon 2.87.
+  GIF gif_cpg_standalone.gif (50 кадров). Конфиг хрупкий (kt .11→2.5с, .13→3.83с; hip 44→2.43, 48→2.53).
+- ФАЗА B (ppo_cpg_vel.py, eval_cpg_vel.py): obs 222 = env.obs() 219 (контракт gate сохранён) + tilt + sin/cos фазы;
+  residual = policy(obs)−q_work поверх ctrl_cpg; init gate_policy (новые 3 dims — нули → residual≈0 → чистый CPG 4.67с, vfwd .056, alt 8).
+  Reward: .5·alive + 1.0·r_vel (target 0.5 м/с) + .3·r_up (tilt) + .3·r_gait (смена опоры), без tracking; σ .025, lr 2e-5, KL .08, 400k.
+  Срезы 222-контракт: 51k surv 2.67/.220; 100k 1.87/.272; 152k 2.40/.291; **200k 3.57/.192/alt 4**; 252k 3.50/.173/alt 5; 301k 2.53/.285; 350k 2.33/.364; финал 399k **2.10/.231/alt1**.
+  (первый вариант obs=110 — без 219 — старт 2.17с, vfwd .34–.51, surv 1.3–1.8; переделан на 222.)
+  → ЦЕЛЬ НЕ ДОСТИГНУТА: vfwd .192 vs .5, surv 3.57 vs 5, gait_alt 4 (≈1.1/с) — формально gait_cycle не считается; success 0/10.
+  Вывод: CPG+velocity PPO 400k не дал ходьбу; скорость растёт за счёт устойчивости/альтернации. Следующее — pure velocity без CPG (п.4) или CPG с hip-abduction переносом.
+- Не трогали: distill, gate_policy, BC, pose .65, flight .20, физика, slide. Коммиты 6d89d2b7 (A), 80aa3bf1 (B), push ok.
