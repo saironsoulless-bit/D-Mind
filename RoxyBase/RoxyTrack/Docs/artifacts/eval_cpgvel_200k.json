@@ -1,0 +1,125 @@
+{
+ "ckpt": "ppo_cpg_vel_ck200k.pt",
+ "mean": {
+  "surv": 3.57,
+  "vfwd": 0.192,
+  "dist": 0.677,
+  "tilt": 13.7,
+  "gait_alt": 4.0
+ },
+ "success_frac": 0.0,
+ "episodes": [
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  },
+  {
+   "steps": 107,
+   "surv_s": 3.57,
+   "vfwd_mean": 0.192,
+   "dist_m": 0.677,
+   "tilt_mean": 13.7,
+   "tilt_max": 45.8,
+   "h_min": 0.595,
+   "gait_alt": 4,
+   "ncon_mean": 2.65
+  }
+ ],
+ "gif": "gif_cpgvel_200k.gif",
+ "gif_frames": 36
+}
