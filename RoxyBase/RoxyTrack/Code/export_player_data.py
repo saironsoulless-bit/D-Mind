@@ -102,6 +102,7 @@ def main():
     ap.add_argument("--frames", type=int, default=120)
     ap.add_argument("--out", default=os.path.join(OUTDIR, "player_data.json"))
     ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--gate_thr", type=float, default=0.0)   # >0 = velocity gate: g*BC + (1-g)*q_rest_work, g=clip(|ref_v_xz|/thr)
     args = ap.parse_args()
     skel = json.load(open(os.path.join(ROOT, "Data", "roxy_skeleton.json"), encoding="utf-8"))
     names = BODY_BONES + FINGER_BONES
@@ -130,6 +131,7 @@ def main():
     r.spring *= 0.3; r.damper *= 0.3; r.vest_k *= 0.3
     env._cache.clear(); env.set_clip(row["npz"])
     episodes = []
+    qw = np.load(os.path.join(BC, "q_rest_work.npy")).astype(np.float32)
     for cp in args.ckpts:
         ck = torch.load(cp, weights_only=False)
         pol = Policy(ck["obs_dim"], ck["act_dim"], ck["hidden"])
@@ -139,8 +141,13 @@ def main():
         frames = []
         surv = 0
         for k in range(args.frames):
+            _ob = env.obs()
             with torch.no_grad():
-                a = pol(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
+                a = pol(torch.as_tensor(_ob[None], dtype=torch.float32)).numpy()[0]
+            if args.gate_thr > 0:
+                _v = _ob[209:212]; _sp = float(np.linalg.norm(_v[[0, 2]]))
+                _g = float(np.clip(_sp / args.gate_thr, 0.0, 1.0))
+                a = _g * a + (1.0 - _g) * qw
             env.step(np.clip(a, env.lo, env.hi))
             surv += 1
             t = min(env.frame, env.T - 1)

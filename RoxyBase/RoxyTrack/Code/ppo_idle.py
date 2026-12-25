@@ -65,6 +65,7 @@ class Roll:
         self.env = env; self.rows = rows; self.rng = rng
         self.push = push; self.max_steps = max_steps
         self.p_idle = float(p_idle); self.push_prob = float(push_prob); self.cur_mode = "walk"
+        self.anchor_idle_only = False
         self.idle_rows = [r for r in rows if r.get("mode") == "idle"]
         self.walk_rows = [r for r in rows if r.get("mode") != "idle"]
         self.com_scale = R_COM_SCALE
@@ -154,7 +155,8 @@ class Roll:
             _wt = w["pose"]
         self._wt_list.append(float(_wt))
         _pose_t = _wt * c["r_pose"]; _alive_t = RDM.W_ALIVE * c["r_alive"]
-        if self.anchor_form in ("rest", "work"):
+        _anchor_on = (self.anchor_form in ("rest", "work")) and (not self.anchor_idle_only or self.cur_mode == "idle")
+        if _anchor_on:
             _qref = self.q_rest_work if self.anchor_form == "work" else self.q_rest
             _aq = (env.d.qpos[env.qadr] - _qref) / self.half_range
             _anchor_t = -w["anchor"] * float(np.mean(_aq ** 2))
@@ -166,6 +168,8 @@ class Roll:
             self.gr_anchor.setdefault("legs", []).append(-w["anchor"] * _ga["legs"] / len(_sq))
             self.gr_anchor.setdefault("torso", []).append(-w["anchor"] * _ga["torso"] / len(_sq))
             self.gr_anchor.setdefault("arms", []).append(-w["anchor"] * _ga["arms"] / len(_sq))
+        elif self.anchor_form in ("rest", "work"):
+            _anchor_t = 0.0   # mode-conditional: в walk-режиме anchor не применяется
         else:
             _anchor_t = -w["anchor"] * float(np.mean(np.asarray(a) ** 2))
         _com_t = w["com"] * c["r_com"]
@@ -251,6 +255,9 @@ def main():
     ap.add_argument("--sigma", type=float, default=0.03)
     ap.add_argument("--reflex_scale", type=float, default=0.3)
     ap.add_argument("--p_idle", type=float, default=0.5)      # доля idle-эпизодов (микс 1:1)
+    ap.add_argument("--anchor_const", type=float, default=-1.0)   # >=0: фиксированный вес anchor (без расписания)
+    ap.add_argument("--anchor_idle_only", type=int, default=0)  # 1 = anchor_work только в idle-режиме (mode-conditional)
+    ap.add_argument("--kl_auto_sigma", type=int, default=0)     # 1 = kl_target *= (sigma/0.03)^2 (авто-цель по sigma)
     ap.add_argument("--push", type=float, default=6.0)
     ap.add_argument("--push_prob", type=float, default=0.03)
     ap.add_argument("--seed", type=int, default=0)
@@ -261,6 +268,10 @@ def main():
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
+    if args.kl_auto_sigma:
+        # KL ~ (dmu/sigma)^2/2: целевая KL масштабируется квадратом сигмы (0.08 при sigma=0.03)
+        args.kl_target = args.kl_target * (args.sigma / 0.03) ** 2
+        print("auto-KL: kl_target = %.5f for sigma %.4f" % (args.kl_target, args.sigma), flush=True)
     env = RoxyTrackEnv()
     if args.reflex_scale > 0:
         r = env.ensure_reflex(True, True)
@@ -300,6 +311,8 @@ def main():
     roll.adaptive = False
     roll.anchor_form = args.anchor_form
     roll.w_prog = float(args.w_prog)
+    roll.anchor_idle_only = bool(args.anchor_idle_only)
+    print("anchor_idle_only=%s  sigma=%.4f  kl_target=%.5f" % (roll.anchor_idle_only, args.sigma, args.kl_target), flush=True)
     n_iter = args.steps // args.rollout
     p_idle = float(args.p_idle)
     mix = {"idle": 0, "walk": 0}      # счётчики ТЕКУЩЕГО rollout (квота по шагам внутри батча)
@@ -325,7 +338,7 @@ def main():
     for it in range(n_iter):
         gstep = (start_iter + it + 1) * args.rollout
         rel = gstep - start_iter * args.rollout
-        aw = anchor_w_for(gstep) if (args.anchor_w < 0) else min(args.anchor_w, anchor_w_for(gstep)) if False else anchor_w_for(gstep)
+        aw = float(args.anchor_const) if args.anchor_const >= 0 else anchor_w_for(gstep)
         roll.w = dict(pose=0.65, anchor=float(aw), contact=0.25, flight=0.20, root=0.15, vel=0.10,
                       ee=0.15, com=0.10, cp=0.08)
         roll.p_idle = float(p_idle)

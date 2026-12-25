@@ -17,11 +17,12 @@ BC = os.path.join(ROOT, "Data", "bc")
 HTML = os.path.join(PLAYER, "roxy_player.html")
 
 
-def export(ckpt, clip, frames, out_json, start=0):
-    r = subprocess.run([sys.executable, os.path.join(HERE, "export_player_data.py"),
-                        "--ckpts", ckpt, "--clip", clip, "--frames", str(frames), "--out", out_json,
-                        "--start", str(start)],
-                       capture_output=True, text=True, cwd=HERE)
+def export(ckpt, clip, frames, out_json, start=0, gate_thr=0.0):
+    cmd = [sys.executable, os.path.join(HERE, "export_player_data.py"),
+           "--ckpts", ckpt, "--clip", clip, "--frames", str(frames), "--out", out_json, "--start", str(start)]
+    if gate_thr > 0:
+        cmd += ["--gate_thr", str(gate_thr)]
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=HERE)
     if not os.path.exists(out_json):
         raise RuntimeError("export failed: " + (r.stderr or r.stdout)[-300:])
     return json.load(open(out_json, encoding="utf-8"))
@@ -96,8 +97,9 @@ def main():
     tag = sys.argv[3] if len(sys.argv) > 3 else "walk"
     frames = int(sys.argv[4]) if len(sys.argv) > 4 else 150
     start = int(sys.argv[5]) if len(sys.argv) > 5 else 0
+    gate_thr = float(sys.argv[6]) if len(sys.argv) > 6 else 0.0
     out_json = os.path.join(PLAYER, tag + ".json")
-    d = export(ckpt, clip, frames, out_json, start)
+    d = export(ckpt, clip, frames, out_json, start, gate_thr)
     ep = d["episodes"][0]
     chk = checklist(ep)
     print("episode:", ep["ckpt"], "frames", len(ep["frames"]), "summary", ep["summary"])

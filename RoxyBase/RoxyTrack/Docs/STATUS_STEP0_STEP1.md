@@ -847,3 +847,21 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
 - ГЛАВНЫЙ ВЫВОД: PPO уходит от zero-init оптимума (STAND 5.00→1.67–3.30, idle ok .88→0); σ=.03 + walk-градиент; микс 67% idle не удержал;
   flight в idle доминирует над com. Рекомендация: σ→.005–.01, L2-якорь на действия к q_work, в idle снизить/выключить flight, отдельный pretrain idle → ramp walk.
 - Docs/IDLE_TRACKING_REPORT.md; артефакты: Docs/artifacts (gif_*idl2_*, ppo_idle_slices/ladder/log/log).
+
+## Ход 45 (12-25, 19:50): supervised distillation (two-teacher BC/DAgger) — ФАЗЫ 1–2 УДАЛИСЬ, фаза 3 (PPO .005) провалилась
+- distill_collect.py: idle учитель = ctrl=q_rest_work (zero-residual) 4370→4003 сэмплов (25 стартов клипа A073); walk учитель = BC action 4003 (154 эп.);
+  итого distill_dataset.npz 8006×219 50/50. (буквальный action=0 = T-поза: MPJPE .034 vs .0095 — учитель idle = q_rest_work)
+- distill_train.py: init bc_policy, mean/std из BC (не пересчитывались), MSE, lr 1e-4 cosine, batch 256, 200k (15.5 мин); val MSE 1e-5→4e-6 (idle 1e-6, walk 8e-6).
+- РЕЗУЛЬТАТ distill_policy.pt (0-step 50 эп.): IDLE 12.03 с от f0 (361 шаг), MPJPE .011 (p50 .011 p90 .014, от f0 .009), ncon 6.00, tilt 9.8°,
+  idle_track_ok .88; случайные старты: падений 0/50 (все до конца клипа; surv 5.66±3.53 = остаток петли); margin .0962 (мин .0921), root_disp .009 → крена нет.
+  WALK WALKING .032 (guard .032), frozen 0, gait .659, surv .89±.37, MPJPE .141, flight .077; cos median .917 (BC .914); STAND_work 5.00 frac 1.00!
+  На уровне BC: WALKING .032 vs BC .037; cos median .917 vs .914. Одна сеть держит idle (все галки ✓) И ходит на уровне BC.
+- GIF: distill_idle_best.gif 380 кадров 12.67с .009 ncon 6/6 cos 1.00 slide .002 — ВСЕ ✓; distill_idle_med 7.33с .010; distill_walk_best A216 f72 2.03с .161 cos .89 slide .614 max_nc 3;
+  distill_walk_med walk_sad_001 f128 2.53с .322 cos 1.00 slide .603.
+- ФАЗА 3 (PPO fine-tune): ppo_idle.py + --anchor_idle_only (anchor только idle), --anchor_const .5, σ=.005, 200k. НА 100k idle РУХНУЛ:
+  STAND_work 1.53, IDLE 1.32±.32 MPJPE .129 ok .06, WALKING .025 frozen 0 gait .669. KL 0.56–4.65 (цель .08) — при σ=.005 KL-цель недостижима, trust region рвёт.
+  → остановлен на 100k, НЕ продолжать. (политика PPO уходит от distill-оптимума; «ещё 200k» не поможет)
+- ПЛАН Б (velocity gate): ref speed idle ~0.002, walk ~0.122 (obs[209:212]=rv1 xyz? найден offset 101… проверено: 212:215 видимо неточный,
+  в _eval_velocity_gate использовал obs[209:212]; найти точный offset: rv1 найден на 101? (в предыдущей проверке — obs[101:104]=rv). ВАЖНО: уточнить offset!)
+  gate = clip(ref_speed/thr,0,1); action = g·BC + (1-g)·q_rest_work. Предварительно (base=zero): thr .05 → WALKING .057, IDLE ok .88, STAND 5.00;
+  thr .15 → WALKING .120 (frozen 1). С base=q_rest_work — в работе.

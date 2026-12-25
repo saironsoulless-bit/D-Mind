@@ -1,0 +1,26 @@
+{
+ "frames": 46,
+ "survival_s": 1.53,
+ "mpjpe": 0.102,
+ "flight_frac": 0.0,
+ "ncon_pol": 1.98,
+ "ncon_ref": 2.13,
+ "root_disp_policy": 0.271,
+ "root_disp_ref": 0.558,
+ "root_progress_frac": 0.49,
+ "root_cos_dir": 0.82,
+ "foot_slide_mps_mean": 0.581,
+ "max_consecutive_no_contact": 0,
+ "zero_contact_frac": 0.0,
+ "frozen": false,
+ "checklist": {
+  "root_direction_ok": true,
+  "foot_slide_ok": false,
+  "contact_continuity_ok": true,
+  "flight_le_10pct": true,
+  "fingers_present_in_data": true,
+  "not_frozen": true
+ },
+ "gif": "gif_gate_walk_med.gif",
+ "gif_frames": 16
+}
