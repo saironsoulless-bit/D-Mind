@@ -879,3 +879,22 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   ЧЕСТНО: gate — decision-функционал (не learned). Цель WALKING ≥.5 НЕ достигнута (.107).
 - Docs/DISTILLATION_FINAL.md + DISTILLATION_REPORT.md; артефакты Docs/artifacts (distill_*, gif_distill_*, ppo_ft*, velocity_gate*, gif_gate_*).
 - Коммиты: 8f397be4 (distill), cc295e50 (final + gate).
+
+
+## Ход 47 (12-25, 22:40): приказ 21:10 — walk-only PPO, gate tuning, distill на gate-роллаутах
+- Push в GitHub: 55+ коммитов отправлены (`origin/main` = d079008e → 1441a673). Формулировки в Docs (PPO σ=.005 невозможен; gate = decision-функционал; distill+gate — эталон).
+- walk-only PPO (`ppo_walkonly.py`): distill init, только 21 walk-клип (idle 0% в батчах), мировой CoM, w_prog .30, σ=.025, lr 2e-5, auto-KL .08, anchor 0, толчки 0, 200k.
+  100k: WALKING .031, gait .671, frozen 0, STAND 1.83; 200k: WALKING **.018** (guard .018), gait .662, surv .91±.37, MPJPE .142, flight .087, frozen 0, STAND 1.63.
+  DISP 200k: walking .020, gait .676. Вклады: alive +.079 pose +.437 contact +.074 com +.008 flight −.083 anchor 0. KL .066. → НЕ помог (цель ≥.5).
+- gate tuning (`gate_tune.py`): скрин 20 эп./клип; лучший smoothstep .40 → .129; полная 50×21: **smooth .40 WALKING .120** guard .095 gait .624 surv 1.10±.85 MPJPE .139 flight .084 frozen 0 | IDLE .011 ok .88 | STAND 5.00 frac 1.00.
+  cos mean .736 median .917; progress ratio mean 1.30. linear .50 .115 (frozen 1), smooth .30 .110. DISP smooth.40: walking .104.
+  Цель .15–.20 не достигнута (потолок gate ~.12).
+- distill на gate-роллаутах (`distill_collect_gate.py` → distill_train.py): 12006 сэмплов 50/50 (idle 6003/60 эп., walk 6003/213 эп.), учитель gate smooth .40, init distill_policy, 200k → **gate_policy.pt**.
+  ВАЛИДАЦИЯ 50×21: IDLE MPJPE **.012**, от f0 **12.03 с**, ncon 6.0, tilt 9.85°, ok .88, margin .0961, root_disp .011 — крен ушёл;
+  **WALKING .110** (guard .093), gait .626, frozen 0, surv 1.05±.75, MPJPE .138, flight .081; cos mean .771 median **.940**; STAND_work 5.00 frac 1.00;
+  DISP: walking .098, gait .620, surv 1.01, MPJPE .134, flight .083, frozen 0.
+  → ЦЕЛЬ п.4 ВЫПОЛНЕНА (idle ≤.05 ✓, WALKING ≥.10 ✓). В 3× лучше BC (.037), =92% учителя-gate (.120).
+  GIF: gpol_idle_best 12.67с .010 ncon 6/6 cos .92 slide .002 все ✓; gpol_idle_med 7.33с .009 все ✓ (root_cos .08 петля);
+  gpol_walk_best A018 f1590 1.60с .163 cos .98 slide 1.097 max_nc 3 flight .146 ✗; gpol_walk_med CMU90_14 f174 1.93с .277 cos 1.00 slide .223 max_nc 4.
+- Docs/WALKONLY_AND_GATETUNE.md; артефакты Docs/artifacts (gate_policy.pt, gate_policy_eval.json, gate_tune.json, gate_best_eval.json, gif_gpol_*, ppo_walkonly_*).
+- ИТОГ: одна learned-политика gate_policy.pt «стоит (12.03с, .012) и ходит (WALKING .110, cos median .940)». Осталась цель WALKING ≥.5 (curriculum скорости / com .10→.20).
