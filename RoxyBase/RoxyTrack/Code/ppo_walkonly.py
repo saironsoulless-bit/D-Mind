@@ -283,6 +283,8 @@ def main():
     ap.add_argument("--w_yaw", type=float, default=0.0)      # yaw-rate penalty weight (normalized by (0.5 rad/s)^2)
     ap.add_argument("--com_walk", type=float, default=-1.0)  # walk-mode com weight override (default: w["com"])
     ap.add_argument("--eval_prefix", type=str, default="ppo_walkonly")  # prefix for slices/log json
+    ap.add_argument("--speed_max", type=float, default=0.0)   # >0: curriculum slow-first — только клипы со speed_mean <= speed_max
+    ap.add_argument("--speed_min", type=float, default=0.0)   # >0: только клипы со speed_mean >= speed_min
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -297,6 +299,10 @@ def main():
     cands = json.load(open(os.path.join(BC, "stable_candidates_v2.json"), encoding="utf-8"))["selected_clips"]
     man = list(csv.DictReader(open(os.path.join(V4, "dataset_manifest.csv"), encoding="utf-8")))
     idle_row = [x for x in man if x["clip_id"] == "SomaUniform/221125/neutral_idle_loop_001/A073"][0]
+    if args.speed_max > 0 or args.speed_min > 0:
+        cands = [c for c in cands if (args.speed_max <= 0 or c.get("speed_mean", 0) <= args.speed_max)
+                 and (args.speed_min <= 0 or c.get("speed_mean", 0) >= args.speed_min)]
+        print("CURRICULUM speed filter: %d clips (speed_max=%s speed_min=%s)" % (len(cands), args.speed_max, args.speed_min), flush=True)
     walk_rows = [{"clip_id": c["clip_id"], "npz": c["npz"], "dataset": c["dataset"], "mode": "walk"} for c in cands]
     idle_rows = []
     rows = walk_rows   # WALK-ONLY: idle не в миксе (idle держится distill-ом отдельно)
