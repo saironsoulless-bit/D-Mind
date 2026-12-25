@@ -898,3 +898,19 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   gpol_walk_best A018 f1590 1.60с .163 cos .98 slide 1.097 max_nc 3 flight .146 ✗; gpol_walk_med CMU90_14 f174 1.93с .277 cos 1.00 slide .223 max_nc 4.
 - Docs/WALKONLY_AND_GATETUNE.md; артефакты Docs/artifacts (gate_policy.pt, gate_policy_eval.json, gate_tune.json, gate_best_eval.json, gif_gpol_*, ppo_walkonly_*).
 - ИТОГ: одна learned-политика gate_policy.pt «стоит (12.03с, .012) и ходит (WALKING .110, cos median .940)». Осталась цель WALKING ≥.5 (curriculum скорости / com .10→.20).
+
+## Ход 48 (12-26, 01:40): диагностика lateral + lateral reward PPO + curriculum slow-first
+- Docs: LATERAL_DIAGNOSIS.md, LATERAL_RUN_REPORT.md, LATERAL_CURRICULUM_REPORT.md; diag_lateral.py, diag_lateral.json.
+- ДИАГНОСТИКА: падение преимущественно ВПЕРЁД (gate_policy 158 fwd / 44 lat; BC 154/55) — «вбок» не основной паттерн. BC-учитель падает так же (surv 1.11, lat mean −.024, frac>.49) → учитель слабый, distill не виноват.
+  lateral margin: gate mean −.0036 frac>0 .54 (реф +.0496/.79); yaw mean −.021 (мало), BC end −.101; step width gate .177 / BC .168 / distill .171 / реф .152 → шаг НЕ узкий; опора single .44, double .47, none .09.
+  Мировой CoM-терм = min по всем рёбрам hull → lateral входит, но не отдельный сигнал (при лат −.0595/fwd −.0595 совпало).
+- REWARD: w_lat −w·max(0,−lat_margin) в метрах (w .20), w_yaw −w·(yaw/0.5)² (w .02), com_walk .10→.20; pose .65/flight .20/contact .25/... не трогали. Eval: +lat_frac_pos_mean, lat_margin_mean.
+- PPO walk lateral (`ppo_lat`, init gate_policy, σ .025, lr 2e-5, auto-KL .08, anchor 0, w_prog .30, 21 клип, 400k→391k стоп):
+  старт gate: WALKING .110 gait .626 lat_frac .588 lat_mean .0148 flight .081 STAND 5.00.
+  100k .108 / .641 / .587 / .0154; 200k .075 / .636 / .561 / .0127 (KL ↑); 301k .101 / .576 / .586 / .0172; 391k **.111** / .491 / **.590** / .0168, flight .245, frozen 0, STAND 5.00.
+  KL разошёлся: 0.16@149k → 1.0@199k → 6.5e18@380k → 255@391k; σ не росла (.0250), lr на полу 2e-5. Критерии .30/.80 НЕ достигнуты.
+- CURRICULUM slow-first (`ppo_lat_slow`, speed_max .5 → 14 клипов, w_lat .10, w_yaw .005, com .20, 300k): срезы в рантайме считались по 14 клипам:
+  100k .119/.640/.613/.0228; 200k .086; 299k .097/.620/.591/.0165, KL max 8.06.
+  ЧЕСТНАЯ СВЕРКА на одном наборе (14 клипов): gate_policy **.143** > ck100k .119 > финал .097; lat_frac .634 > .613 > .591; → «рост» был сменой eval-набора 21→14. На 21 клипах ck100k .105 / lat_frac .577 / cos median .927.
+  Вывод: curriculum НЕ помог; PPO-ручки (lateral, yaw, com, speed) потолок не сдвинули; для ≥.30 нужна другая постановка.
+- Не трогали: idle 12.03с / distill / gate_policy; σ .005 не возвращали; ходьба BC (1.60с) цела. Коммит 8230f8ae, push ok.
