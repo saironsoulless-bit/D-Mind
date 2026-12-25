@@ -1,0 +1,23 @@
+{
+ "config": {
+  "hip_deg": 46.0,
+  "knee_deg": 100.0,
+  "kt": 0.12
+ },
+ "steps": 150,
+ "surv_s": 5.0,
+ "hip_amp_L": 22.8,
+ "hip_amp_R": 23.3,
+ "knee_amp_L": 31.6,
+ "knee_amp_R": 35.3,
+ "corr_hipLR": -0.89,
+ "period_s": 1.1,
+ "tilt_mean": 18.9,
+ "tilt_max": 51.5,
+ "h_min": 0.776,
+ "h_end": 0.776,
+ "ncon_mean": 2.87,
+ "ncon_min": 1,
+ "gif": "gif_cpg_standalone.gif",
+ "gif_frames": 50
+}

@@ -1,0 +1,13 @@
+{
+ "surv": 5.0,
+ "hipamp_L": 23.1,
+ "hipamp_R": 23.7,
+ "kneeamp_L": 31.6,
+ "kneeamp_R": 35.4,
+ "corr_hipLR": -0.9,
+ "tilt_mean": 15.0,
+ "tilt_max": 20.9,
+ "h_min": 0.834,
+ "h_end": 0.834,
+ "ncon_mean": 3.43
+}

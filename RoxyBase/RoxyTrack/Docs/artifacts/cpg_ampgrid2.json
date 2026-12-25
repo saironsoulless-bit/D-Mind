@@ -1,0 +1,1892 @@
+[
+ {
+  "hip": 36,
+  "knee": 84,
+  "kt": 0.1,
+  "surv": 3.37,
+  "hipamp": 17.9,
+  "kneeamp": 26.7,
+  "tilt": 50.9
+ },
+ {
+  "hip": 36,
+  "knee": 84,
+  "kt": 0.12,
+  "surv": 2.2,
+  "hipamp": 17.3,
+  "kneeamp": 26.6,
+  "tilt": 68.2
+ },
+ {
+  "hip": 36,
+  "knee": 84,
+  "kt": 0.14,
+  "surv": 2.27,
+  "hipamp": 17.3,
+  "kneeamp": 26.6,
+  "tilt": 70.7
+ },
+ {
+  "hip": 36,
+  "knee": 84,
+  "kt": 0.16,
+  "surv": 2.37,
+  "hipamp": 17.7,
+  "kneeamp": 26.5,
+  "tilt": 76.4
+ },
+ {
+  "hip": 36,
+  "knee": 84,
+  "kt": 0.18,
+  "surv": 2.6,
+  "hipamp": 17.6,
+  "kneeamp": 26.7,
+  "tilt": 45.5
+ },
+ {
+  "hip": 36,
+  "knee": 84,
+  "kt": 0.2,
+  "surv": 2.97,
+  "hipamp": 17.5,
+  "kneeamp": 26.5,
+  "tilt": 43.0
+ },
+ {
+  "hip": 36,
+  "knee": 88,
+  "kt": 0.1,
+  "surv": 2.7,
+  "hipamp": 17.8,
+  "kneeamp": 28.0,
+  "tilt": 46.4
+ },
+ {
+  "hip": 36,
+  "knee": 88,
+  "kt": 0.12,
+  "surv": 2.5,
+  "hipamp": 18.1,
+  "kneeamp": 27.6,
+  "tilt": 71.1
+ },
+ {
+  "hip": 36,
+  "knee": 88,
+  "kt": 0.14,
+  "surv": 2.37,
+  "hipamp": 17.7,
+  "kneeamp": 27.8,
+  "tilt": 75.1
+ },
+ {
+  "hip": 36,
+  "knee": 88,
+  "kt": 0.16,
+  "surv": 3.47,
+  "hipamp": 17.8,
+  "kneeamp": 27.9,
+  "tilt": 75.6
+ },
+ {
+  "hip": 36,
+  "knee": 88,
+  "kt": 0.18,
+  "surv": 2.57,
+  "hipamp": 17.8,
+  "kneeamp": 27.9,
+  "tilt": 68.7
+ },
+ {
+  "hip": 36,
+  "knee": 88,
+  "kt": 0.2,
+  "surv": 2.4,
+  "hipamp": 18.3,
+  "kneeamp": 27.8,
+  "tilt": 70.1
+ },
+ {
+  "hip": 36,
+  "knee": 92,
+  "kt": 0.1,
+  "surv": 3.23,
+  "hipamp": 18.5,
+  "kneeamp": 29.0,
+  "tilt": 45.4
+ },
+ {
+  "hip": 36,
+  "knee": 92,
+  "kt": 0.12,
+  "surv": 3.77,
+  "hipamp": 17.7,
+  "kneeamp": 29.1,
+  "tilt": 42.7
+ },
+ {
+  "hip": 36,
+  "knee": 92,
+  "kt": 0.14,
+  "surv": 3.2,
+  "hipamp": 17.8,
+  "kneeamp": 29.0,
+  "tilt": 46.4
+ },
+ {
+  "hip": 36,
+  "knee": 92,
+  "kt": 0.16,
+  "surv": 4.2,
+  "hipamp": 18.0,
+  "kneeamp": 29.0,
+  "tilt": 44.8
+ },
+ {
+  "hip": 36,
+  "knee": 92,
+  "kt": 0.18,
+  "surv": 2.77,
+  "hipamp": 17.6,
+  "kneeamp": 29.0,
+  "tilt": 49.3
+ },
+ {
+  "hip": 36,
+  "knee": 92,
+  "kt": 0.2,
+  "surv": 4.03,
+  "hipamp": 17.6,
+  "kneeamp": 29.0,
+  "tilt": 42.1
+ },
+ {
+  "hip": 36,
+  "knee": 96,
+  "kt": 0.1,
+  "surv": 3.6,
+  "hipamp": 17.7,
+  "kneeamp": 30.3,
+  "tilt": 41.2
+ },
+ {
+  "hip": 36,
+  "knee": 96,
+  "kt": 0.12,
+  "surv": 3.13,
+  "hipamp": 17.8,
+  "kneeamp": 30.3,
+  "tilt": 42.4
+ },
+ {
+  "hip": 36,
+  "knee": 96,
+  "kt": 0.14,
+  "surv": 2.9,
+  "hipamp": 17.7,
+  "kneeamp": 30.2,
+  "tilt": 46.5
+ },
+ {
+  "hip": 36,
+  "knee": 96,
+  "kt": 0.16,
+  "surv": 2.83,
+  "hipamp": 17.9,
+  "kneeamp": 30.2,
+  "tilt": 47.9
+ },
+ {
+  "hip": 36,
+  "knee": 96,
+  "kt": 0.18,
+  "surv": 4.17,
+  "hipamp": 17.9,
+  "kneeamp": 30.2,
+  "tilt": 41.7
+ },
+ {
+  "hip": 36,
+  "knee": 96,
+  "kt": 0.2,
+  "surv": 5.0,
+  "hipamp": 18.4,
+  "kneeamp": 30.3,
+  "tilt": 17.7
+ },
+ {
+  "hip": 36,
+  "knee": 100,
+  "kt": 0.1,
+  "surv": 2.4,
+  "hipamp": 17.9,
+  "kneeamp": 31.7,
+  "tilt": 42.3
+ },
+ {
+  "hip": 36,
+  "knee": 100,
+  "kt": 0.12,
+  "surv": 2.13,
+  "hipamp": 18.0,
+  "kneeamp": 31.3,
+  "tilt": 42.4
+ },
+ {
+  "hip": 36,
+  "knee": 100,
+  "kt": 0.14,
+  "surv": 2.07,
+  "hipamp": 18.1,
+  "kneeamp": 31.4,
+  "tilt": 45.9
+ },
+ {
+  "hip": 36,
+  "knee": 100,
+  "kt": 0.16,
+  "surv": 2.13,
+  "hipamp": 18.1,
+  "kneeamp": 31.5,
+  "tilt": 46.7
+ },
+ {
+  "hip": 36,
+  "knee": 100,
+  "kt": 0.18,
+  "surv": 1.7,
+  "hipamp": 18.3,
+  "kneeamp": 31.2,
+  "tilt": 47.5
+ },
+ {
+  "hip": 36,
+  "knee": 100,
+  "kt": 0.2,
+  "surv": 2.9,
+  "hipamp": 18.1,
+  "kneeamp": 31.5,
+  "tilt": 40.5
+ },
+ {
+  "hip": 40,
+  "knee": 84,
+  "kt": 0.1,
+  "surv": 3.03,
+  "hipamp": 19.4,
+  "kneeamp": 26.6,
+  "tilt": 42.7
+ },
+ {
+  "hip": 40,
+  "knee": 84,
+  "kt": 0.12,
+  "surv": 2.23,
+  "hipamp": 19.6,
+  "kneeamp": 26.5,
+  "tilt": 68.1
+ },
+ {
+  "hip": 40,
+  "knee": 84,
+  "kt": 0.14,
+  "surv": 3.2,
+  "hipamp": 19.7,
+  "kneeamp": 26.6,
+  "tilt": 67.5
+ },
+ {
+  "hip": 40,
+  "knee": 84,
+  "kt": 0.16,
+  "surv": 2.4,
+  "hipamp": 20.4,
+  "kneeamp": 26.4,
+  "tilt": 70.2
+ },
+ {
+  "hip": 40,
+  "knee": 84,
+  "kt": 0.18,
+  "surv": 2.37,
+  "hipamp": 19.7,
+  "kneeamp": 26.4,
+  "tilt": 72.9
+ },
+ {
+  "hip": 40,
+  "knee": 84,
+  "kt": 0.2,
+  "surv": 2.9,
+  "hipamp": 19.6,
+  "kneeamp": 26.5,
+  "tilt": 78.8
+ },
+ {
+  "hip": 40,
+  "knee": 88,
+  "kt": 0.1,
+  "surv": 2.93,
+  "hipamp": 19.8,
+  "kneeamp": 27.9,
+  "tilt": 45.0
+ },
+ {
+  "hip": 40,
+  "knee": 88,
+  "kt": 0.12,
+  "surv": 4.07,
+  "hipamp": 20.2,
+  "kneeamp": 27.8,
+  "tilt": 43.8
+ },
+ {
+  "hip": 40,
+  "knee": 88,
+  "kt": 0.14,
+  "surv": 2.93,
+  "hipamp": 20.3,
+  "kneeamp": 27.8,
+  "tilt": 47.1
+ },
+ {
+  "hip": 40,
+  "knee": 88,
+  "kt": 0.16,
+  "surv": 2.73,
+  "hipamp": 19.7,
+  "kneeamp": 27.8,
+  "tilt": 47.2
+ },
+ {
+  "hip": 40,
+  "knee": 88,
+  "kt": 0.18,
+  "surv": 3.07,
+  "hipamp": 19.8,
+  "kneeamp": 27.8,
+  "tilt": 42.1
+ },
+ {
+  "hip": 40,
+  "knee": 88,
+  "kt": 0.2,
+  "surv": 3.13,
+  "hipamp": 20.0,
+  "kneeamp": 27.8,
+  "tilt": 42.7
+ },
+ {
+  "hip": 40,
+  "knee": 92,
+  "kt": 0.1,
+  "surv": 2.6,
+  "hipamp": 19.5,
+  "kneeamp": 29.2,
+  "tilt": 42.3
+ },
+ {
+  "hip": 40,
+  "knee": 92,
+  "kt": 0.12,
+  "surv": 2.7,
+  "hipamp": 20.5,
+  "kneeamp": 28.9,
+  "tilt": 69.4
+ },
+ {
+  "hip": 40,
+  "knee": 92,
+  "kt": 0.14,
+  "surv": 2.23,
+  "hipamp": 19.5,
+  "kneeamp": 29.1,
+  "tilt": 68.4
+ },
+ {
+  "hip": 40,
+  "knee": 92,
+  "kt": 0.16,
+  "surv": 2.37,
+  "hipamp": 19.7,
+  "kneeamp": 29.0,
+  "tilt": 76.4
+ },
+ {
+  "hip": 40,
+  "knee": 92,
+  "kt": 0.18,
+  "surv": 2.97,
+  "hipamp": 20.0,
+  "kneeamp": 29.1,
+  "tilt": 44.2
+ },
+ {
+  "hip": 40,
+  "knee": 92,
+  "kt": 0.2,
+  "surv": 2.67,
+  "hipamp": 19.6,
+  "kneeamp": 29.2,
+  "tilt": 41.9
+ },
+ {
+  "hip": 40,
+  "knee": 96,
+  "kt": 0.1,
+  "surv": 4.03,
+  "hipamp": 19.8,
+  "kneeamp": 30.3,
+  "tilt": 40.5
+ },
+ {
+  "hip": 40,
+  "knee": 96,
+  "kt": 0.12,
+  "surv": 2.7,
+  "hipamp": 19.9,
+  "kneeamp": 30.3,
+  "tilt": 45.0
+ },
+ {
+  "hip": 40,
+  "knee": 96,
+  "kt": 0.14,
+  "surv": 2.8,
+  "hipamp": 19.7,
+  "kneeamp": 30.2,
+  "tilt": 49.7
+ },
+ {
+  "hip": 40,
+  "knee": 96,
+  "kt": 0.16,
+  "surv": 2.53,
+  "hipamp": 19.7,
+  "kneeamp": 30.3,
+  "tilt": 44.7
+ },
+ {
+  "hip": 40,
+  "knee": 96,
+  "kt": 0.18,
+  "surv": 2.23,
+  "hipamp": 19.6,
+  "kneeamp": 30.2,
+  "tilt": 50.7
+ },
+ {
+  "hip": 40,
+  "knee": 96,
+  "kt": 0.2,
+  "surv": 2.27,
+  "hipamp": 20.1,
+  "kneeamp": 30.2,
+  "tilt": 50.6
+ },
+ {
+  "hip": 40,
+  "knee": 100,
+  "kt": 0.1,
+  "surv": 3.57,
+  "hipamp": 19.5,
+  "kneeamp": 31.7,
+  "tilt": 60.8
+ },
+ {
+  "hip": 40,
+  "knee": 100,
+  "kt": 0.12,
+  "surv": 2.97,
+  "hipamp": 19.5,
+  "kneeamp": 31.4,
+  "tilt": 75.3
+ },
+ {
+  "hip": 40,
+  "knee": 100,
+  "kt": 0.14,
+  "surv": 3.1,
+  "hipamp": 19.5,
+  "kneeamp": 31.4,
+  "tilt": 42.8
+ },
+ {
+  "hip": 40,
+  "knee": 100,
+  "kt": 0.16,
+  "surv": 3.1,
+  "hipamp": 19.3,
+  "kneeamp": 31.4,
+  "tilt": 73.5
+ },
+ {
+  "hip": 40,
+  "knee": 100,
+  "kt": 0.18,
+  "surv": 5.0,
+  "hipamp": 19.4,
+  "kneeamp": 31.6,
+  "tilt": 23.6
+ },
+ {
+  "hip": 40,
+  "knee": 100,
+  "kt": 0.2,
+  "surv": 3.47,
+  "hipamp": 19.8,
+  "kneeamp": 31.5,
+  "tilt": 65.9
+ },
+ {
+  "hip": 44,
+  "knee": 84,
+  "kt": 0.1,
+  "surv": 2.3,
+  "hipamp": 21.6,
+  "kneeamp": 26.3,
+  "tilt": 76.0
+ },
+ {
+  "hip": 44,
+  "knee": 84,
+  "kt": 0.12,
+  "surv": 2.0,
+  "hipamp": 22.2,
+  "kneeamp": 26.2,
+  "tilt": 71.7
+ },
+ {
+  "hip": 44,
+  "knee": 84,
+  "kt": 0.14,
+  "surv": 2.2,
+  "hipamp": 22.4,
+  "kneeamp": 26.6,
+  "tilt": 69.5
+ },
+ {
+  "hip": 44,
+  "knee": 84,
+  "kt": 0.16,
+  "surv": 2.67,
+  "hipamp": 21.5,
+  "kneeamp": 26.4,
+  "tilt": 69.3
+ },
+ {
+  "hip": 44,
+  "knee": 84,
+  "kt": 0.18,
+  "surv": 2.47,
+  "hipamp": 21.2,
+  "kneeamp": 26.6,
+  "tilt": 72.2
+ },
+ {
+  "hip": 44,
+  "knee": 84,
+  "kt": 0.2,
+  "surv": 2.3,
+  "hipamp": 22.2,
+  "kneeamp": 26.6,
+  "tilt": 75.9
+ },
+ {
+  "hip": 44,
+  "knee": 88,
+  "kt": 0.1,
+  "surv": 2.07,
+  "hipamp": 21.7,
+  "kneeamp": 27.7,
+  "tilt": 69.0
+ },
+ {
+  "hip": 44,
+  "knee": 88,
+  "kt": 0.12,
+  "surv": 2.1,
+  "hipamp": 21.3,
+  "kneeamp": 27.8,
+  "tilt": 65.5
+ },
+ {
+  "hip": 44,
+  "knee": 88,
+  "kt": 0.14,
+  "surv": 2.3,
+  "hipamp": 21.9,
+  "kneeamp": 27.8,
+  "tilt": 77.4
+ },
+ {
+  "hip": 44,
+  "knee": 88,
+  "kt": 0.16,
+  "surv": 2.07,
+  "hipamp": 21.6,
+  "kneeamp": 27.8,
+  "tilt": 67.7
+ },
+ {
+  "hip": 44,
+  "knee": 88,
+  "kt": 0.18,
+  "surv": 3.53,
+  "hipamp": 21.2,
+  "kneeamp": 27.8,
+  "tilt": 44.9
+ },
+ {
+  "hip": 44,
+  "knee": 88,
+  "kt": 0.2,
+  "surv": 5.0,
+  "hipamp": 22.7,
+  "kneeamp": 27.8,
+  "tilt": 50.6
+ },
+ {
+  "hip": 44,
+  "knee": 92,
+  "kt": 0.1,
+  "surv": 2.1,
+  "hipamp": 21.8,
+  "kneeamp": 28.7,
+  "tilt": 67.8
+ },
+ {
+  "hip": 44,
+  "knee": 92,
+  "kt": 0.12,
+  "surv": 2.77,
+  "hipamp": 21.1,
+  "kneeamp": 29.0,
+  "tilt": 46.3
+ },
+ {
+  "hip": 44,
+  "knee": 92,
+  "kt": 0.14,
+  "surv": 2.9,
+  "hipamp": 21.9,
+  "kneeamp": 29.0,
+  "tilt": 45.1
+ },
+ {
+  "hip": 44,
+  "knee": 92,
+  "kt": 0.16,
+  "surv": 2.67,
+  "hipamp": 21.8,
+  "kneeamp": 29.1,
+  "tilt": 45.3
+ },
+ {
+  "hip": 44,
+  "knee": 92,
+  "kt": 0.18,
+  "surv": 2.77,
+  "hipamp": 21.2,
+  "kneeamp": 29.2,
+  "tilt": 46.1
+ },
+ {
+  "hip": 44,
+  "knee": 92,
+  "kt": 0.2,
+  "surv": 2.27,
+  "hipamp": 21.2,
+  "kneeamp": 29.3,
+  "tilt": 71.9
+ },
+ {
+  "hip": 44,
+  "knee": 96,
+  "kt": 0.1,
+  "surv": 2.87,
+  "hipamp": 22.1,
+  "kneeamp": 30.2,
+  "tilt": 46.6
+ },
+ {
+  "hip": 44,
+  "knee": 96,
+  "kt": 0.12,
+  "surv": 2.2,
+  "hipamp": 21.7,
+  "kneeamp": 30.1,
+  "tilt": 64.1
+ },
+ {
+  "hip": 44,
+  "knee": 96,
+  "kt": 0.14,
+  "surv": 2.8,
+  "hipamp": 21.7,
+  "kneeamp": 30.4,
+  "tilt": 47.0
+ },
+ {
+  "hip": 44,
+  "knee": 96,
+  "kt": 0.16,
+  "surv": 2.6,
+  "hipamp": 21.9,
+  "kneeamp": 30.4,
+  "tilt": 45.0
+ },
+ {
+  "hip": 44,
+  "knee": 96,
+  "kt": 0.18,
+  "surv": 2.8,
+  "hipamp": 21.4,
+  "kneeamp": 30.3,
+  "tilt": 46.7
+ },
+ {
+  "hip": 44,
+  "knee": 96,
+  "kt": 0.2,
+  "surv": 3.23,
+  "hipamp": 21.7,
+  "kneeamp": 30.2,
+  "tilt": 44.7
+ },
+ {
+  "hip": 44,
+  "knee": 100,
+  "kt": 0.1,
+  "surv": 3.57,
+  "hipamp": 21.8,
+  "kneeamp": 31.6,
+  "tilt": 44.1
+ },
+ {
+  "hip": 44,
+  "knee": 100,
+  "kt": 0.12,
+  "surv": 2.83,
+  "hipamp": 22.0,
+  "kneeamp": 31.7,
+  "tilt": 48.0
+ },
+ {
+  "hip": 44,
+  "knee": 100,
+  "kt": 0.14,
+  "surv": 2.5,
+  "hipamp": 21.6,
+  "kneeamp": 31.5,
+  "tilt": 45.1
+ },
+ {
+  "hip": 44,
+  "knee": 100,
+  "kt": 0.16,
+  "surv": 2.3,
+  "hipamp": 21.8,
+  "kneeamp": 31.4,
+  "tilt": 47.6
+ },
+ {
+  "hip": 44,
+  "knee": 100,
+  "kt": 0.18,
+  "surv": 4.47,
+  "hipamp": 22.0,
+  "kneeamp": 31.9,
+  "tilt": 49.8
+ },
+ {
+  "hip": 44,
+  "knee": 100,
+  "kt": 0.2,
+  "surv": 2.93,
+  "hipamp": 21.7,
+  "kneeamp": 31.7,
+  "tilt": 42.7
+ },
+ {
+  "hip": 46,
+  "knee": 84,
+  "kt": 0.1,
+  "surv": 1.83,
+  "hipamp": 22.1,
+  "kneeamp": 26.7,
+  "tilt": 67.9
+ },
+ {
+  "hip": 46,
+  "knee": 84,
+  "kt": 0.12,
+  "surv": 1.97,
+  "hipamp": 22.2,
+  "kneeamp": 26.6,
+  "tilt": 68.5
+ },
+ {
+  "hip": 46,
+  "knee": 84,
+  "kt": 0.14,
+  "surv": 1.9,
+  "hipamp": 23.4,
+  "kneeamp": 26.7,
+  "tilt": 68.2
+ },
+ {
+  "hip": 46,
+  "knee": 84,
+  "kt": 0.16,
+  "surv": 1.7,
+  "hipamp": 23.2,
+  "kneeamp": 26.9,
+  "tilt": 69.5
+ },
+ {
+  "hip": 46,
+  "knee": 84,
+  "kt": 0.18,
+  "surv": 1.9,
+  "hipamp": 22.2,
+  "kneeamp": 26.5,
+  "tilt": 73.0
+ },
+ {
+  "hip": 46,
+  "knee": 84,
+  "kt": 0.2,
+  "surv": 1.93,
+  "hipamp": 22.4,
+  "kneeamp": 26.3,
+  "tilt": 72.0
+ },
+ {
+  "hip": 46,
+  "knee": 88,
+  "kt": 0.1,
+  "surv": 1.73,
+  "hipamp": 22.2,
+  "kneeamp": 27.6,
+  "tilt": 70.7
+ },
+ {
+  "hip": 46,
+  "knee": 88,
+  "kt": 0.12,
+  "surv": 2.3,
+  "hipamp": 23.0,
+  "kneeamp": 27.8,
+  "tilt": 75.4
+ },
+ {
+  "hip": 46,
+  "knee": 88,
+  "kt": 0.14,
+  "surv": 2.57,
+  "hipamp": 22.4,
+  "kneeamp": 27.9,
+  "tilt": 72.1
+ },
+ {
+  "hip": 46,
+  "knee": 88,
+  "kt": 0.16,
+  "surv": 1.83,
+  "hipamp": 22.5,
+  "kneeamp": 27.7,
+  "tilt": 73.9
+ },
+ {
+  "hip": 46,
+  "knee": 88,
+  "kt": 0.18,
+  "surv": 1.83,
+  "hipamp": 22.5,
+  "kneeamp": 27.8,
+  "tilt": 78.4
+ },
+ {
+  "hip": 46,
+  "knee": 88,
+  "kt": 0.2,
+  "surv": 1.83,
+  "hipamp": 23.3,
+  "kneeamp": 27.3,
+  "tilt": 74.8
+ },
+ {
+  "hip": 46,
+  "knee": 92,
+  "kt": 0.1,
+  "surv": 2.37,
+  "hipamp": 22.7,
+  "kneeamp": 29.1,
+  "tilt": 73.3
+ },
+ {
+  "hip": 46,
+  "knee": 92,
+  "kt": 0.12,
+  "surv": 2.07,
+  "hipamp": 22.2,
+  "kneeamp": 29.2,
+  "tilt": 69.1
+ },
+ {
+  "hip": 46,
+  "knee": 92,
+  "kt": 0.14,
+  "surv": 2.2,
+  "hipamp": 22.2,
+  "kneeamp": 28.8,
+  "tilt": 65.5
+ },
+ {
+  "hip": 46,
+  "knee": 92,
+  "kt": 0.16,
+  "surv": 3.63,
+  "hipamp": 22.7,
+  "kneeamp": 29.0,
+  "tilt": 48.0
+ },
+ {
+  "hip": 46,
+  "knee": 92,
+  "kt": 0.18,
+  "surv": 2.4,
+  "hipamp": 22.6,
+  "kneeamp": 28.9,
+  "tilt": 84.6
+ },
+ {
+  "hip": 46,
+  "knee": 92,
+  "kt": 0.2,
+  "surv": 3.17,
+  "hipamp": 22.7,
+  "kneeamp": 29.0,
+  "tilt": 41.8
+ },
+ {
+  "hip": 46,
+  "knee": 96,
+  "kt": 0.1,
+  "surv": 2.53,
+  "hipamp": 23.2,
+  "kneeamp": 30.3,
+  "tilt": 41.2
+ },
+ {
+  "hip": 46,
+  "knee": 96,
+  "kt": 0.12,
+  "surv": 2.6,
+  "hipamp": 23.2,
+  "kneeamp": 30.3,
+  "tilt": 45.7
+ },
+ {
+  "hip": 46,
+  "knee": 96,
+  "kt": 0.14,
+  "surv": 2.73,
+  "hipamp": 22.3,
+  "kneeamp": 30.3,
+  "tilt": 46.9
+ },
+ {
+  "hip": 46,
+  "knee": 96,
+  "kt": 0.16,
+  "surv": 2.2,
+  "hipamp": 22.2,
+  "kneeamp": 30.0,
+  "tilt": 67.5
+ },
+ {
+  "hip": 46,
+  "knee": 96,
+  "kt": 0.18,
+  "surv": 3.33,
+  "hipamp": 23.4,
+  "kneeamp": 30.2,
+  "tilt": 48.6
+ },
+ {
+  "hip": 46,
+  "knee": 96,
+  "kt": 0.2,
+  "surv": 4.07,
+  "hipamp": 22.8,
+  "kneeamp": 30.5,
+  "tilt": 68.0
+ },
+ {
+  "hip": 46,
+  "knee": 100,
+  "kt": 0.1,
+  "surv": 2.9,
+  "hipamp": 23.0,
+  "kneeamp": 31.5,
+  "tilt": 44.1
+ },
+ {
+  "hip": 46,
+  "knee": 100,
+  "kt": 0.12,
+  "surv": 5.0,
+  "hipamp": 23.1,
+  "kneeamp": 31.6,
+  "tilt": 8.0
+ },
+ {
+  "hip": 46,
+  "knee": 100,
+  "kt": 0.14,
+  "surv": 2.4,
+  "hipamp": 22.3,
+  "kneeamp": 31.5,
+  "tilt": 41.6
+ },
+ {
+  "hip": 46,
+  "knee": 100,
+  "kt": 0.16,
+  "surv": 3.4,
+  "hipamp": 22.7,
+  "kneeamp": 31.4,
+  "tilt": 68.7
+ },
+ {
+  "hip": 46,
+  "knee": 100,
+  "kt": 0.18,
+  "surv": 2.7,
+  "hipamp": 22.6,
+  "kneeamp": 31.6,
+  "tilt": 46.8
+ },
+ {
+  "hip": 46,
+  "knee": 100,
+  "kt": 0.2,
+  "surv": 2.77,
+  "hipamp": 22.5,
+  "kneeamp": 31.6,
+  "tilt": 46.3
+ },
+ {
+  "hip": 48,
+  "knee": 84,
+  "kt": 0.1,
+  "surv": 1.63,
+  "hipamp": 23.9,
+  "kneeamp": 26.5,
+  "tilt": 69.3
+ },
+ {
+  "hip": 48,
+  "knee": 84,
+  "kt": 0.12,
+  "surv": 1.87,
+  "hipamp": 23.2,
+  "kneeamp": 26.6,
+  "tilt": 65.4
+ },
+ {
+  "hip": 48,
+  "knee": 84,
+  "kt": 0.14,
+  "surv": 1.83,
+  "hipamp": 23.1,
+  "kneeamp": 26.8,
+  "tilt": 79.2
+ },
+ {
+  "hip": 48,
+  "knee": 84,
+  "kt": 0.16,
+  "surv": 1.9,
+  "hipamp": 23.5,
+  "kneeamp": 26.7,
+  "tilt": 75.8
+ },
+ {
+  "hip": 48,
+  "knee": 84,
+  "kt": 0.18,
+  "surv": 1.93,
+  "hipamp": 23.1,
+  "kneeamp": 26.6,
+  "tilt": 67.3
+ },
+ {
+  "hip": 48,
+  "knee": 84,
+  "kt": 0.2,
+  "surv": 1.83,
+  "hipamp": 23.3,
+  "kneeamp": 26.7,
+  "tilt": 71.6
+ },
+ {
+  "hip": 48,
+  "knee": 88,
+  "kt": 0.1,
+  "surv": 1.83,
+  "hipamp": 23.5,
+  "kneeamp": 27.7,
+  "tilt": 73.6
+ },
+ {
+  "hip": 48,
+  "knee": 88,
+  "kt": 0.12,
+  "surv": 1.7,
+  "hipamp": 23.6,
+  "kneeamp": 28.0,
+  "tilt": 68.3
+ },
+ {
+  "hip": 48,
+  "knee": 88,
+  "kt": 0.14,
+  "surv": 2.17,
+  "hipamp": 22.8,
+  "kneeamp": 27.4,
+  "tilt": 65.6
+ },
+ {
+  "hip": 48,
+  "knee": 88,
+  "kt": 0.16,
+  "surv": 2.03,
+  "hipamp": 23.5,
+  "kneeamp": 27.4,
+  "tilt": 65.5
+ },
+ {
+  "hip": 48,
+  "knee": 88,
+  "kt": 0.18,
+  "surv": 1.83,
+  "hipamp": 23.9,
+  "kneeamp": 27.4,
+  "tilt": 80.4
+ },
+ {
+  "hip": 48,
+  "knee": 88,
+  "kt": 0.2,
+  "surv": 1.9,
+  "hipamp": 24.1,
+  "kneeamp": 27.7,
+  "tilt": 71.9
+ },
+ {
+  "hip": 48,
+  "knee": 92,
+  "kt": 0.1,
+  "surv": 2.63,
+  "hipamp": 23.6,
+  "kneeamp": 29.1,
+  "tilt": 68.1
+ },
+ {
+  "hip": 48,
+  "knee": 92,
+  "kt": 0.12,
+  "surv": 1.9,
+  "hipamp": 23.3,
+  "kneeamp": 29.1,
+  "tilt": 71.4
+ },
+ {
+  "hip": 48,
+  "knee": 92,
+  "kt": 0.14,
+  "surv": 1.87,
+  "hipamp": 23.6,
+  "kneeamp": 29.0,
+  "tilt": 75.6
+ },
+ {
+  "hip": 48,
+  "knee": 92,
+  "kt": 0.16,
+  "surv": 2.0,
+  "hipamp": 24.9,
+  "kneeamp": 28.7,
+  "tilt": 73.0
+ },
+ {
+  "hip": 48,
+  "knee": 92,
+  "kt": 0.18,
+  "surv": 2.07,
+  "hipamp": 23.7,
+  "kneeamp": 29.0,
+  "tilt": 70.2
+ },
+ {
+  "hip": 48,
+  "knee": 92,
+  "kt": 0.2,
+  "surv": 2.33,
+  "hipamp": 23.5,
+  "kneeamp": 29.0,
+  "tilt": 78.6
+ },
+ {
+  "hip": 48,
+  "knee": 96,
+  "kt": 0.1,
+  "surv": 2.13,
+  "hipamp": 23.7,
+  "kneeamp": 30.3,
+  "tilt": 67.7
+ },
+ {
+  "hip": 48,
+  "knee": 96,
+  "kt": 0.12,
+  "surv": 2.47,
+  "hipamp": 23.8,
+  "kneeamp": 30.2,
+  "tilt": 70.9
+ },
+ {
+  "hip": 48,
+  "knee": 96,
+  "kt": 0.14,
+  "surv": 2.8,
+  "hipamp": 23.4,
+  "kneeamp": 30.3,
+  "tilt": 46.9
+ },
+ {
+  "hip": 48,
+  "knee": 96,
+  "kt": 0.16,
+  "surv": 4.07,
+  "hipamp": 24.1,
+  "kneeamp": 30.4,
+  "tilt": 44.8
+ },
+ {
+  "hip": 48,
+  "knee": 96,
+  "kt": 0.18,
+  "surv": 3.1,
+  "hipamp": 23.8,
+  "kneeamp": 30.3,
+  "tilt": 44.3
+ },
+ {
+  "hip": 48,
+  "knee": 96,
+  "kt": 0.2,
+  "surv": 3.93,
+  "hipamp": 25.0,
+  "kneeamp": 30.3,
+  "tilt": 65.3
+ },
+ {
+  "hip": 48,
+  "knee": 100,
+  "kt": 0.1,
+  "surv": 2.77,
+  "hipamp": 24.0,
+  "kneeamp": 31.8,
+  "tilt": 67.8
+ },
+ {
+  "hip": 48,
+  "knee": 100,
+  "kt": 0.12,
+  "surv": 2.5,
+  "hipamp": 23.4,
+  "kneeamp": 31.5,
+  "tilt": 43.8
+ },
+ {
+  "hip": 48,
+  "knee": 100,
+  "kt": 0.14,
+  "surv": 2.53,
+  "hipamp": 23.6,
+  "kneeamp": 31.6,
+  "tilt": 45.9
+ },
+ {
+  "hip": 48,
+  "knee": 100,
+  "kt": 0.16,
+  "surv": 3.0,
+  "hipamp": 24.1,
+  "kneeamp": 31.5,
+  "tilt": 46.5
+ },
+ {
+  "hip": 48,
+  "knee": 100,
+  "kt": 0.18,
+  "surv": 3.7,
+  "hipamp": 24.0,
+  "kneeamp": 31.5,
+  "tilt": 45.7
+ },
+ {
+  "hip": 48,
+  "knee": 100,
+  "kt": 0.2,
+  "surv": 2.43,
+  "hipamp": 23.8,
+  "kneeamp": 31.5,
+  "tilt": 43.5
+ },
+ {
+  "hip": 50,
+  "knee": 84,
+  "kt": 0.1,
+  "surv": 1.83,
+  "hipamp": 24.3,
+  "kneeamp": 26.6,
+  "tilt": 74.8
+ },
+ {
+  "hip": 50,
+  "knee": 84,
+  "kt": 0.12,
+  "surv": 1.67,
+  "hipamp": 24.2,
+  "kneeamp": 26.6,
+  "tilt": 68.1
+ },
+ {
+  "hip": 50,
+  "knee": 84,
+  "kt": 0.14,
+  "surv": 1.93,
+  "hipamp": 24.5,
+  "kneeamp": 26.7,
+  "tilt": 65.8
+ },
+ {
+  "hip": 50,
+  "knee": 84,
+  "kt": 0.16,
+  "surv": 1.77,
+  "hipamp": 24.1,
+  "kneeamp": 27.0,
+  "tilt": 81.1
+ },
+ {
+  "hip": 50,
+  "knee": 84,
+  "kt": 0.18,
+  "surv": 1.77,
+  "hipamp": 24.3,
+  "kneeamp": 26.6,
+  "tilt": 76.7
+ },
+ {
+  "hip": 50,
+  "knee": 84,
+  "kt": 0.2,
+  "surv": 1.6,
+  "hipamp": 24.3,
+  "kneeamp": 26.5,
+  "tilt": 68.5
+ },
+ {
+  "hip": 50,
+  "knee": 88,
+  "kt": 0.1,
+  "surv": 1.87,
+  "hipamp": 24.6,
+  "kneeamp": 27.8,
+  "tilt": 74.9
+ },
+ {
+  "hip": 50,
+  "knee": 88,
+  "kt": 0.12,
+  "surv": 1.9,
+  "hipamp": 24.7,
+  "kneeamp": 27.5,
+  "tilt": 71.8
+ },
+ {
+  "hip": 50,
+  "knee": 88,
+  "kt": 0.14,
+  "surv": 1.83,
+  "hipamp": 24.0,
+  "kneeamp": 27.7,
+  "tilt": 74.8
+ },
+ {
+  "hip": 50,
+  "knee": 88,
+  "kt": 0.16,
+  "surv": 2.1,
+  "hipamp": 24.0,
+  "kneeamp": 27.9,
+  "tilt": 69.5
+ },
+ {
+  "hip": 50,
+  "knee": 88,
+  "kt": 0.18,
+  "surv": 2.1,
+  "hipamp": 25.7,
+  "kneeamp": 27.9,
+  "tilt": 72.8
+ },
+ {
+  "hip": 50,
+  "knee": 88,
+  "kt": 0.2,
+  "surv": 2.0,
+  "hipamp": 24.0,
+  "kneeamp": 27.9,
+  "tilt": 70.5
+ },
+ {
+  "hip": 50,
+  "knee": 92,
+  "kt": 0.1,
+  "surv": 2.1,
+  "hipamp": 24.5,
+  "kneeamp": 29.0,
+  "tilt": 73.3
+ },
+ {
+  "hip": 50,
+  "knee": 92,
+  "kt": 0.12,
+  "surv": 2.1,
+  "hipamp": 24.6,
+  "kneeamp": 29.0,
+  "tilt": 71.8
+ },
+ {
+  "hip": 50,
+  "knee": 92,
+  "kt": 0.14,
+  "surv": 2.0,
+  "hipamp": 24.2,
+  "kneeamp": 29.1,
+  "tilt": 71.2
+ },
+ {
+  "hip": 50,
+  "knee": 92,
+  "kt": 0.16,
+  "surv": 1.93,
+  "hipamp": 24.3,
+  "kneeamp": 29.1,
+  "tilt": 75.0
+ },
+ {
+  "hip": 50,
+  "knee": 92,
+  "kt": 0.18,
+  "surv": 2.1,
+  "hipamp": 25.7,
+  "kneeamp": 29.1,
+  "tilt": 70.3
+ },
+ {
+  "hip": 50,
+  "knee": 92,
+  "kt": 0.2,
+  "surv": 2.4,
+  "hipamp": 24.9,
+  "kneeamp": 29.1,
+  "tilt": 77.8
+ },
+ {
+  "hip": 50,
+  "knee": 96,
+  "kt": 0.1,
+  "surv": 2.4,
+  "hipamp": 25.1,
+  "kneeamp": 30.3,
+  "tilt": 81.2
+ },
+ {
+  "hip": 50,
+  "knee": 96,
+  "kt": 0.12,
+  "surv": 3.6,
+  "hipamp": 25.1,
+  "kneeamp": 30.7,
+  "tilt": 65.5
+ },
+ {
+  "hip": 50,
+  "knee": 96,
+  "kt": 0.14,
+  "surv": 2.53,
+  "hipamp": 25.2,
+  "kneeamp": 30.4,
+  "tilt": 68.0
+ },
+ {
+  "hip": 50,
+  "knee": 96,
+  "kt": 0.16,
+  "surv": 2.0,
+  "hipamp": 24.5,
+  "kneeamp": 29.7,
+  "tilt": 74.0
+ },
+ {
+  "hip": 50,
+  "knee": 96,
+  "kt": 0.18,
+  "surv": 1.93,
+  "hipamp": 25.1,
+  "kneeamp": 30.2,
+  "tilt": 76.4
+ },
+ {
+  "hip": 50,
+  "knee": 96,
+  "kt": 0.2,
+  "surv": 1.83,
+  "hipamp": 24.3,
+  "kneeamp": 30.3,
+  "tilt": 78.0
+ },
+ {
+  "hip": 50,
+  "knee": 100,
+  "kt": 0.1,
+  "surv": 2.53,
+  "hipamp": 24.6,
+  "kneeamp": 31.4,
+  "tilt": 72.6
+ },
+ {
+  "hip": 50,
+  "knee": 100,
+  "kt": 0.12,
+  "surv": 2.43,
+  "hipamp": 24.4,
+  "kneeamp": 31.4,
+  "tilt": 47.0
+ },
+ {
+  "hip": 50,
+  "knee": 100,
+  "kt": 0.14,
+  "surv": 2.37,
+  "hipamp": 24.8,
+  "kneeamp": 31.4,
+  "tilt": 45.5
+ },
+ {
+  "hip": 50,
+  "knee": 100,
+  "kt": 0.16,
+  "surv": 2.27,
+  "hipamp": 24.5,
+  "kneeamp": 31.4,
+  "tilt": 68.9
+ },
+ {
+  "hip": 50,
+  "knee": 100,
+  "kt": 0.18,
+  "surv": 2.63,
+  "hipamp": 24.0,
+  "kneeamp": 31.6,
+  "tilt": 43.2
+ },
+ {
+  "hip": 50,
+  "knee": 100,
+  "kt": 0.2,
+  "surv": 2.47,
+  "hipamp": 24.4,
+  "kneeamp": 31.6,
+  "tilt": 71.8
+ },
+ {
+  "hip": 52,
+  "knee": 84,
+  "kt": 0.1,
+  "surv": 1.7,
+  "hipamp": 25.1,
+  "kneeamp": 26.3,
+  "tilt": 65.0
+ },
+ {
+  "hip": 52,
+  "knee": 84,
+  "kt": 0.12,
+  "surv": 1.83,
+  "hipamp": 27.0,
+  "kneeamp": 26.5,
+  "tilt": 65.4
+ },
+ {
+  "hip": 52,
+  "knee": 84,
+  "kt": 0.14,
+  "surv": 1.7,
+  "hipamp": 25.7,
+  "kneeamp": 26.4,
+  "tilt": 68.2
+ },
+ {
+  "hip": 52,
+  "knee": 84,
+  "kt": 0.16,
+  "surv": 1.7,
+  "hipamp": 25.3,
+  "kneeamp": 26.7,
+  "tilt": 67.9
+ },
+ {
+  "hip": 52,
+  "knee": 84,
+  "kt": 0.18,
+  "surv": 1.73,
+  "hipamp": 25.7,
+  "kneeamp": 26.5,
+  "tilt": 71.4
+ },
+ {
+  "hip": 52,
+  "knee": 84,
+  "kt": 0.2,
+  "surv": 1.7,
+  "hipamp": 25.5,
+  "kneeamp": 26.8,
+  "tilt": 70.1
+ },
+ {
+  "hip": 52,
+  "knee": 88,
+  "kt": 0.1,
+  "surv": 1.77,
+  "hipamp": 25.8,
+  "kneeamp": 27.6,
+  "tilt": 76.4
+ },
+ {
+  "hip": 52,
+  "knee": 88,
+  "kt": 0.12,
+  "surv": 2.43,
+  "hipamp": 25.5,
+  "kneeamp": 27.8,
+  "tilt": 82.4
+ },
+ {
+  "hip": 52,
+  "knee": 88,
+  "kt": 0.14,
+  "surv": 1.9,
+  "hipamp": 25.6,
+  "kneeamp": 27.5,
+  "tilt": 78.4
+ },
+ {
+  "hip": 52,
+  "knee": 88,
+  "kt": 0.16,
+  "surv": 1.9,
+  "hipamp": 25.3,
+  "kneeamp": 27.5,
+  "tilt": 76.4
+ },
+ {
+  "hip": 52,
+  "knee": 88,
+  "kt": 0.18,
+  "surv": 1.8,
+  "hipamp": 25.7,
+  "kneeamp": 28.1,
+  "tilt": 79.9
+ },
+ {
+  "hip": 52,
+  "knee": 88,
+  "kt": 0.2,
+  "surv": 1.87,
+  "hipamp": 25.5,
+  "kneeamp": 27.4,
+  "tilt": 83.9
+ },
+ {
+  "hip": 52,
+  "knee": 92,
+  "kt": 0.1,
+  "surv": 1.93,
+  "hipamp": 25.1,
+  "kneeamp": 29.1,
+  "tilt": 77.8
+ },
+ {
+  "hip": 52,
+  "knee": 92,
+  "kt": 0.12,
+  "surv": 2.87,
+  "hipamp": 25.3,
+  "kneeamp": 29.1,
+  "tilt": 53.9
+ },
+ {
+  "hip": 52,
+  "knee": 92,
+  "kt": 0.14,
+  "surv": 2.97,
+  "hipamp": 25.0,
+  "kneeamp": 29.3,
+  "tilt": 46.4
+ },
+ {
+  "hip": 52,
+  "knee": 92,
+  "kt": 0.16,
+  "surv": 1.9,
+  "hipamp": 26.0,
+  "kneeamp": 29.0,
+  "tilt": 80.3
+ },
+ {
+  "hip": 52,
+  "knee": 92,
+  "kt": 0.18,
+  "surv": 1.83,
+  "hipamp": 25.0,
+  "kneeamp": 28.6,
+  "tilt": 77.6
+ },
+ {
+  "hip": 52,
+  "knee": 92,
+  "kt": 0.2,
+  "surv": 1.87,
+  "hipamp": 25.6,
+  "kneeamp": 29.1,
+  "tilt": 82.7
+ },
+ {
+  "hip": 52,
+  "knee": 96,
+  "kt": 0.1,
+  "surv": 2.03,
+  "hipamp": 25.6,
+  "kneeamp": 30.3,
+  "tilt": 72.3
+ },
+ {
+  "hip": 52,
+  "knee": 96,
+  "kt": 0.12,
+  "surv": 2.4,
+  "hipamp": 26.6,
+  "kneeamp": 30.3,
+  "tilt": 83.1
+ },
+ {
+  "hip": 52,
+  "knee": 96,
+  "kt": 0.14,
+  "surv": 1.93,
+  "hipamp": 25.8,
+  "kneeamp": 30.2,
+  "tilt": 78.8
+ },
+ {
+  "hip": 52,
+  "knee": 96,
+  "kt": 0.16,
+  "surv": 4.4,
+  "hipamp": 25.5,
+  "kneeamp": 30.4,
+  "tilt": 55.5
+ },
+ {
+  "hip": 52,
+  "knee": 96,
+  "kt": 0.18,
+  "surv": 2.4,
+  "hipamp": 25.7,
+  "kneeamp": 30.2,
+  "tilt": 79.6
+ },
+ {
+  "hip": 52,
+  "knee": 96,
+  "kt": 0.2,
+  "surv": 2.6,
+  "hipamp": 25.3,
+  "kneeamp": 30.2,
+  "tilt": 70.2
+ },
+ {
+  "hip": 52,
+  "knee": 100,
+  "kt": 0.1,
+  "surv": 2.2,
+  "hipamp": 25.5,
+  "kneeamp": 31.5,
+  "tilt": 71.7
+ },
+ {
+  "hip": 52,
+  "knee": 100,
+  "kt": 0.12,
+  "surv": 2.3,
+  "hipamp": 25.3,
+  "kneeamp": 31.4,
+  "tilt": 75.3
+ },
+ {
+  "hip": 52,
+  "knee": 100,
+  "kt": 0.14,
+  "surv": 1.8,
+  "hipamp": 25.2,
+  "kneeamp": 31.4,
+  "tilt": 83.6
+ },
+ {
+  "hip": 52,
+  "knee": 100,
+  "kt": 0.16,
+  "surv": 2.07,
+  "hipamp": 25.3,
+  "kneeamp": 31.5,
+  "tilt": 70.1
+ },
+ {
+  "hip": 52,
+  "knee": 100,
+  "kt": 0.18,
+  "surv": 3.97,
+  "hipamp": 25.2,
+  "kneeamp": 31.6,
+  "tilt": 79.5
+ },
+ {
+  "hip": 52,
+  "knee": 100,
+  "kt": 0.2,
+  "surv": 2.6,
+  "hipamp": 25.2,
+  "kneeamp": 31.6,
+  "tilt": 41.1
+ }
+]
