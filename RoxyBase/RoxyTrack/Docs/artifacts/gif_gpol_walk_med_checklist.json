@@ -1,0 +1,26 @@
+{
+ "frames": 58,
+ "survival_s": 1.93,
+ "mpjpe": 0.277,
+ "flight_frac": 0.069,
+ "ncon_pol": 3.59,
+ "ncon_ref": 2.22,
+ "root_disp_policy": 0.966,
+ "root_disp_ref": 0.231,
+ "root_progress_frac": 4.19,
+ "root_cos_dir": 1.0,
+ "foot_slide_mps_mean": 0.223,
+ "max_consecutive_no_contact": 4,
+ "zero_contact_frac": 0.069,
+ "frozen": false,
+ "checklist": {
+  "root_direction_ok": true,
+  "foot_slide_ok": true,
+  "contact_continuity_ok": false,
+  "flight_le_10pct": true,
+  "fingers_present_in_data": true,
+  "not_frozen": true
+ },
+ "gif": "gif_gpol_walk_med.gif",
+ "gif_frames": 20
+}

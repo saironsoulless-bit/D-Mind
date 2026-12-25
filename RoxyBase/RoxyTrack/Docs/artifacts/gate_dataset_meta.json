@@ -1,0 +1,9 @@
+{
+ "n_total": 12006,
+ "n_idle": 6003,
+ "n_walk": 6003,
+ "thr": 0.4,
+ "shape": "smooth",
+ "teacher": "gate policy: g*BC + (1-g)*q_rest_work, g=smoothstep(clip(|ref_v_xz|/0.40,0,1))",
+ "note": "supervised distillation on gate rollouts (idle+walk 50/50)"
+}
