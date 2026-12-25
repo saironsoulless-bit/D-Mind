@@ -865,3 +865,17 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   в _eval_velocity_gate использовал obs[209:212]; найти точный offset: rv1 найден на 101? (в предыдущей проверке — obs[101:104]=rv). ВАЖНО: уточнить offset!)
   gate = clip(ref_speed/thr,0,1); action = g·BC + (1-g)·q_rest_work. Предварительно (base=zero): thr .05 → WALKING .057, IDLE ok .88, STAND 5.00;
   thr .15 → WALKING .120 (frozen 1). С base=q_rest_work — в работе.
+
+## Ход 46 (12-25, 20:30): ИТОГ supervised distillation + План Б (velocity gate)
+- ФАЗЫ 1–2 УДАЛИСЬ (distill_policy.pt): idle 12.03 с от f0 (MPJPE .009, ncon 6/6, ok .88, падений 0/50 на случайных стартах, margin .0962 — крен ушёл);
+  walk WALKING .032 frozen 0 gait .659 cos median .917 (BC .914); STAND_work 5.00 frac 1.00. Одна сеть «стоит и ходит» на уровне BC.
+  GIF distill_idle_best 12.67с .009 slide .002 — все галки ✓; idle_med 7.33с .010.
+- ФАЗА 3 PPO fine-tune σ=.005: ПРОВАЛ — на 100k STAND 1.53, IDLE 1.32/.129/ok .06, WALKING .025; KL .56–4.65 при цели .08
+  (при σ=.005 KL-цель недостижима). Остановлен.
+- ПЛАН Б velocity gate: g=clip(|ref_v_xz|/thr,0,1), ref_v=obs[209:212]; action=g·BC+(1−g)·q_rest_work.
+  ref speed idle .002 (p90 .004), walk .122. Порог .3: WALKING .107 (2.9× лучше BC), IDLE .011 ok .88, STAND 5.00 frac 1.00, frozen 0, gait .650;
+  displacement-only walking .096, gait .640, surv 1.01, MPJPE .135, flight .082, frozen 0.
+  GIF gate_idle_best 12.67с .009 ncon 6/6 slide .001 — все ✓; gate_walk_best A317 f53 1.63с .152 cos .98 slide .438 max_nc 2.
+  ЧЕСТНО: gate — decision-функционал (не learned). Цель WALKING ≥.5 НЕ достигнута (.107).
+- Docs/DISTILLATION_FINAL.md + DISTILLATION_REPORT.md; артефакты Docs/artifacts (distill_*, gif_distill_*, ppo_ft*, velocity_gate*, gif_gate_*).
+- Коммиты: 8f397be4 (distill), cc295e50 (final + gate).
