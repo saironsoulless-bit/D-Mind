@@ -97,3 +97,14 @@ gate_walk_best A317 f53 1.63 с .152 cos .98 slide .438 max_nc 2; gate_walk_med 
 `velocity_gate_work_eval.json`, `velocity_gate_eval.json`, `gif_gate_*` (4 GIF + чек-листы).
 Код: `distill_collect.py`, `distill_train.py`, `eval_distill.py`, `eval_distill_walk.py`, `world_com.py`,
 экспортёр с `--gate_thr`.
+
+## Фиксация формулировок (приказ 12-25 21:10)
+
+- **PPO при σ=.005 арифметически невозможен**: KL ≈ (Δμ/σ)²/2; при σ=.005 даже сдвиг среднего на 0.003 рад даёт KL ≈ 0.18 > цели 0.08.
+  В ране `ppo_ft` (фаза 3) фактический KL был 0.56–4.65 при цели 0.08 → early-stop рвал минибатчи, политика дрейфовала и idle рухнул
+  (12.03 с → 1.32 с). Приказ: **не запускать PPO при σ<0.01; не «ещё 200k σ=.005»**.
+- **Velocity gate — decision-функционал, не политика, но даёт результат**: `g=clip(|ref_v_xz|/thr,0,1)` из obs[209:212],
+  `action = g·BC + (1−g)·q_rest_work`. Это не выученная сеть, а переключатель; эталон для сравнения (thr=.3):
+  WALKING .107, idle .011 (ok .88), STAND_work 5.00 (frac 1.00), frozen 0.
+- **Рабочая база «стоит и ходит» (не трогать)**: `distill_policy.pt` (idle 12.03 с, MPJPE .009, ncon 6/6) + velocity gate thr=.3
+  (WALKING .107). Обе — эталон для следующих ранов.
