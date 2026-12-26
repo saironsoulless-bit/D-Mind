@@ -1,0 +1,5 @@
+﻿p='ppo_vel_shape_stage2.py'; s=open(p,encoding='utf-8').read()
+s=s.replace("    ap.add_argument('--clip_mode', default='stand')","    ap.add_argument('--clip_mode', default='stand')\n    ap.add_argument('--w_vel', type=float, default=1.0)\n    ap.add_argument('--w_lift', type=float, default=0.4)\n    ap.add_argument('--w_gait', type=float, default=0.4)\n    ap.add_argument('--w_ds', type=float, default=0.4)\n    ap.add_argument('--w_up', type=float, default=0.6)\n    ap.add_argument('--w_alive', type=float, default=0.5)\n    ap.add_argument('--lift_target', type=float, default=0.07)")
+s=s.replace("    P.W_VEL = 1.0; P.W_UP = 0.6; P.W_GAIT = 0.4; P.W_LIFT = 0.4; P.W_DS = 0.4; P.W_ALIVE = 0.5","    P.W_VEL = args.w_vel; P.W_UP = args.w_up; P.W_GAIT = args.w_gait; P.W_LIFT = args.w_lift; P.W_DS = args.w_ds; P.W_ALIVE = args.w_alive; P.LIFT_TARGET = args.lift_target")
+open(p,'w',encoding='utf-8').write(s); print('stage2 patched with weight args')
+import ast; ast.parse(s)

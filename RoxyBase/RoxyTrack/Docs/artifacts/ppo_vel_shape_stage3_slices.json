@@ -1,0 +1,98 @@
+[
+ {
+  "step": 51200,
+  "surv_mean": 3.77,
+  "vfwd_mean": 0.148,
+  "tilt_mean": 11.4,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 2.0,
+  "foot_lift_max": 0.022,
+  "dist_mean": 0.56,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 100352,
+  "surv_mean": 4.0,
+  "vfwd_mean": 0.138,
+  "tilt_mean": 8.6,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 2.0,
+  "foot_lift_max": 0.02,
+  "dist_mean": 0.55,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 151552,
+  "surv_mean": 3.93,
+  "vfwd_mean": 0.148,
+  "tilt_mean": 11.2,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 2.0,
+  "foot_lift_max": 0.02,
+  "dist_mean": 0.58,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 200704,
+  "surv_mean": 4.97,
+  "vfwd_mean": -0.007,
+  "tilt_mean": 11.3,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 2.0,
+  "foot_lift_max": 0.017,
+  "dist_mean": 0.08,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 251904,
+  "surv_mean": 4.97,
+  "vfwd_mean": -0.003,
+  "tilt_mean": 10.6,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 2.0,
+  "foot_lift_max": 0.015,
+  "dist_mean": 0.07,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 301056,
+  "surv_mean": 2.93,
+  "vfwd_mean": 0.192,
+  "tilt_mean": 8.3,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 2.0,
+  "foot_lift_max": 0.013,
+  "dist_mean": 0.55,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 350208,
+  "surv_mean": 1.93,
+  "vfwd_mean": 0.307,
+  "tilt_mean": 9.0,
+  "gait_cycle_frac": 0.0,
+  "alt_mean": 0.0,
+  "foot_lift_max": 0.008,
+  "dist_mean": 0.57,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 399360,
+  "surv_mean": 2.07,
+  "vfwd_mean": 0.296,
+  "tilt_mean": 9.2,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 1.0,
+  "foot_lift_max": 0.009,
+  "dist_mean": 0.59,
+  "frozen_frac": 0.0,
+  "success": false
+ }
+]

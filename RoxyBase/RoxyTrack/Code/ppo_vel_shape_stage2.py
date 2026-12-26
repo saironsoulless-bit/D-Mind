@@ -37,9 +37,16 @@ def main():
     ap.add_argument('--eval_every', type=int, default=50000)
     ap.add_argument('--eval_ep', type=int, default=10)
     ap.add_argument('--clip_mode', default='stand')
+    ap.add_argument('--w_vel', type=float, default=1.0)
+    ap.add_argument('--w_lift', type=float, default=0.4)
+    ap.add_argument('--w_gait', type=float, default=0.4)
+    ap.add_argument('--w_ds', type=float, default=0.4)
+    ap.add_argument('--w_up', type=float, default=0.6)
+    ap.add_argument('--w_alive', type=float, default=0.5)
+    ap.add_argument('--lift_target', type=float, default=0.07)
     args = ap.parse_args()
     # перебалансировка shaping для стадии 2
-    P.W_VEL = 1.0; P.W_UP = 0.6; P.W_GAIT = 0.4; P.W_LIFT = 0.4; P.W_DS = 0.4; P.W_ALIVE = 0.5
+    P.W_VEL = args.w_vel; P.W_UP = args.w_up; P.W_GAIT = args.w_gait; P.W_LIFT = args.w_lift; P.W_DS = args.w_ds; P.W_ALIVE = args.w_alive; P.LIFT_TARGET = args.lift_target
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = P.RoxyTrackEnv(); r = env.ensure_reflex(True, True)
