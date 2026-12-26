@@ -1,0 +1,243 @@
+{
+ "ckpt": "ppo_torque_vel_ck200k.pt",
+ "n": 21,
+ "surv_mean": 1.14,
+ "vfwd_mean": -0.17,
+ "tilt_mean": 18.8,
+ "gait_cycle_frac": 0.86,
+ "dist_mean": 0.591,
+ "gt2": 1,
+ "episodes": [
+  {
+   "clip_id": "1/data/dataset-1_walk-back_not-confident_001",
+   "surv_s": 0.7,
+   "vfwd_mean": -0.418,
+   "tilt_mean": 16.8,
+   "dist_m": 0.305,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.823,
+   "frozen": false
+  },
+  {
+   "clip_id": "ondataset-1/data/dataset-1_walk-back_sad_001",
+   "surv_s": 1.23,
+   "vfwd_mean": -0.457,
+   "tilt_mean": 15.4,
+   "dist_m": 0.594,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.587,
+   "frozen": false
+  },
+  {
+   "clip_id": "iondataset-2/data/dataset-2_walk_elderly_016",
+   "surv_s": 0.77,
+   "vfwd_mean": 0.625,
+   "tilt_mean": 22.9,
+   "dist_m": 0.481,
+   "alt": 2,
+   "gait_cycle": true,
+   "h_min": 0.706,
+   "frozen": false
+  },
+  {
+   "clip_id": "dataset-1/data/dataset-1_walk-back_proud_001",
+   "surv_s": 1.03,
+   "vfwd_mean": -0.898,
+   "tilt_mean": 19.2,
+   "dist_m": 0.983,
+   "alt": 3,
+   "gait_cycle": true,
+   "h_min": 0.567,
+   "frozen": false
+  },
+  {
+   "clip_id": "-Motiondataset-1/data/dataset-1_walk_sad_001",
+   "surv_s": 0.73,
+   "vfwd_mean": 0.57,
+   "tilt_mean": 31.1,
+   "dist_m": 0.411,
+   "alt": 0,
+   "gait_cycle": false,
+   "h_min": 0.547,
+   "frozen": false
+  },
+  {
+   "clip_id": "ondataset-1/data/dataset-1_walk-back_old_001",
+   "surv_s": 1.03,
+   "vfwd_mean": -0.745,
+   "tilt_mean": 14.4,
+   "dist_m": 0.869,
+   "alt": 2,
+   "gait_cycle": true,
+   "h_min": 0.58,
+   "frozen": false
+  },
+  {
+   "clip_id": "otiondataset-1/data/dataset-1_walk_proud_001",
+   "surv_s": 0.77,
+   "vfwd_mean": 0.62,
+   "tilt_mean": 17.6,
+   "dist_m": 0.545,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.679,
+   "frozen": false
+  },
+  {
+   "clip_id": "ataset-1/data/dataset-1_walk-right_proud_001",
+   "surv_s": 1.33,
+   "vfwd_mean": -0.502,
+   "tilt_mean": 23.6,
+   "dist_m": 0.751,
+   "alt": 2,
+   "gait_cycle": true,
+   "h_min": 0.599,
+   "frozen": false
+  },
+  {
+   "clip_id": "aset-1/data/dataset-1_walk-back_childish_001",
+   "surv_s": 0.67,
+   "vfwd_mean": -0.632,
+   "tilt_mean": 19.6,
+   "dist_m": 0.439,
+   "alt": 0,
+   "gait_cycle": false,
+   "h_min": 0.566,
+   "frozen": false
+  },
+  {
+   "clip_id": "-Motiondataset-1/data/dataset-1_walk_sad_002",
+   "surv_s": 0.9,
+   "vfwd_mean": 0.694,
+   "tilt_mean": 15.9,
+   "dist_m": 0.68,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.571,
+   "frozen": false
+  },
+  {
+   "clip_id": "CMU_MoCap/074/74_06",
+   "surv_s": 0.73,
+   "vfwd_mean": 0.201,
+   "tilt_mean": 19.1,
+   "dist_m": 0.139,
+   "alt": 2,
+   "gait_cycle": true,
+   "h_min": 0.779,
+   "frozen": false
+  },
+  {
+   "clip_id": "CMU_MoCap/090/90_14",
+   "surv_s": 0.93,
+   "vfwd_mean": 0.385,
+   "tilt_mean": 8.1,
+   "dist_m": 0.383,
+   "alt": 2,
+   "gait_cycle": true,
+   "h_min": 0.828,
+   "frozen": false
+  },
+  {
+   "clip_id": "nd_head_090_R_walk_ff_start_360_R_001/A478_M",
+   "surv_s": 0.9,
+   "vfwd_mean": -0.608,
+   "tilt_mean": 14.3,
+   "dist_m": 0.549,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.781,
+   "frozen": false
+  },
+  {
+   "clip_id": "Uniform/230302/walk_ff_stop_360_R_002/A235_M",
+   "surv_s": 1.9,
+   "vfwd_mean": -0.511,
+   "tilt_mean": 14.3,
+   "dist_m": 0.799,
+   "alt": 2,
+   "gait_cycle": true,
+   "h_min": 0.638,
+   "frozen": false
+  },
+  {
+   "clip_id": "216/lift_crate_walk_ff_loop_360_R_003/A202_M",
+   "surv_s": 2.67,
+   "vfwd_mean": -0.352,
+   "tilt_mean": 23.0,
+   "dist_m": 1.0,
+   "alt": 3,
+   "gait_cycle": true,
+   "h_min": 0.625,
+   "frozen": false
+  },
+  {
+   "clip_id": "niform/220713/walk_sideway_135_loop_001/A024",
+   "surv_s": 1.37,
+   "vfwd_mean": -0.352,
+   "tilt_mean": 12.9,
+   "dist_m": 0.56,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.673,
+   "frozen": false
+  },
+  {
+   "clip_id": "Uniform/230223/walk_arc_cw_stop_R_002/A216_M",
+   "surv_s": 1.33,
+   "vfwd_mean": -0.442,
+   "tilt_mean": 21.8,
+   "dist_m": 0.817,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.561,
+   "frozen": false
+  },
+  {
+   "clip_id": "/injured_torso_walk_ff_loop_315_R_002/A339_M",
+   "surv_s": 1.07,
+   "vfwd_mean": 0.569,
+   "tilt_mean": 25.0,
+   "dist_m": 0.594,
+   "alt": 1,
+   "gait_cycle": true,
+   "h_min": 0.574,
+   "frozen": false
+  },
+  {
+   "clip_id": "/dance_hiphop_camel_walk_360_R_fast_003/A317",
+   "surv_s": 1.1,
+   "vfwd_mean": -0.51,
+   "tilt_mean": 27.3,
+   "dist_m": 0.597,
+   "alt": 3,
+   "gait_cycle": true,
+   "h_min": 0.595,
+   "frozen": false
+  },
+  {
+   "clip_id": "omaUniform/220705/Stop_forward_Walk_001/A018",
+   "surv_s": 1.1,
+   "vfwd_mean": -0.813,
+   "tilt_mean": 24.1,
+   "dist_m": 0.906,
+   "alt": 2,
+   "gait_cycle": true,
+   "h_min": 0.603,
+   "frozen": false
+  },
+  {
+   "clip_id": "maUniform/230713/hifive_walking_R_003/A432_M",
+   "surv_s": 1.73,
+   "vfwd_mean": 0.002,
+   "tilt_mean": 9.3,
+   "dist_m": 0.012,
+   "alt": 0,
+   "gait_cycle": false,
+   "h_min": 0.862,
+   "frozen": true
+  }
+ ]
+}
