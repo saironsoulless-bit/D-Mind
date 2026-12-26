@@ -1,0 +1,6 @@
+﻿p='g1_evidence.py'; s=open(p,encoding='utf-8').read()
+s=s.replace("'right_shoulder_pitch_link', 'right_elbow_link', 'right_wrist_roll_link', 'head']","'right_shoulder_pitch_link', 'right_elbow_link', 'right_wrist_roll_link']")
+s=s.replace("""        bodies={n: env.d.xpos[env.m.body(n).id].copy().tolist() for n in BODY_NAMES if env.m.body(n).id >= 0},""","""        bodies={n: env.d.xpos[env.m.body(n).id].copy().tolist() for n in BODY_NAMES if _has_body(env, n)},""")
+s=s.replace("def rollout(env, actor, frames_max=150):","def _has_body(env, n):\n    try:\n        return bool(env.m.body(n).id >= 0)\n    except Exception:\n        return False\n\n\ndef rollout(env, actor, frames_max=150):")
+s=s.replace("            ('torso_link', 'head')]","            ('torso_link', 'waist_yaw_link')]")
+open(p,'w',encoding='utf-8').write(s); print('patched')

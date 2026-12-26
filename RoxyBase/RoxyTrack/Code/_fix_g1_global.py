@@ -1,0 +1,4 @@
+﻿p='g1_ppo.py'; s=open(p,encoding='utf-8').read()
+s=s.replace("    env = G1Env(alpha=args.alpha)\n    global W_ALIVE, W_VEL, W_UP, W_GAIT, FALL_PEN\n    W_ALIVE, W_VEL, W_UP, W_GAIT, FALL_PEN = args.w_alive, args.w_vel, args.w_up, args.w_gait, args.fall_pen\n","    env = G1Env(alpha=args.alpha)\n")
+s=s.replace("    args = ap.parse_args()\n    torch.manual_seed(args.seed); np.random.seed(args.seed)\n    rng = np.random.default_rng(args.seed)\n    env = G1Env(alpha=args.alpha)","    args = ap.parse_args()\n    global W_ALIVE, W_VEL, W_UP, W_GAIT, FALL_PEN\n    W_ALIVE, W_VEL, W_UP, W_GAIT, FALL_PEN = args.w_alive, args.w_vel, args.w_up, args.w_gait, args.fall_pen\n    torch.manual_seed(args.seed); np.random.seed(args.seed)\n    rng = np.random.default_rng(args.seed)\n    env = G1Env(alpha=args.alpha)")
+open(p,'w',encoding='utf-8').write(s); print('moved global')

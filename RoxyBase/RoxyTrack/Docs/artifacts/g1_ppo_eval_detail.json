@@ -1,0 +1,72 @@
+[
+ {
+  "ep": 0,
+  "steps": 42,
+  "surv": 1.4,
+  "vfwd_mean": 0.469,
+  "vfwd_max": 1.156,
+  "tilt_mean": 15.1,
+  "tilt_end": 57.3,
+  "h_end": 0.495,
+  "alt": 4,
+  "lonly": 2,
+  "ronly": 5,
+  "x_end": 0.665
+ },
+ {
+  "ep": 1,
+  "steps": 42,
+  "surv": 1.4,
+  "vfwd_mean": 0.469,
+  "vfwd_max": 1.156,
+  "tilt_mean": 15.1,
+  "tilt_end": 57.3,
+  "h_end": 0.495,
+  "alt": 4,
+  "lonly": 2,
+  "ronly": 5,
+  "x_end": 0.665
+ },
+ {
+  "ep": 2,
+  "steps": 42,
+  "surv": 1.4,
+  "vfwd_mean": 0.469,
+  "vfwd_max": 1.156,
+  "tilt_mean": 15.1,
+  "tilt_end": 57.3,
+  "h_end": 0.495,
+  "alt": 4,
+  "lonly": 2,
+  "ronly": 5,
+  "x_end": 0.665
+ },
+ {
+  "ep": 3,
+  "steps": 42,
+  "surv": 1.4,
+  "vfwd_mean": 0.469,
+  "vfwd_max": 1.156,
+  "tilt_mean": 15.1,
+  "tilt_end": 57.3,
+  "h_end": 0.495,
+  "alt": 4,
+  "lonly": 2,
+  "ronly": 5,
+  "x_end": 0.665
+ },
+ {
+  "ep": 4,
+  "steps": 42,
+  "surv": 1.4,
+  "vfwd_mean": 0.469,
+  "vfwd_max": 1.156,
+  "tilt_mean": 15.1,
+  "tilt_end": 57.3,
+  "h_end": 0.495,
+  "alt": 4,
+  "lonly": 2,
+  "ronly": 5,
+  "x_end": 0.665
+ }
+]
