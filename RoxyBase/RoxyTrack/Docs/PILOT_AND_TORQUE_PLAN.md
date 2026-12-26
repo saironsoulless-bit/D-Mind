@@ -57,3 +57,14 @@
 ## 5. Не делать (соблюдено)
 не «ещё 400k» с position+α; не возвращать lateral/yaw/curriculum/CPG-без-abduction/tracking-термы; не менять MVP,
 obs 219, физику (кроме torque-переделки), slide; не обещать «завтра ходит».
+
+## ПОПРАВКА / ФИНАЛ (2026-12-26 19:55, ход 52)
+
+**Torque-actuators в MuJoCo сделаны и проверены: роста НЕТ.** `roxy_track_v3_torque.xml` (48 motor, те же forcerange),
+`torque_env.py` (ctrl=Нм, per-substep PD, 128 подшагов → эквивалент position 5.00с/.863), `ppo_torque_vel.py`
+(residual τ, init=gate_policy через PD-базу), 400k: final surv **1.14 с**, vfwd **−.171**, gait .86, **>2 с — 1/21**;
+baseline (residual=0) surv **1.26 с** → PPO не улучшил старт. KL median .053, но скачки до 30.6, lr у пола.
+**Это окончательный аргумент за промышленный стек** (пилот Isaac Lab/MuJoCo Playground). На этом железе пилот
+не запускается: GTX 1060 3GB, CUDA недоступна, WSL нет, Python 3.14+torch CPU — нужен Linux/WSL2+RTX или облако.
+Если и промышленный стек не даст ≥3 с — разбирать Roxy-модель/датасет/ретаргет (отдельный этап).
+См. TORQUE_ACTUATORS_REPORT.md, PILOT_AND_TORQUE_PLAN.md.
