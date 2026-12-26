@@ -1,0 +1,74 @@
+[
+ {
+  "clip": "ta/dataset-1_walk-back_not-confident_001",
+  "hip_max": 48.850426408539654,
+  "hip_rms": 15.28632362761528,
+  "knee_max": 35.092736644082976,
+  "knee_rms": 10.719608271365523,
+  "ankle_max": 2.534677876700428,
+  "ankle_rms": 0.7787483778734288,
+  "toe_max": 118.74008146556261,
+  "ratio": 1.9790013577593768,
+  "argmax": "Left_Toe_X"
+ },
+ {
+  "clip": "taset-1/data/dataset-1_walk-back_sad_001",
+  "hip_max": 2086.7410221013947,
+  "hip_rms": 205.9976506058914,
+  "knee_max": 1146.1326299490029,
+  "knee_rms": 106.15447327962981,
+  "ankle_max": 56.01887261524213,
+  "ankle_rms": 6.818831527530987,
+  "toe_max": 400.62440480972504,
+  "ratio": 6.6770734134954175,
+  "argmax": "Left_Toe_X"
+ },
+ {
+  "clip": "ataset-2/data/dataset-2_walk_elderly_016",
+  "hip_max": 74.46712236934984,
+  "hip_rms": 24.671985106030537,
+  "knee_max": 49.06530608831794,
+  "knee_rms": 18.40699691717845,
+  "ankle_max": 1.2629346065862674,
+  "ankle_rms": 0.38411313072108505,
+  "toe_max": 52.15627267162722,
+  "ratio": 0.869271211193787,
+  "argmax": "Left_Toe_X"
+ },
+ {
+  "clip": "set-1/data/dataset-1_walk-back_proud_001",
+  "hip_max": 841.0572054329688,
+  "hip_rms": 45.79462856463274,
+  "knee_max": 643.4171136861464,
+  "knee_rms": 34.87258619935927,
+  "ankle_max": 5.378267922537646,
+  "ankle_rms": 0.6224206959068113,
+  "toe_max": 129.74317969485674,
+  "ratio": 2.1623863282476123,
+  "argmax": "Left_Toe_X"
+ },
+ {
+  "clip": "iondataset-1/data/dataset-1_walk_sad_001",
+  "hip_max": 732.5148124948898,
+  "hip_rms": 50.74883603759257,
+  "knee_max": 268.10924531479276,
+  "knee_rms": 22.348101426300328,
+  "ankle_max": 122.63070023592454,
+  "ankle_rms": 8.821709420949656,
+  "toe_max": 262.7154174128992,
+  "ratio": 4.378590290214987,
+  "argmax": "Left_Toe_X"
+ },
+ {
+  "clip": "taset-1/data/dataset-1_walk-back_old_001",
+  "hip_max": 46.50152190670108,
+  "hip_rms": 20.275302694606555,
+  "knee_max": 28.950678551238376,
+  "knee_rms": 11.108323364967848,
+  "ankle_max": 0.9663652599238813,
+  "ankle_rms": 0.32199786131554414,
+  "toe_max": 41.01546321988377,
+  "ratio": 1.3837272166361863,
+  "argmax": "Right_Toe_X"
+ }
+]

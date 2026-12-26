@@ -1,0 +1,44 @@
+{
+ "pd_ref": [
+  {
+   "clip": "ta/dataset-1_walk-back_not-confident_001",
+   "surv": 1.3,
+   "dist": 0.615
+  },
+  {
+   "clip": "ataset-2/data/dataset-2_walk_elderly_016",
+   "surv": 0.93,
+   "dist": 0.708
+  },
+  {
+   "clip": "taset-1/data/dataset-1_walk-back_old_001",
+   "surv": 0.77,
+   "dist": 0.777
+  },
+  {
+   "clip": "CMU_MoCap/074/74_06",
+   "surv": 1.17,
+   "dist": 0.665
+  },
+  {
+   "clip": "ured_torso_walk_ff_loop_315_R_002/A339_M",
+   "surv": 1.3,
+   "dist": 0.529
+  }
+ ],
+ "mass": 96.74080499999998,
+ "com_height": 0.8332946191661669,
+ "forcerange_hip": 750.0,
+ "forcerange_knee": 450.0,
+ "forcerange_ankle": 250.0,
+ "support": {
+  "x": [
+   -0.13080541769298856,
+   0.16195892395723863
+  ],
+  "z": [
+   -0.09787803825098895,
+   0.12456377147369485
+  ]
+ }
+}
