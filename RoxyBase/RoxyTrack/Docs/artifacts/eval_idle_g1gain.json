@@ -1,0 +1,128 @@
+{
+ "g1gain": {
+  "n_ep": 3,
+  "surv_mean": 5.75,
+  "surv_std": 4.71,
+  "mpjpe_mean": 0.01,
+  "mpjpe_p50": 0.01,
+  "ncon_mean": 6.0,
+  "idle_track_ok": 0.67,
+  "full_clip_from_f0": {
+   "steps": 361,
+   "surv_s": 12.03,
+   "mpjpe": 0.01,
+   "flight": 0.0,
+   "ncon_pol": 6.0,
+   "tilt_mean": 9.68,
+   "margin_mean": 0.0986,
+   "margin_min": 0.0925,
+   "root_disp": 0.011,
+   "ref_disp": 0.001,
+   "h_end": 0.862
+  },
+  "per_ep": [
+   {
+    "steps": 361,
+    "surv_s": 12.03,
+    "mpjpe": 0.01,
+    "flight": 0.0,
+    "ncon_pol": 6.0,
+    "tilt_mean": 9.68,
+    "margin_mean": 0.0986,
+    "margin_min": 0.0925,
+    "root_disp": 0.011,
+    "ref_disp": 0.001,
+    "h_end": 0.862
+   },
+   {
+    "steps": 21,
+    "surv_s": 0.7,
+    "mpjpe": 0.009,
+    "flight": 0.0,
+    "ncon_pol": 6.0,
+    "tilt_mean": 9.68,
+    "margin_mean": 0.099,
+    "margin_min": 0.0955,
+    "root_disp": 0.009,
+    "ref_disp": 0.001,
+    "h_end": 0.862
+   },
+   {
+    "steps": 136,
+    "surv_s": 4.53,
+    "mpjpe": 0.01,
+    "flight": 0.0,
+    "ncon_pol": 6.0,
+    "tilt_mean": 9.67,
+    "margin_mean": 0.0988,
+    "margin_min": 0.0969,
+    "root_disp": 0.005,
+    "ref_disp": 0.004,
+    "h_end": 0.862
+   }
+  ]
+ },
+ "orig": {
+  "n_ep": 3,
+  "surv_mean": 5.75,
+  "surv_std": 4.71,
+  "mpjpe_mean": 0.011,
+  "mpjpe_p50": 0.01,
+  "ncon_mean": 6.0,
+  "idle_track_ok": 0.67,
+  "full_clip_from_f0": {
+   "steps": 361,
+   "surv_s": 12.03,
+   "mpjpe": 0.009,
+   "flight": 0.0,
+   "ncon_pol": 6.0,
+   "tilt_mean": 9.86,
+   "margin_mean": 0.0962,
+   "margin_min": 0.0921,
+   "root_disp": 0.009,
+   "ref_disp": 0.001,
+   "h_end": 0.863
+  },
+  "per_ep": [
+   {
+    "steps": 361,
+    "surv_s": 12.03,
+    "mpjpe": 0.009,
+    "flight": 0.0,
+    "ncon_pol": 6.0,
+    "tilt_mean": 9.86,
+    "margin_mean": 0.0962,
+    "margin_min": 0.0921,
+    "root_disp": 0.009,
+    "ref_disp": 0.001,
+    "h_end": 0.863
+   },
+   {
+    "steps": 21,
+    "surv_s": 0.7,
+    "mpjpe": 0.01,
+    "flight": 0.0,
+    "ncon_pol": 6.0,
+    "tilt_mean": 9.26,
+    "margin_mean": 0.1032,
+    "margin_min": 0.0974,
+    "root_disp": 0.011,
+    "ref_disp": 0.001,
+    "h_end": 0.863
+   },
+   {
+    "steps": 136,
+    "surv_s": 4.53,
+    "mpjpe": 0.015,
+    "flight": 0.0,
+    "ncon_pol": 6.0,
+    "tilt_mean": 9.76,
+    "margin_mean": 0.097,
+    "margin_min": 0.0914,
+    "root_disp": 0.011,
+    "ref_disp": 0.004,
+    "h_end": 0.863
+   }
+  ]
+ }
+}
