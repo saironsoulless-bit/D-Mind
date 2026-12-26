@@ -14,11 +14,25 @@ from ppo_vel import VelRoll, yaw_of, OBS_DIM
 ROOT = r'D:\Mind\SAIRON\RoxyBase\RoxyTrack'; BC = os.path.join(ROOT, 'Data', 'bc'); PLAYER = os.path.join(ROOT, 'Player')
 
 
+class NormWrap:
+    """Обёртка нормализованной политики: ctrl = q_work + alpha*a."""
+    def __init__(self, pol, qw, alpha):
+        self.pol = pol; self.qw = qw; self.alpha = float(alpha); self.asat = []
+    def __call__(self, x):
+        a = self.pol(x)
+        self.asat.append(float((a.abs() > 0.5).float().mean()))
+        return torch.as_tensor(self.qw, dtype=torch.float32) + self.alpha * a
+
+
 def load_pol(path):
     ck = torch.load(path, weights_only=False)
     pol = Policy(ck['obs_dim'], ck['act_dim'], ck.get('hidden', 256))
     pol.load_state_dict({k: v for k, v in ck['state_dict'].items() if not k.startswith('log_std')}, strict=False)
-    pol.eval(); return pol, ck
+    pol.eval()
+    if ck.get('alpha'):
+        qw = np.load(os.path.join(BC, 'q_rest_work.npy')).astype(np.float32)
+        return NormWrap(pol, qw, ck['alpha']), ck
+    return pol, ck
 
 
 def run_episode(env, pol, row, rng, record=False):
