@@ -9,12 +9,16 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import roxy_model
 
-G1GAIN_XML = os.path.join(HERE, 'roxy_track_v3_g1gain.xml')
+G1GAIN_XML = os.path.join(HERE, 'roxy_track_v3_g1gain_sole.xml')
 _orig = roxy_model.POS_XML
 
 
 def use_g1gain():
     roxy_model.POS_XML = G1GAIN_XML
+
+
+def use_g1gain_sole():
+    roxy_model.POS_XML = os.path.join(HERE, 'roxy_track_v3_g1gain_sole.xml')
 
 
 def use_position():

@@ -1,0 +1,259 @@
+"""ppo_vel_shape.py — приказ (6) задача 1+3: gait shaping + pure-velocity PPO на g1gain_sole XML.
+
+Reward (shaping):
+    r_vel       = clip(1 − |vfwd − 0.5|/0.5, 0, 1)                 вес 1.0
+    r_up        = clip(1 − tilt/60°, 0, 1)                          вес 0.6
+    r_alive     = 1[h≥0.6]                                          вес 0.5
+    r_gait      = 1 если single-support (L-only или R-only), иначе 0 — НЕПРЕРЫВНЫЙ   вес 0.4
+    r_foot_lift = exp(−((foot_h − 0.07)/0.04)²), foot_h = max(height L, height R)    вес 0.6
+    r_ds        = −(ncon_both/6) если vfwd > 0.1 и обе стопы в контакте            вес 0.4
+    tilt-терминация: term если tilt > 25° (плюс штраф −2·max(0, tilt−20°))
+Эпизод: stand_work_clip (5 с), старт со стойки — как G1.
+Init gate_policy (obs 219), σ=.04, lr 5e-5, KL .08, 400k.
+"""
+import argparse, json, os, sys, time
+import numpy as np
+import torch
+import torch.nn as nn
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import g1gain_env
+g1gain_env.use_g1gain_sole()
+from track_env import RoxyTrackEnv  # noqa: E402
+from bc_train_fast import Policy  # noqa: E402
+from ppo_track2 import Critic  # noqa: E402
+from ppo_vel import foot_contacts, yaw_of, OBS_DIM  # noqa: E402
+
+ROOT = os.path.dirname(HERE); BC = os.path.join(ROOT, 'Data', 'bc')
+ET_H = 0.6
+TILT_TERM = 25.0
+TILT_PEN = 20.0
+W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
+V_TARGET = 0.5
+LIFT_TARGET, LIFT_SIGMA = 0.07, 0.04
+DS_VTHRESH = 0.1
+
+
+class ShapedRoll:
+    def __init__(self, env, rows, rng):
+        self.env = env; self.rows = rows; self.rng = rng
+
+    def reset(self, rows=None):
+        env = self.env; rng = self.rng
+        pool = self.rows if rows is None else rows
+        r = pool[int(rng.integers(0, len(pool)))]
+        env._cache.clear(); env.set_clip(r['npz']); T = env.T
+        env.reset(frame=int(rng.integers(0, max(1, T - 2))) if rows is None else 0)
+        self.steps = 0; self.last_single = None; self.n_alt = 0; self.lonly = 0; self.ronly = 0
+        self.obs = env.obs().astype(np.float32)
+        self.pos0 = env.d.qpos[[0, 2]].copy()
+        return self.obs
+
+    def _foot_heights(self):
+        env = self.env
+        ys = env._sole_heights(env.d)
+        names = env.m.geom
+        l = [ys[i] for i, g in enumerate(env._sole) if 'Left' in names(g).name]
+        r = [ys[i] for i, g in enumerate(env._sole) if 'Right' in names(g).name]
+        return float(np.min(l)), float(np.min(r))
+
+    def step(self, a):
+        env = self.env
+        env.step(np.clip(a, env.lo, env.hi)); self.steps += 1
+        h = float(env.d.qpos[1])
+        _, quat, tilt, _ = env.model_state()
+        yaw = yaw_of(env.d.qpos[3:7])
+        vx, vz = float(env.d.qvel[0]), float(env.d.qvel[2])
+        vfwd = vx * np.sin(yaw) + vz * np.cos(yaw)
+        hl, hr = self._foot_heights()
+        foot_h = max(hl, hr)                        # clearance = max по стопам (оторвалась хоть одна)
+        alive = 1.0 if (h >= ET_H and tilt < TILT_TERM) else 0.0
+        r_vel = float(np.clip(1.0 - abs(vfwd - V_TARGET) / V_TARGET, 0.0, 1.0))
+        r_up = float(np.clip(1.0 - tilt / 60.0, 0.0, 1.0))
+        lc, rc = foot_contacts(env)
+        single = 'L' if (lc and not rc) else ('R' if (rc and not lc) else None)
+        if lc and not rc: self.lonly += 1
+        if rc and not lc: self.ronly += 1
+        new_alt = False
+        if single is not None:
+            if self.last_single is not None and single != self.last_single:
+                new_alt = True; self.n_alt += 1
+            self.last_single = single
+        r_gait = 1.0 if single is not None else 0.0          # непрерывный: доля шаговых кадров
+        r_lift = float(np.exp(-((foot_h - LIFT_TARGET) / LIFT_SIGMA) ** 2))
+        both = lc and rc
+        r_ds = -(1.0 if (both and vfwd > DS_VTHRESH) else 0.0)
+        tilt_pen = -2.0 * max(0.0, tilt - TILT_PEN)
+        rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
+               + W_LIFT * r_lift * alive + W_DS * r_ds + tilt_pen)
+        term = (h < ET_H) or (tilt >= TILT_TERM)
+        trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= 150)
+        self.obs = env.obs().astype(np.float32)
+        self.last = dict(h=h, tilt=tilt, vfwd=vfwd, alive=alive, r_vel=r_vel, r_up=r_up, r_gait=r_gait, r_lift=r_lift,
+                         r_ds=r_ds, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
+                         gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc)
+        return self.obs, float(rew), bool(term), bool(trunc), self.last
+
+
+def main():
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--steps', type=int, default=400000)
+    ap.add_argument('--rollout', type=int, default=2048)
+    ap.add_argument('--epochs', type=int, default=2)
+    ap.add_argument('--minibatch', type=int, default=256)
+    ap.add_argument('--lr', type=float, default=5e-5)
+    ap.add_argument('--lr_floor', type=float, default=1e-7)
+    ap.add_argument('--lr_max', type=float, default=5e-4)
+    ap.add_argument('--ent', type=float, default=0.005)
+    ap.add_argument('--sigma', type=float, default=0.04)
+    ap.add_argument('--kl_target', type=float, default=0.08)
+    ap.add_argument('--reflex_scale', type=float, default=0.3)
+    ap.add_argument('--init', default=os.path.join(BC, 'gate_policy.pt'))
+    ap.add_argument('--out', default=os.path.join(BC, 'ppo_vel_shape.pt'))
+    ap.add_argument('--prefix', default='ppo_vel_shape')
+    ap.add_argument('--seed', type=int, default=0)
+    ap.add_argument('--eval_every', type=int, default=50000)
+    ap.add_argument('--eval_ep', type=int, default=10)
+    ap.add_argument('--clip_mode', default='stand')
+    ap.add_argument('--w_up', type=float, default=W_UP)
+    ap.add_argument('--w_gait', type=float, default=W_GAIT)
+    ap.add_argument('--w_lift', type=float, default=W_LIFT)
+    ap.add_argument('--w_ds', type=float, default=W_DS)
+    ap.add_argument('--w_vel', type=float, default=W_VEL)
+    args = ap.parse_args()
+    W_UP, W_GAIT, W_LIFT, W_DS, W_VEL = args.w_up, args.w_gait, args.w_lift, args.w_ds, args.w_vel
+    torch.manual_seed(args.seed); np.random.seed(args.seed)
+    rng = np.random.default_rng(args.seed)
+    env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
+    r.spring *= args.reflex_scale; r.damper *= args.reflex_scale; r.vest_k *= args.reflex_scale
+    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s' % (
+        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode), flush=True)
+    cands = json.load(open(os.path.join(BC, 'stable_candidates_v2.json'), encoding='utf-8'))['selected_clips']
+    rows_walk = [{'clip_id': c['clip_id'], 'npz': c['npz'], 'dataset': c['dataset']} for c in cands]
+    rows_stand = [{'clip_id': 'stand_work', 'npz': os.path.join(BC, 'stand_work_clip.npz'), 'dataset': 'SOMA'}]
+    rows = rows_walk if args.clip_mode == 'walk' else (rows_stand if args.clip_mode == 'stand' else rows_walk + rows_stand)
+
+    ck = torch.load(args.init, weights_only=False)
+    actor = Policy(OBS_DIM, 48, 256)
+    actor.load_state_dict({k: v for k, v in ck['state_dict'].items() if k != 'log_std'}, strict=False)
+    actor.log_std = nn.Parameter(torch.full((48,), float(np.log(args.sigma))))
+    critic = Critic(OBS_DIM)
+    opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=args.lr)
+    roll = ShapedRoll(env, rows, rng); roll.reset(rows)
+    n_iter = args.steps // args.rollout
+    logs = []; evlog = []; t0 = time.time()
+
+    def eval_policy(n_ep=10):
+        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []
+        for e in range(n_ep):
+            ob = roll.reset(rows)
+            vv = []; tt = []; ss = 0; lift = []
+            while True:
+                with torch.no_grad():
+                    a = actor(torch.as_tensor(ob[None], dtype=torch.float32)).numpy()[0]
+                ob, rew, term, trunc, info = roll.step(a)
+                vv.append(info['vfwd']); tt.append(info['tilt']); lift.append(info['foot_h']); ss += 1
+                if term or trunc: break
+            sv.append(ss / 30.0); vf.append(float(np.mean(vv))); tl.append(float(np.mean(tt)))
+            dist.append(float(np.linalg.norm(env.d.qpos[[0, 2]] - roll.pos0)))
+            gc.append(bool(info['gait_cycle'])); nalt.append(info['n_alt']); lifts.append(float(np.max(lift)))
+            fr.append(bool(ss > 45 and dist[-1] < 0.05))
+        return dict(surv_mean=round(float(np.mean(sv)), 2), vfwd_mean=round(float(np.mean(vf)), 3),
+                    tilt_mean=round(float(np.mean(tl)), 1), gait_cycle_frac=round(float(np.mean(gc)), 2),
+                    alt_mean=round(float(np.mean(nalt)), 1), foot_lift_max=round(float(np.mean(lifts)), 3),
+                    dist_mean=round(float(np.mean(dist)), 2), frozen_frac=round(float(np.mean(fr)), 2),
+                    success=bool(np.mean(sv) >= 3.0 and np.mean(vf) >= 0.4 and np.mean(gc) >= 0.5 and np.mean(lifts) >= 0.05 and np.mean(tl) <= 15.0))
+
+    for it in range(n_iter):
+        gstep = (it + 1) * args.rollout
+        OB = []; AC = []; LP = []; RW = []; TERM = []; VA = []; INF = []
+        for st in range(args.rollout):
+            ob = torch.as_tensor(roll.obs[None], dtype=torch.float32)
+            with torch.no_grad():
+                mu = actor(ob); sd = actor.log_std.exp()
+                a = torch.distributions.Normal(mu, sd).sample(); v = critic(ob)
+            a_np = a.numpy()[0]
+            with torch.no_grad():
+                lp = torch.distributions.Normal(mu, sd).log_prob(torch.as_tensor(a_np[None], dtype=torch.float32)).sum(-1)
+            nobs, rew, term, trunc, info = roll.step(a_np)
+            OB.append(ob.numpy()[0]); AC.append(a_np.copy()); LP.append(float(lp)); RW.append(rew)
+            TERM.append(term or trunc); VA.append(float(v)); INF.append(info)
+            if term or trunc: roll.reset(rows)
+        with torch.no_grad():
+            last_v = float(critic(torch.as_tensor(roll.obs[None], dtype=torch.float32)))
+        OB = np.asarray(OB, np.float32); AC = np.asarray(AC, np.float32)
+        LP = np.asarray(LP); RW = np.asarray(RW); TERM = np.asarray(TERM); VA = np.asarray(VA)
+        adv = np.zeros(args.rollout); gae = 0.0
+        for i in reversed(range(args.rollout)):
+            nv = last_v if i == args.rollout - 1 else VA[i + 1]
+            if TERM[i]: nv = 0.0
+            delta = RW[i] + 0.99 * nv - VA[i]
+            gae = delta + 0.99 * 0.95 * (0.0 if TERM[i] else gae)
+            adv[i] = gae
+        adv = (adv - adv.mean()) / (adv.std() + 1e-8); ret = adv + VA
+        idxs = np.arange(args.rollout); _kls = []
+        for ep in range(args.epochs):
+            rng.shuffle(idxs)
+            for s in range(0, args.rollout, args.minibatch):
+                mb = idxs[s:s + args.minibatch]
+                ob = torch.from_numpy(OB[mb]); ac = torch.from_numpy(AC[mb]); old = torch.from_numpy(LP[mb])
+                advb = torch.from_numpy(adv[mb]); retb = torch.from_numpy(ret[mb])
+                mu = actor(ob)
+                if not torch.isfinite(mu).all(): opt.zero_grad(); continue
+                dist = torch.distributions.Normal(mu, actor.log_std.exp())
+                nl = dist.log_prob(ac).sum(-1); logr = nl - old; ratio = logr.exp()
+                with torch.no_grad():
+                    kl = float(((ratio - 1) - logr).mean())
+                    if not np.isfinite(kl): kl = 0.0
+                s1 = ratio * advb; s2 = torch.clamp(ratio, 0.8, 1.2) * advb
+                pi = -torch.min(s1, s2).mean(); v = critic(ob); vl = ((v - retb) ** 2).mean()
+                loss = pi + 0.5 * vl - args.ent * dist.entropy().sum(-1).mean()
+                if not torch.isfinite(loss): opt.zero_grad(); continue
+                snap = [p.detach().clone() for p in list(actor.parameters()) + list(critic.parameters())]
+                opt.zero_grad(); loss.backward()
+                gn = torch.nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 1.0)
+                if not torch.isfinite(gn):
+                    with torch.no_grad():
+                        for p, o in zip(list(actor.parameters()) + list(critic.parameters()), snap): p.copy_(o)
+                    opt.zero_grad(); continue
+                opt.step()
+                if not all(torch.isfinite(p).all() for p in list(actor.parameters()) + list(critic.parameters())):
+                    with torch.no_grad():
+                        for p, o in zip(list(actor.parameters()) + list(critic.parameters()), snap): p.copy_(o)
+                    opt.zero_grad(); continue
+                _kls.append(kl)
+                if kl > 1.5 * args.kl_target: break
+            if _kls and _kls[-1] > 1.5 * args.kl_target: break
+        mkl = float(np.mean(_kls)) if _kls else 0.0
+        if mkl > 1.0 * args.kl_target: args.lr = max(args.lr_floor, args.lr * 0.7)
+        elif mkl < 0.5 * args.kl_target: args.lr = min(args.lr_max, args.lr * 1.15)
+        for g in opt.param_groups: g['lr'] = args.lr
+        rec = dict(it=it, step=gstep, rew=float(RW.mean()), kl=mkl, lr=args.lr,
+                   vfwd=float(np.mean([x['vfwd'] for x in INF])), alive=float(np.mean([x['alive'] for x in INF])),
+                   r_vel=float(np.mean([x['r_vel'] for x in INF])), r_up=float(np.mean([x['r_up'] for x in INF])),
+                   r_gait=float(np.mean([x['r_gait'] for x in INF])), r_lift=float(np.mean([x['r_lift'] for x in INF])),
+                   r_ds=float(np.mean([x['r_ds'] for x in INF])), foot_h=float(np.mean([x['foot_h'] for x in INF])))
+        logs.append(rec)
+        if it % 5 == 0:
+            print('it %3d step %6d rew %.3f kl %.4f lr %.1e | vfwd %.3f lift %.3f r_lift %.3f r_gait %.3f r_ds %.3f | t %.0fs' % (
+                it, gstep, rec['rew'], mkl, args.lr, rec['vfwd'], rec['foot_h'], rec['r_lift'], rec['r_gait'], rec['r_ds'], time.time() - t0), flush=True)
+        payload = dict(state_dict=actor.state_dict(), critic=critic.state_dict(), obs_dim=OBS_DIM, act_dim=48, hidden=256,
+                       log_std=actor.log_std.detach().numpy().tolist(), iter=it + 1, global_step=gstep, sigma=args.sigma,
+                       note='ppo_vel_shape: gait shaping (foot_lift .6 target 7cm, continuous gait .4, ds -.4, up .6, tilt_term 25) on g1gain_sole')
+        torch.save(payload, args.out)
+        if gstep % 100000 < args.rollout:
+            torch.save(payload, args.out.replace('.pt', '_ck%dk.pt' % (gstep // 1000)))
+        json.dump(logs, open(os.path.join(BC, args.prefix + '_log.json'), 'w'), indent=1)
+        if gstep % args.eval_every < args.rollout or it == n_iter - 1:
+            ev = eval_policy(args.eval_ep)
+            evlog.append(dict(step=gstep, **ev))
+            json.dump(evlog, open(os.path.join(BC, args.prefix + '_slices.json'), 'w'), indent=1)
+            print('  EVAL@%d surv %.2f vfwd %.3f tilt %.1f gait_cycle %.2f alt %.1f foot_lift %.3f dist %.2f frozen %.2f | success %s | kl %.4f' % (
+                gstep, ev['surv_mean'], ev['vfwd_mean'], ev['tilt_mean'], ev['gait_cycle_frac'], ev['alt_mean'],
+                ev['foot_lift_max'], ev['dist_mean'], ev['frozen_frac'], ev['success'], mkl), flush=True)
+    print('done')
+
+
+if __name__ == '__main__':
+    main()
