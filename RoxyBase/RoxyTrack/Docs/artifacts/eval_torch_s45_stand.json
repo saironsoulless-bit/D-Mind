@@ -1,0 +1,17 @@
+{
+ "ckpt": "ppo_torque_shape_s45.pt",
+ "stand": {
+  "surv_s": 0.43,
+  "vfwd_mean": -0.217,
+  "dist_m": 0.179,
+  "tilt_mean": 41.8,
+  "foot_lift_max": 0.607,
+  "foot_lift_mean": 0.297,
+  "alt": 0,
+  "lonly": 1,
+  "ronly": 0,
+  "both": 1,
+  "none": 11
+ },
+ "gif": "gif_torch_s45_stand.gif"
+}
