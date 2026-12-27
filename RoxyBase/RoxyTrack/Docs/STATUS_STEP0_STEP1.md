@@ -1000,3 +1000,11 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   (Ошибка eval: `eval_shape_stand_gif.py` — позиционная среда; для torque нужен `eval_torque_shape_stand.py`.)
 - **Torque+shaping хуже stage2b.** Итог: stage2b (3.73, .197, gait 1.00, alt 3, lift .032) — лучший демо-результат; stage2c (.417, lift .040, surv 1.97) — быстрее но недолго; torque — .155/lift .011/gait 0.
 - Коммит bede2036, push ok. Отчёт STAGE_2B_AND_TORQUE_REPORT.md.
+
+## Ход 58 (12-27, 17:55): приказ (8) — stage2b закреплён как демо-эталон, демо-плеер собран, stage2d дал лучшее демо
+- **Демо-эталон stage2b**: чекпоинт ppo_vel_shape_2b.pt, gif_stage2b_stand.gif, eval_stage2b_stand.json: **surv 3.73 с, vfwd .197 м/с, .74 м, gait 1.00, alt 3, lift .032, tilt 13.3**, single-support 47/112. Демо-критерий ✓; формальный (.4/.05) — нет (2c .417/.040 но 1.97 с); torque хуже; масса 96.74 подтверждена; eval walk 0/25 — не показатель.
+- **Демо-плеер**: `Player/demo_showcase.json` — эпизоды: MVP distill «СТОИТ» 12.67 с (idle, MPJPE .009, ncon 6/6) + stage2b «ХОДИТ» 3.73 с + stage2d ck100k «ХОДИТ (лучшее демо)» 3.70 с; `Player/roxy_player.html` — HUD расширен (v, tilt, alt); `Player/demo_investor.html` — 3 карточки с GIF и числами; `DEMO_README.txt`; скриншоты в Player/demo_shots/. Проверено headless Edge (0 ошибок, 3 эпизода, HUD v/tilt/alt работают). Открыть: roxy_player.html?data=demo_showcase.json.
+- **Stage 2d** (init stage2b, lift 1.7, target .045, σ .025, шарканье −.25, r_vel 1.0, 400k): срезы 51k 3.23/.187/.036; 100k 3.60/.173/.041; 152k 3.80/.173/.045; 201k 2.43/−.085/.047; 252k 3.83/.161/.053; 301k 2.37/.281/.056; 350k 2.90/.222/.054; 399k 2.77/.229/.057; gait 1.00, alt 4 почти везде; KL ~.04–.08.
+  **2d_ck100k — критерий 2d ВЫПОЛНЕН**: eval стойка: **surv 3.70, vfwd .208, lift .041, gait 1.00, alt 4, .759 м, tilt 11.8, single-support 56/111 (L31/R25), both 55**. GIF gif_stage2d_ck100k_stand.gif; eval_stage2d_ck100k_stand.json. 2d финал: 2.83/.258/.057/alt 4 (быстрее, выше стопа, но <3 с). ck200k 3.20/−.267 (наклон), ck301k 2.43/.316/.056.
+- → по приказу запущен **stage2e: r_vel 1.2** (init 2d_ck100k, lift 1.7/.045, 400k) — идёт; критерий контроля surv ≥3.
+- Отчёт: DEMO_FREEZE_AND_STAGE_2D_REPORT.md. Коммиты ab42bcd9 (demo), 0b7ded96 (stage2d+demo 3). Push ok.
