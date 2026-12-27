@@ -10,7 +10,7 @@
   header { padding:18px 24px; border-bottom:1px solid #21262d; }
   header h1 { margin:0; font-size:22px; }
   header p { margin:6px 0 0; color:var(--dim); }
-  main { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; padding:18px 24px; }
+  main { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; padding:18px 24px; }
   .card { background:var(--panel); border:1px solid #21262d; border-radius:10px; padding:14px; }
   .card h2 { margin:0 0 8px; font-size:16px; }
   .card .big { font-size:26px; font-weight:700; color:var(--acc); }
@@ -48,30 +48,41 @@
     <ul>
       <li>скорость <b>.197 м/с</b> · tilt 13.3°</li>
       <li><b>gait_cycle 1.00</b> · <b>alt 3</b> смены опоры</li>
-      <li><b>foot_lift .032 м</b> (стопа отрывается — это шаг, не наклон)</li>
+      <li><b>foot_lift .032 м</b></li>
       <li>surv <b>3.73 с</b> · dist <b>.74 м</b></li>
     </ul>
   </div>
   <div class="card">
-    <h2>3. Ходит — stage2d ck100k (лучшее демо)</h2>
-    <div class="big">3.70 с · .759 м · 4 шага</div>
-    <div class="dim">ppo_vel_shape_2d_ck100k.pt · старт со стойки</div>
-    <img src="../Data/bc/gif_stage2d_ck100k_stand.gif" alt="stage2d walk 3.70 s">
+    <h2>3. ЛУЧШЕЕ ДЕМО — stage2e ck200k</h2>
+    <div class="big">3.77 с · .777 м · 4 шага</div>
+    <div class="dim">ppo_vel_shape_2e_ck200k.pt · старт со стойки</div>
+    <img src="../Data/bc/gif_stage2e_ck200k_stand.gif" alt="stage2e walk 3.77 s">
     <ul>
-      <li>скорость <b>.208 м/с</b> · tilt 11.8°</li>
+      <li>скорость <b>.204 м/с</b> · tilt 11.8°</li>
       <li><b>gait_cycle 1.00</b> · <b>alt 4</b> смены опоры</li>
-      <li><b>foot_lift .041 м</b> — стопа выше, шаг явнее</li>
-      <li>surv <b>3.70 с</b> · dist <b>.759 м</b></li>
+      <li><b>foot_lift .045 м</b> — стопа выше всего</li>
+      <li>surv <b>3.77 с</b> · dist <b>.777 м</b></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>4. Быстрее — stage2e финал</h2>
+    <div class="big">3.17 с · .814 м · 4 шага</div>
+    <div class="dim">ppo_vel_shape_2e.pt · .253 м/с · lift .048</div>
+    <img src="../Data/bc/gif_stage2e_final_stand.gif" alt="stage2e final walk 3.17 s">
+    <ul>
+      <li>скорость <b>.253 м/с</b> · tilt 11.8°</li>
+      <li><b>foot_lift .048 м</b> · alt 4</li>
+      <li>surv <b>3.17 с</b> (кромка 3 с)</li>
+      <li>этап «быстрее ценой устойчивости»</li>
     </ul>
   </div>
 </main>
 <footer>
-  Демо-критерий выполнен: surv ≥3 с ✓ · gait ≥.5 ✓ · vfwd ≥.15 ✓ · lift ≥.02 ✓;
-  stage2d ck100k: lift ≥.04 ✓ · vfwd ≥.20 ✓ · surv ≥3 ✓ · gait 1.00 ✓<br>
+  Демо-критерий выполнен. Лучшее демо: stage2e ck200k — 3.77 с, .204 м/с, .777 м, 4 шага, lift .045, gait 1.00<br>
   Формальный «быстрый» критерий (.4 м/с, lift .05) — пока нет: stage2c .417 м/с / lift .040 но surv 1.97 с;
   2d финал .258/.057 но 2.83 с.<br>
   Плеер с покадровым управлением: <a href="roxy_player.html?data=demo_showcase.json">roxy_player.html?data=demo_showcase.json</a><br>
-  Замеры: eval_stage2b_stand.json · eval_stage2d_ck100k_stand.json · отчёт Docs/DEMO_FREEZE_AND_STAGE_2D_REPORT.md
+  Замеры: eval_stage2b_stand.json · eval_stage2e_ck200k_stand.json · отчёт Docs/DEMO_FREEZE_AND_STAGE_2D_REPORT.md
 </footer>
 </body>
 </html>
