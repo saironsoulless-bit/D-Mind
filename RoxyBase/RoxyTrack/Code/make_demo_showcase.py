@@ -14,17 +14,21 @@ P = os.path.join(ROOT, 'Player')
 
 def main():
     idle = json.load(open(os.path.join(P, 'distill_idle_best.json'), encoding='utf-8'))
-    walk = json.load(open(os.path.join(P, 'stage2b_stand.json'), encoding='utf-8'))
-    assert idle['order'] == walk['order'] and idle['bones'] == walk['bones'], 'order/bones mismatch'
-    ie = dict(idle['episodes'][0]); we = dict(walk['episodes'][0])
+    walk_b = json.load(open(os.path.join(P, 'stage2b_stand.json'), encoding='utf-8'))
+    walk_d = json.load(open(os.path.join(P, 'stage2d_ck100k_stand.json'), encoding='utf-8'))
+    assert idle['order'] == walk_b['order'] == walk_d['order'] and idle['bones'] == walk_b['bones'] == walk_d['bones'], 'order/bones mismatch'
+    ie = dict(idle['episodes'][0]); we = dict(walk_b['episodes'][0]); wd = dict(walk_d['episodes'][0])
     ie['ckpt'] = 'MVP distill_policy — СТОИТ'
     ie['clip'] = 'СТОЙКА (A073, 12 с)'
     ie['summary'] = {'survival_s': 12.67, 'mpjpe': 0.009, 'flight': 0.0}
     we['ckpt'] = 'stage2b (ppo_vel_shape_2b.pt) — ХОДИТ'
     we['clip'] = 'ХОДЬБА со стойки (3.73 с, 3 шага, .74 м)'
     we['summary'] = {'survival_s': 3.73, 'vfwd': 0.197, 'dist_m': 0.74, 'gait_cycle': 1.0, 'alt': 3, 'lift': 0.032}
-    out = {'bones': idle['bones'], 'order': idle['order'], 'episodes': [ie, we],
-           'meta': {'built': 'make_demo_showcase.py', 'note': 'Roxy demo: стоит 12.03 s (distill MVP) + ходит 3.73 s / 3 шага / .74 м (stage2b)'}}
+    wd['ckpt'] = 'stage2d ck100k — ХОДИТ (лучшее демо)'
+    wd['clip'] = 'ХОДЬБА со стойки (3.70 с, .208 м в с, .759 м, 4 шага, lift .041)'
+    wd['summary'] = {'survival_s': 3.70, 'vfwd': 0.208, 'dist_m': 0.759, 'gait_cycle': 1.0, 'alt': 4, 'lift': 0.041}
+    out = {'bones': idle['bones'], 'order': idle['order'], 'episodes': [ie, we, wd],
+           'meta': {'built': 'make_demo_showcase.py', 'note': 'Roxy demo: стоит 12.67 s (distill MVP) + ходит 3.73 s / 3 шага / .74 м (stage2b) + 3.70 s /.208/.759 м / 4 шага / lift .041 (stage2d ck100k)'}}
     json.dump(out, open(os.path.join(P, 'demo_showcase.json'), 'w'), separators=(',', ':'))
     print('demo_showcase.json: episodes', [e['ckpt'] for e in out['episodes']],
           '| frames', [len(e['frames']) for e in out['episodes']])
