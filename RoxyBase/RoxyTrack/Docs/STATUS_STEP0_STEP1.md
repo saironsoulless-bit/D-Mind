@@ -991,3 +991,12 @@ BC: frozen 0 но STAND 1.30 (<4) и walking 0.037; adapt (статуя): frozen
   ck100k: 2.57/.307/.032; ck200k 1.97/.383/.037; ck301k 2.07/.376/.037. **Лучший демо = stage2b** (стабильнее).
 - **Torque + shaping** (`make_torque_sole_xml.py` → roxy_track_v3_torque_sole.xml; `ppo_torque_shape.py`: TorqueEnv(torque_xml=torque_sole, gains_xml=g1gain_sole), PD-база gate на каждом подшаге 128, action=residual moment/max_tau, reward stage2b; σ.04, lr 5e-5, 400k, clip=stand): идёт, медленно (63 с/rollout); 145k: |a| .03, vfwd .001, lift −.001, surv 4.97 frozen 1.00 → **стоит** (init gate = стоячая точка), KL .06.
 - Отчёт: STAGE_2B_AND_TORQUE_REPORT.md. Коммиты 1351ec3c, e550e060 (+). Артефакты: ppo_vel_shape_2b*, 2c*, gif_stage2b_stand.gif, gif_stage2c_stand.gif, eval_stage2b_stand.json, eval_stage2c_stand.json.
+
+## Ход 57 (12-27, 13:50): torque+shaping — итог
+- `ppo_torque_shape` σ=.04 (30 Нм шума) — застрял «стоит» (|a| .03, vfwd .001, frozen 1.00), остановлен на 165k.
+- `ppo_torque_shape_s45` σ=**.45** (338 Нм), **substeps 32** (мягкий gain 5° держит PD-gate 5.00 с; 128 не нужно), 400k:
+  51k 4.97/.000/frozen; 100k 3.57/.155/gait0/lift .000; 201k 4.97/−.000; 252k 4.97/.017; 301k 4.97/.067; 350k 4.93/.108; **399k 3.73/.155/tilt 8.5/gait 0/alt 0/lift .011/dist .63**.
+  Корректный torque-eval (`eval_torque_shape_stand.py`, TorqueEnv+PD-база): surv 3.73, vfwd .155, tilt 8.5, lift .011, **both 110/112**, alt 0, lonly 0, ronly 2 → постоянная двойная опора без шагов.
+  (Ошибка eval: `eval_shape_stand_gif.py` — позиционная среда; для torque нужен `eval_torque_shape_stand.py`.)
+- **Torque+shaping хуже stage2b.** Итог: stage2b (3.73, .197, gait 1.00, alt 3, lift .032) — лучший демо-результат; stage2c (.417, lift .040, surv 1.97) — быстрее но недолго; torque — .155/lift .011/gait 0.
+- Коммит bede2036, push ok. Отчёт STAGE_2B_AND_TORQUE_REPORT.md.
