@@ -32,6 +32,8 @@ TILT_PEN = 20.0
 W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
 W_COM = 0.0
 COM_TARGET, COM_SIGMA = 0.02, 0.03
+COM_MODE = 'exp'   # 'exp' | 'linear' (linear: clip(margin/COM_SCALE,0,1) — ненулевой градиент при margin<0)
+COM_SCALE = 0.0925
 EP_CAP = 150
 V_TARGET = 0.5
 LIFT_TARGET, LIFT_SIGMA = 0.07, 0.04
@@ -92,7 +94,15 @@ class ShapedRoll:
         tilt_pen = -2.0 * max(0.0, tilt - TILT_PEN)
         # мировой CoM margin (опорный полигон = концы подошвенных капсул в контакте): exp-таргет 0.02 σ 0.03
         cmargin = float(support_margin(env))
-        r_com = float(np.exp(-((cmargin - COM_TARGET) / COM_SIGMA) ** 2)) if np.isfinite(cmargin) else 0.0
+        if not np.isfinite(cmargin):
+            r_com = 0.0
+        elif COM_MODE == 'linear':
+            r_com = float(np.clip(cmargin / COM_SCALE, 0.0, 1.0))
+        elif COM_MODE == 'pen':
+            # симметрично: margin/scale, clip ±1 → сильный градиент и при отрицательном margin (exp при -.09 мёртв)
+            r_com = float(np.clip(cmargin / COM_SCALE, -1.0, 1.0))
+        else:
+            r_com = float(np.exp(-((cmargin - COM_TARGET) / COM_SIGMA) ** 2))
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
                + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive)
         term = (h < ET_H) or (tilt >= TILT_TERM)
@@ -105,7 +115,7 @@ class ShapedRoll:
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -134,12 +144,13 @@ def main():
     ap.add_argument('--lift_target', type=float, default=0.07)
     ap.add_argument('--lift_sigma', type=float, default=0.04)
     ap.add_argument('--w_com', type=float, default=0.0)
+    ap.add_argument('--com_mode', default='exp')
     ap.add_argument('--ep_cap', type=int, default=150)
     ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
     W_UP, W_GAIT, W_LIFT, W_DS, W_VEL = args.w_up, args.w_gait, args.w_lift, args.w_ds, args.w_vel
     W_SHUF = args.w_shuf; LIFT_TARGET = args.lift_target; LIFT_SIGMA = args.lift_sigma
-    W_COM = args.w_com; EP_CAP = args.ep_cap
+    W_COM = args.w_com; EP_CAP = args.ep_cap; COM_MODE = args.com_mode
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
@@ -162,7 +173,7 @@ def main():
     logs = []; evlog = []; t0 = time.time()
 
     def eval_policy(n_ep=10):
-        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []
+        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []
         for e in range(n_ep):
             ob = roll.reset(rows)
             vv = []; tt = []; ss = 0; lift = []
@@ -170,13 +181,14 @@ def main():
                 with torch.no_grad():
                     a = actor(torch.as_tensor(ob[None], dtype=torch.float32)).numpy()[0]
                 ob, rew, term, trunc, info = roll.step(a)
-                vv.append(info['vfwd']); tt.append(info['tilt']); lift.append(info['foot_h']); ss += 1
+                vv.append(info['vfwd']); tt.append(info['tilt']); lift.append(info['foot_h']); cms.append(info.get('cmargin', 0.0)); ss += 1
                 if term or trunc: break
             sv.append(ss / 30.0); vf.append(float(np.mean(vv))); tl.append(float(np.mean(tt)))
             dist.append(float(np.linalg.norm(env.d.qpos[[0, 2]] - roll.pos0)))
             gc.append(bool(info['gait_cycle'])); nalt.append(info['n_alt']); lifts.append(float(np.max(lift)))
             fr.append(bool(ss > 45 and dist[-1] < 0.05))
         return dict(surv_mean=round(float(np.mean(sv)), 2), vfwd_mean=round(float(np.mean(vf)), 3),
+                    cmargin_mean=round(float(np.mean(cms)) if cms else 0.0, 4),
                     tilt_mean=round(float(np.mean(tl)), 1), gait_cycle_frac=round(float(np.mean(gc)), 2),
                     alt_mean=round(float(np.mean(nalt)), 1), foot_lift_max=round(float(np.mean(lifts)), 3),
                     dist_mean=round(float(np.mean(dist)), 2), frozen_frac=round(float(np.mean(fr)), 2),
