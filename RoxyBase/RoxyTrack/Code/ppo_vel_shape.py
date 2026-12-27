@@ -32,6 +32,10 @@ TILT_PEN = 20.0
 W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
 W_COM = 0.0
 COM_TARGET, COM_SIGMA = 0.02, 0.03
+GAIT_MODE = 'single'   # 'single' (старый r_gait) | 'phase' (расписание по фазе T)
+PHASE_T = 1.0          # с, период расписания
+W_SCHED = 0.0          # вес r_gait_schedule в phase-режиме
+SCHED_MISMATCH = -0.5  # r при несовпадении контакта с фазой
 COM_MODE = 'exp'   # 'exp' | 'linear' (linear: clip(margin/COM_SCALE,0,1) — ненулевой градиент при margin<0)
 COM_SCALE = 0.0925
 EP_CAP = 150
@@ -86,7 +90,13 @@ class ShapedRoll:
             if self.last_single is not None and single != self.last_single:
                 new_alt = True; self.n_alt += 1
             self.last_single = single
-        r_gait = 1.0 if single is not None else 0.0          # непрерывный: доля шаговых кадров
+        # === phase-based gait schedule (приказ 10): T=1 c, первая половина — опора L (R поднята), вторая — опора R ===
+        ph = (self.steps / 30.0) % PHASE_T / PHASE_T
+        phase_L = ph < 0.5
+        match = (single == ('L' if phase_L else 'R'))
+        r_gait_sched = 1.0 if match else SCHED_MISMATCH
+        phase_corr = float(match)
+        r_gait = (1.0 if single is not None else 0.0) if GAIT_MODE == 'single' else r_gait_sched
         r_lift = float(np.exp(-((foot_h - LIFT_TARGET) / LIFT_SIGMA) ** 2))
         both = lc and rc
         r_ds = -(1.0 if (both and vfwd > DS_VTHRESH) else 0.0)
@@ -110,12 +120,13 @@ class ShapedRoll:
         self.obs = env.obs().astype(np.float32)
         self.last = dict(h=h, tilt=tilt, vfwd=vfwd, alive=alive, r_vel=r_vel, r_up=r_up, r_gait=r_gait, r_lift=r_lift,
                          r_ds=r_ds, r_shuf=r_shuf, r_com=r_com, cmargin=cmargin, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
-                         gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc)
+                         gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc,
+                         phase=ph, phase_L=phase_L, r_gait_sched=r_gait_sched, phase_corr=phase_corr)
         return self.obs, float(rew), bool(term), bool(trunc), self.last
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -145,18 +156,21 @@ def main():
     ap.add_argument('--lift_sigma', type=float, default=0.04)
     ap.add_argument('--w_com', type=float, default=0.0)
     ap.add_argument('--com_mode', default='exp')
+    ap.add_argument('--gait_mode', default='single')
+    ap.add_argument('--phase_T', type=float, default=1.0)
+    ap.add_argument('--v_target', type=float, default=0.5)
     ap.add_argument('--ep_cap', type=int, default=150)
     ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
     W_UP, W_GAIT, W_LIFT, W_DS, W_VEL = args.w_up, args.w_gait, args.w_lift, args.w_ds, args.w_vel
     W_SHUF = args.w_shuf; LIFT_TARGET = args.lift_target; LIFT_SIGMA = args.lift_sigma
-    W_COM = args.w_com; EP_CAP = args.ep_cap; COM_MODE = args.com_mode
+    W_COM = args.w_com; EP_CAP = args.ep_cap; COM_MODE = args.com_mode; GAIT_MODE = args.gait_mode; PHASE_T = args.phase_T; V_TARGET = args.v_target
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
     r.spring *= args.reflex_scale; r.damper *= args.reflex_scale; r.vest_k *= args.reflex_scale
-    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s' % (
-        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode), flush=True)
+    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s' % (
+        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE), flush=True)
     cands = json.load(open(os.path.join(BC, 'stable_candidates_v2.json'), encoding='utf-8'))['selected_clips']
     rows_walk = [{'clip_id': c['clip_id'], 'npz': c['npz'], 'dataset': c['dataset']} for c in cands]
     rows_stand = [{'clip_id': 'stand_work', 'npz': os.path.join(BC, args.stand_clip), 'dataset': 'SOMA'}]
@@ -173,7 +187,7 @@ def main():
     logs = []; evlog = []; t0 = time.time()
 
     def eval_policy(n_ep=10):
-        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []
+        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []; pcs = []
         for e in range(n_ep):
             ob = roll.reset(rows)
             vv = []; tt = []; ss = 0; lift = []
@@ -182,13 +196,14 @@ def main():
                     a = actor(torch.as_tensor(ob[None], dtype=torch.float32)).numpy()[0]
                 ob, rew, term, trunc, info = roll.step(a)
                 vv.append(info['vfwd']); tt.append(info['tilt']); lift.append(info['foot_h']); cms.append(info.get('cmargin', 0.0)); ss += 1
+                pcs.append(info.get('phase_corr', 0.0))
                 if term or trunc: break
             sv.append(ss / 30.0); vf.append(float(np.mean(vv))); tl.append(float(np.mean(tt)))
             dist.append(float(np.linalg.norm(env.d.qpos[[0, 2]] - roll.pos0)))
             gc.append(bool(info['gait_cycle'])); nalt.append(info['n_alt']); lifts.append(float(np.max(lift)))
             fr.append(bool(ss > 45 and dist[-1] < 0.05))
         return dict(surv_mean=round(float(np.mean(sv)), 2), vfwd_mean=round(float(np.mean(vf)), 3),
-                    cmargin_mean=round(float(np.mean(cms)) if cms else 0.0, 4),
+                    cmargin_mean=round(float(np.mean(cms)) if cms else 0.0, 4), phase_corr=round(float(np.mean(pcs)) if pcs else 0.0, 3),
                     tilt_mean=round(float(np.mean(tl)), 1), gait_cycle_frac=round(float(np.mean(gc)), 2),
                     alt_mean=round(float(np.mean(nalt)), 1), foot_lift_max=round(float(np.mean(lifts)), 3),
                     dist_mean=round(float(np.mean(dist)), 2), frozen_frac=round(float(np.mean(fr)), 2),
@@ -263,7 +278,8 @@ def main():
                    r_vel=float(np.mean([x['r_vel'] for x in INF])), r_up=float(np.mean([x['r_up'] for x in INF])),
                    r_gait=float(np.mean([x['r_gait'] for x in INF])), r_lift=float(np.mean([x['r_lift'] for x in INF])),
                    r_ds=float(np.mean([x['r_ds'] for x in INF])), foot_h=float(np.mean([x['foot_h'] for x in INF])),
-                   cmargin=float(np.mean([x.get('cmargin', 0.0) for x in INF])), r_com=float(np.mean([x.get('r_com', 0.0) for x in INF])))
+                   cmargin=float(np.mean([x.get('cmargin', 0.0) for x in INF])), r_com=float(np.mean([x.get('r_com', 0.0) for x in INF])),
+                   phase_corr=float(np.mean([x.get('phase_corr', 0.0) for x in INF])))
         logs.append(rec)
         if it % 5 == 0:
             print('it %3d step %6d rew %.3f kl %.4f lr %.1e | vfwd %.3f lift %.3f r_lift %.3f r_gait %.3f r_ds %.3f | t %.0fs' % (

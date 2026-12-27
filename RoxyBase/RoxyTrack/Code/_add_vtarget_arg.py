@@ -1,0 +1,5 @@
+﻿p='ppo_vel_shape.py'; s=open(p,encoding='utf-8').read()
+s=s.replace("    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T","    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET")
+s=s.replace("    ap.add_argument('--phase_T', type=float, default=1.0)","    ap.add_argument('--phase_T', type=float, default=1.0)\n    ap.add_argument('--v_target', type=float, default=0.5)")
+s=s.replace("    W_COM = args.w_com; EP_CAP = args.ep_cap; COM_MODE = args.com_mode; GAIT_MODE = args.gait_mode; PHASE_T = args.phase_T","    W_COM = args.w_com; EP_CAP = args.ep_cap; COM_MODE = args.com_mode; GAIT_MODE = args.gait_mode; PHASE_T = args.phase_T; V_TARGET = args.v_target")
+open(p,'w',encoding='utf-8').write(s); import ast; ast.parse(s); print('v_target arg added')
