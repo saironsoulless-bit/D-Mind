@@ -1,0 +1,17 @@
+{
+ "ckpt": "ppo_vel_shape_2b.pt",
+ "stand": {
+  "surv_s": 3.73,
+  "vfwd_mean": 0.197,
+  "dist_m": 0.74,
+  "tilt_mean": 13.3,
+  "foot_lift_max": 0.032,
+  "foot_lift_mean": 0.007,
+  "alt": 3,
+  "lonly": 26,
+  "ronly": 21,
+  "both": 65,
+  "none": 0
+ },
+ "gif": "gif_stage2b_stand.gif"
+}

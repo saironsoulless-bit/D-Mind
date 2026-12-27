@@ -19,11 +19,13 @@ TORQUE_XML = os.path.join(HERE, 'roxy_track_v3_torque.xml')
 class TorqueEnv(RoxyTrackEnv):
     """RoxyTrackEnv с motor-актуаторами: ctrl = момент (Нм), не угол."""
 
-    def __init__(self):
+    def __init__(self, torque_xml=None, gains_xml=None):
         super().__init__()
         # перегрузить модель на torque-вариант
         from roxy_model import Roxy
-        self.r = Roxy(xml=TORQUE_XML)
+        self.torque_xml = torque_xml or TORQUE_XML
+        self.gains_xml = gains_xml or os.path.join(HERE, 'roxy_track_v3_pos.xml')
+        self.r = Roxy(xml=self.torque_xml)
         self.m = self.r.m; self.d = self.r.d
         self.qadr = self.r.qadr; self.dadr = self.r.dadr
         self.lo = self.r.lo.copy(); self.hi = self.r.hi.copy()
@@ -42,11 +44,11 @@ class TorqueEnv(RoxyTrackEnv):
         self.kp_pd = np.array([float(self.r.meta['joints'][i].get('kp', 0.0)) for i in range(self.nu)])
         self.kd_pd = np.zeros(self.nu)
         # означает: старый серв был kp*(ctrl−q)−kv*qd; kp/kv возьмём из позиционного XML
-        self._load_pos_gains()
+        self._load_pos_gains(self.gains_xml)
 
-    def _load_pos_gains(self):
+    def _load_pos_gains(self, xml_path=None):
         import re
-        s = open(os.path.join(HERE, 'roxy_track_v3_pos.xml'), encoding='utf-8').read()
+        s = open(xml_path or self.gains_xml, encoding='utf-8').read()
         pat = re.compile(r'<position name="act_([A-Za-z0-9_]+)" joint="[^"]+" kp="([^"]+)" kv="([^"]+)"')
         d = {m.group(1): (float(m.group(2)), float(m.group(3))) for m in pat.finditer(s)}
         names = [j['name'] for j in self.r.joints]

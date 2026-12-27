@@ -31,6 +31,7 @@ TILT_PEN = 20.0
 W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
 V_TARGET = 0.5
 LIFT_TARGET, LIFT_SIGMA = 0.07, 0.04
+SHUF_LIFT, SHUF_V, W_SHUF = 0.015, 0.05, 0.0
 DS_VTHRESH = 0.1
 
 
@@ -83,20 +84,21 @@ class ShapedRoll:
         r_lift = float(np.exp(-((foot_h - LIFT_TARGET) / LIFT_SIGMA) ** 2))
         both = lc and rc
         r_ds = -(1.0 if (both and vfwd > DS_VTHRESH) else 0.0)
+        r_shuf = -(1.0 if (foot_h < SHUF_LIFT and vfwd > SHUF_V) else 0.0)
         tilt_pen = -2.0 * max(0.0, tilt - TILT_PEN)
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
-               + W_LIFT * r_lift * alive + W_DS * r_ds + tilt_pen)
+               + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen)
         term = (h < ET_H) or (tilt >= TILT_TERM)
         trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= 150)
         self.obs = env.obs().astype(np.float32)
         self.last = dict(h=h, tilt=tilt, vfwd=vfwd, alive=alive, r_vel=r_vel, r_up=r_up, r_gait=r_gait, r_lift=r_lift,
-                         r_ds=r_ds, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
+                         r_ds=r_ds, r_shuf=r_shuf, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
                          gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc)
         return self.obs, float(rew), bool(term), bool(trunc), self.last
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -121,8 +123,12 @@ def main():
     ap.add_argument('--w_lift', type=float, default=W_LIFT)
     ap.add_argument('--w_ds', type=float, default=W_DS)
     ap.add_argument('--w_vel', type=float, default=W_VEL)
+    ap.add_argument('--w_shuf', type=float, default=0.0)
+    ap.add_argument('--lift_target', type=float, default=0.07)
+    ap.add_argument('--lift_sigma', type=float, default=0.04)
     args = ap.parse_args()
     W_UP, W_GAIT, W_LIFT, W_DS, W_VEL = args.w_up, args.w_gait, args.w_lift, args.w_ds, args.w_vel
+    W_SHUF = args.w_shuf; LIFT_TARGET = args.lift_target; LIFT_SIGMA = args.lift_sigma
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
