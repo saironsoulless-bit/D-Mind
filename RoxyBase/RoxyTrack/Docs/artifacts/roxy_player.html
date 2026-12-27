@@ -170,9 +170,12 @@ function render() {
   drawScene(cRef, RIG, DATA.order, f.ref.q, f.ref.root, "#4cc9f0", f.m.ncon_ref > 0);
   window._framePositions = null;
   const flight = (f.m.ncon === 0 && f.m.ncon_ref > 0);
+  const _hudWalk = (f.m.v !== undefined)
+    ? `<br>v <b>${f.m.v.toFixed(3)}</b> м/с · tilt <b>${(f.m.tilt||0).toFixed(1)}</b>° · alt <b>${f.m.alt||0}</b>`
+    : "";
   document.getElementById("hudPol").innerHTML =
     `t <b>${f.t.toFixed(2)}s</b> · MPJPE <b class="${f.m.mpjpe <= 0.18 ? "good" : "warn"}">${f.m.mpjpe.toFixed(3)}</b><br>` +
-    `ncon <b>${f.m.ncon}</b> · h <b>${f.m.h.toFixed(3)}</b>${flight ? ' · <b class="warn">FLIGHT</b>' : ""}`;
+    `ncon <b>${f.m.ncon}</b> · h <b>${f.m.h.toFixed(3)}</b>${flight ? ' · <b class="warn">FLIGHT</b>' : ""}` + _hudWalk;
   document.getElementById("hudRef").innerHTML =
     `t <b>${f.t.toFixed(2)}s</b><br>ncon_ref <b>${f.m.ncon_ref}</b>`;
   document.getElementById("frame").textContent = `${FRAME} / ${ep.frames.length - 1}`;

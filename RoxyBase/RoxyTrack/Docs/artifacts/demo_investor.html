@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Roxy — стоит и ходит (демо)</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --fg:#e6edf3; --dim:#8b949e; --acc:#ffd166; --ok:#06d6a0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid #21262d; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:6px 0 0; color:var(--dim); }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:18px 24px; }
+  .card { background:var(--panel); border:1px solid #21262d; border-radius:10px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  .card .big { font-size:28px; font-weight:700; color:var(--acc); }
+  .card img { width:100%; border-radius:8px; display:block; margin:10px 0; }
+  .card ul { margin:0; padding-left:18px; color:var(--fg); }
+  .card li { margin:2px 0; }
+  .dim { color:var(--dim); font-size:13px; }
+  .ok { color:var(--ok); }
+  footer { padding:14px 24px; color:var(--dim); font-size:13px; border-top:1px solid #21262d; }
+  a { color:#4cc9f0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Roxy — одна политика, которая стоит и ходит</h1>
+  <p>MuJoCo · PPO (velocity + gait shaping) · 21 кость · 48 приводов · 96.7 кг</p>
+</header>
+<main>
+  <div class="card">
+    <h2>1. Стоит</h2>
+    <div class="big">12.03 с</div>
+    <div class="dim">distill_policy.pt · MPJPE .009–.012 · ncon 6/6 · стойка A073</div>
+    <img src="../Data/bc/gif_distill_idle_best.gif" alt="distill idle 12 s">
+    <ul>
+      <li>весь idle-клип от кадра 0 (361 шаг, 5 с/сегмент)</li>
+      <li>ncon 6/6, MPJPE .009</li>
+      <li class="ok">MVP — эталон, не менялся</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>2. Ходит</h2>
+    <div class="big">3.73 с · .74 м · 3 шага</div>
+    <div class="dim">stage2b · ppo_vel_shape_2b.pt · старт со стойки</div>
+    <img src="../Data/bc/gif_stage2b_stand.gif" alt="stage2b walk 3.73 s">
+    <ul>
+      <li>скорость <b>.197 м/с</b> · tilt 13.3°</li>
+      <li><b>gait_cycle 1.00</b> · <b>alt 3</b> смены опоры</li>
+      <li><b>foot_lift .032 м</b> (стопа отрывается — это шаг, не наклон)</li>
+      <li>surv <b>3.73 с</b> · dist <b>.74 м</b></li>
+    </ul>
+  </div>
+</main>
+<footer>
+  Демо-критерий выполнен: surv ≥3 с ✓ · gait ≥.5 ✓ · vfwd ≥.15 ✓ · lift ≥.02 ✓<br>
+  Формальный «быстрый» критерий (.4 м/с, lift .05) — пока нет: stage2c даёт .417 м/с / lift .040, но surv 1.97 с.<br>
+  Плеер с покадровым управлением: <a href="roxy_player.html?data=demo_showcase.json">roxy_player.html?data=demo_showcase.json</a><br>
+  Замеры: eval_stage2b_stand.json · отчёт Docs/STAGE_2B_AND_TORQUE_REPORT.md
+</footer>
+</body>
+</html>
