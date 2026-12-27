@@ -23,12 +23,16 @@ from track_env import RoxyTrackEnv  # noqa: E402
 from bc_train_fast import Policy  # noqa: E402
 from ppo_track2 import Critic  # noqa: E402
 from ppo_vel import foot_contacts, yaw_of, OBS_DIM  # noqa: E402
+from world_com import support_margin  # noqa: E402
 
 ROOT = os.path.dirname(HERE); BC = os.path.join(ROOT, 'Data', 'bc')
 ET_H = 0.6
 TILT_TERM = 25.0
 TILT_PEN = 20.0
 W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
+W_COM = 0.0
+COM_TARGET, COM_SIGMA = 0.02, 0.03
+EP_CAP = 150
 V_TARGET = 0.5
 LIFT_TARGET, LIFT_SIGMA = 0.07, 0.04
 SHUF_LIFT, SHUF_V, W_SHUF = 0.015, 0.05, 0.0
@@ -86,19 +90,22 @@ class ShapedRoll:
         r_ds = -(1.0 if (both and vfwd > DS_VTHRESH) else 0.0)
         r_shuf = -(1.0 if (foot_h < SHUF_LIFT and vfwd > SHUF_V) else 0.0)
         tilt_pen = -2.0 * max(0.0, tilt - TILT_PEN)
+        # мировой CoM margin (опорный полигон = концы подошвенных капсул в контакте): exp-таргет 0.02 σ 0.03
+        cmargin = float(support_margin(env))
+        r_com = float(np.exp(-((cmargin - COM_TARGET) / COM_SIGMA) ** 2)) if np.isfinite(cmargin) else 0.0
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
-               + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen)
+               + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive)
         term = (h < ET_H) or (tilt >= TILT_TERM)
-        trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= 150)
+        trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= EP_CAP)
         self.obs = env.obs().astype(np.float32)
         self.last = dict(h=h, tilt=tilt, vfwd=vfwd, alive=alive, r_vel=r_vel, r_up=r_up, r_gait=r_gait, r_lift=r_lift,
-                         r_ds=r_ds, r_shuf=r_shuf, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
+                         r_ds=r_ds, r_shuf=r_shuf, r_com=r_com, cmargin=cmargin, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
                          gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc)
         return self.obs, float(rew), bool(term), bool(trunc), self.last
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -126,9 +133,13 @@ def main():
     ap.add_argument('--w_shuf', type=float, default=0.0)
     ap.add_argument('--lift_target', type=float, default=0.07)
     ap.add_argument('--lift_sigma', type=float, default=0.04)
+    ap.add_argument('--w_com', type=float, default=0.0)
+    ap.add_argument('--ep_cap', type=int, default=150)
+    ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
     W_UP, W_GAIT, W_LIFT, W_DS, W_VEL = args.w_up, args.w_gait, args.w_lift, args.w_ds, args.w_vel
     W_SHUF = args.w_shuf; LIFT_TARGET = args.lift_target; LIFT_SIGMA = args.lift_sigma
+    W_COM = args.w_com; EP_CAP = args.ep_cap
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
@@ -137,7 +148,7 @@ def main():
         OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode), flush=True)
     cands = json.load(open(os.path.join(BC, 'stable_candidates_v2.json'), encoding='utf-8'))['selected_clips']
     rows_walk = [{'clip_id': c['clip_id'], 'npz': c['npz'], 'dataset': c['dataset']} for c in cands]
-    rows_stand = [{'clip_id': 'stand_work', 'npz': os.path.join(BC, 'stand_work_clip.npz'), 'dataset': 'SOMA'}]
+    rows_stand = [{'clip_id': 'stand_work', 'npz': os.path.join(BC, args.stand_clip), 'dataset': 'SOMA'}]
     rows = rows_walk if args.clip_mode == 'walk' else (rows_stand if args.clip_mode == 'stand' else rows_walk + rows_stand)
 
     ck = torch.load(args.init, weights_only=False)
@@ -239,7 +250,8 @@ def main():
                    vfwd=float(np.mean([x['vfwd'] for x in INF])), alive=float(np.mean([x['alive'] for x in INF])),
                    r_vel=float(np.mean([x['r_vel'] for x in INF])), r_up=float(np.mean([x['r_up'] for x in INF])),
                    r_gait=float(np.mean([x['r_gait'] for x in INF])), r_lift=float(np.mean([x['r_lift'] for x in INF])),
-                   r_ds=float(np.mean([x['r_ds'] for x in INF])), foot_h=float(np.mean([x['foot_h'] for x in INF])))
+                   r_ds=float(np.mean([x['r_ds'] for x in INF])), foot_h=float(np.mean([x['foot_h'] for x in INF])),
+                   cmargin=float(np.mean([x.get('cmargin', 0.0) for x in INF])), r_com=float(np.mean([x.get('r_com', 0.0) for x in INF])))
         logs.append(rec)
         if it % 5 == 0:
             print('it %3d step %6d rew %.3f kl %.4f lr %.1e | vfwd %.3f lift %.3f r_lift %.3f r_gait %.3f r_ds %.3f | t %.0fs' % (
