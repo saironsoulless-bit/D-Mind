@@ -32,6 +32,11 @@ TILT_PEN = 20.0
 W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
 W_COM = 0.0
 W_HEAD = 0.0          # вес удержания курса: 0.5*(1+cos(yaw−yaw0))
+VEL_PROG = False      # True: r_vel = clip(1−|vproj(yaw0)−target|/target) вместо vfwd (текущий yaw)
+W_PROG = 0.0          # вес r_root_progress (potential: прирост root_disp вдоль yaw0)
+W_LOCK = 0.0          # вес r_heading yaw-lock: exp(−(dyaw/0.3)²)
+W_YAW_RATE = 0.0      # вес штрафа yaw-rate (rad/s)
+W_STALL = 0.0         # вес штрафа за топтание: vprog<0.1 после 2 c
 COM_TARGET, COM_SIGMA = 0.02, 0.03
 TERM_MARGIN = None   # hard terminate если cmargin < TERM_MARGIN (напр. -0.1)
 GAIT_MODE = 'single'   # 'single' (старый r_gait) | 'phase' (расписание по фазе T)
@@ -61,6 +66,7 @@ class ShapedRoll:
         self.obs = env.obs().astype(np.float32)
         self.pos0 = env.d.qpos[[0, 2]].copy()
         self.yaw0 = yaw_of(env.d.qpos[3:7])
+        self.prev_disp = 0.0
         return self.obs
 
     def _foot_heights(self):
@@ -82,10 +88,20 @@ class ShapedRoll:
         hl, hr = self._foot_heights()
         foot_h = max(hl, hr)                        # clearance = max по стопам (оторвалась хоть одна)
         alive = 1.0 if (h >= ET_H and tilt < TILT_TERM) else 0.0
-        r_vel = float(np.clip(1.0 - abs(vfwd - V_TARGET) / V_TARGET, 0.0, 1.0))
+        vprog = vx * float(np.sin(self.yaw0)) + vz * float(np.cos(self.yaw0))   # проекция на НАЧАЛЬНЫЙ курс
+        r_vel = float(np.clip(1.0 - abs((vprog if VEL_PROG else vfwd) - V_TARGET) / V_TARGET, 0.0, 1.0))
         r_up = float(np.clip(1.0 - tilt / 60.0, 0.0, 1.0))
         dyaw = float(np.arctan2(np.sin(yaw - self.yaw0), np.cos(yaw - self.yaw0)))
         r_heading = 0.5 * (1.0 + float(np.cos(dyaw)))   # 1 при исходном курсе, 0 при развороте на 180°
+        # --- root progress вдоль начального курса + yaw-lock + yaw-rate + штраф за топтание (приказ 12)
+        _p = env.d.qpos[[0, 2]]
+        disp = float(np.linalg.norm(_p - self.pos0))
+        r_root_prog = float(np.clip((disp - self.prev_disp) / (0.5 * env.dt_ctrl), -1.0, 1.0))   # potential: прирост disp
+        self.prev_disp = disp
+        r_lock = float(np.exp(-(dyaw / 0.3) ** 2))
+        yaw_rate = float(env.d.qvel[4])            # угловая скорость вокруг up=y
+        r_yaw_rate = -yaw_rate * yaw_rate
+        r_stall = -(1.0 if (self.steps > 60 and vprog < 0.1) else 0.0)
         lc, rc = foot_contacts(env)
         single = 'L' if (lc and not rc) else ('R' if (rc and not lc) else None)
         if lc and not rc: self.lonly += 1
@@ -123,7 +139,8 @@ class ShapedRoll:
             r_com = float(np.exp(-((cmargin - COM_TARGET) / COM_SIGMA) ** 2))
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
                + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive
-               + W_HEAD * r_heading * alive)
+               + W_HEAD * r_heading * alive + W_PROG * r_root_prog + W_LOCK * r_lock + W_YAW_RATE * r_yaw_rate
+               + W_STALL * r_stall)
         term = (h < ET_H) or (tilt >= TILT_TERM)
         if TERM_MARGIN is not None and np.isfinite(cmargin) and cmargin < TERM_MARGIN:
             term = True
@@ -133,12 +150,13 @@ class ShapedRoll:
                          r_ds=r_ds, r_shuf=r_shuf, r_com=r_com, cmargin=cmargin, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
                          gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc,
                          phase=ph, phase_L=phase_L, r_gait_sched=r_gait_sched, phase_corr=phase_corr,
-                         dyaw=dyaw, r_heading=r_heading)
+                         dyaw=dyaw, r_heading=r_heading, vprog=vprog, disp=disp, r_root_prog=r_root_prog,
+                         r_lock=r_lock, r_yaw_rate=r_yaw_rate, r_stall=r_stall, yaw_rate=yaw_rate)
         return self.obs, float(rew), bool(term), bool(trunc), self.last
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -173,6 +191,11 @@ def main():
     ap.add_argument('--v_target', type=float, default=0.5)
     ap.add_argument('--term_margin', type=float, default=1.0)
     ap.add_argument('--w_head', type=float, default=0.0)
+    ap.add_argument('--vel_prog', type=int, default=0)
+    ap.add_argument('--w_prog', type=float, default=0.0)
+    ap.add_argument('--w_lock', type=float, default=0.0)
+    ap.add_argument('--w_yaw_rate', type=float, default=0.0)
+    ap.add_argument('--w_stall', type=float, default=0.0)
     ap.add_argument('--ep_cap', type=int, default=150)
     ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
@@ -181,6 +204,7 @@ def main():
     W_COM = args.w_com; EP_CAP = args.ep_cap; COM_MODE = args.com_mode; GAIT_MODE = args.gait_mode; PHASE_T = args.phase_T; V_TARGET = args.v_target
     TERM_MARGIN = None if args.term_margin > 0.5 else args.term_margin
     W_HEAD = args.w_head
+    VEL_PROG = bool(args.vel_prog); W_PROG = args.w_prog; W_LOCK = args.w_lock; W_YAW_RATE = args.w_yaw_rate; W_STALL = args.w_stall
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
@@ -203,7 +227,7 @@ def main():
     logs = []; evlog = []; t0 = time.time()
 
     def eval_policy(n_ep=10):
-        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []; pcs = []
+        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []; pcs = []; vps = []; lks = []
         for e in range(n_ep):
             ob = roll.reset(rows)
             vv = []; tt = []; ss = 0; lift = []
@@ -212,7 +236,7 @@ def main():
                     a = actor(torch.as_tensor(ob[None], dtype=torch.float32)).numpy()[0]
                 ob, rew, term, trunc, info = roll.step(a)
                 vv.append(info['vfwd']); tt.append(info['tilt']); lift.append(info['foot_h']); cms.append(info.get('cmargin', 0.0)); ss += 1
-                pcs.append(info.get('phase_corr', 0.0))
+                pcs.append(info.get('phase_corr', 0.0)); vps.append(info.get('vprog', 0.0)); lks.append(info.get('r_lock', 0.0))
                 if term or trunc: break
             sv.append(ss / 30.0); vf.append(float(np.mean(vv))); tl.append(float(np.mean(tt)))
             dist.append(float(np.linalg.norm(env.d.qpos[[0, 2]] - roll.pos0)))
@@ -220,6 +244,8 @@ def main():
             fr.append(bool(ss > 45 and dist[-1] < 0.05))
         return dict(surv_mean=round(float(np.mean(sv)), 2), vfwd_mean=round(float(np.mean(vf)), 3),
                     cmargin_mean=round(float(np.mean(cms)) if cms else 0.0, 4), phase_corr=round(float(np.mean(pcs)) if pcs else 0.0, 3),
+                    root_disp=round(float(np.linalg.norm(env.d.qpos[[0, 2]] - roll.pos0)), 3),
+                    vprog_mean=round(float(np.mean(vps)) if vps else 0.0, 3), lock_mean=round(float(np.mean(lks)) if lks else 0.0, 3),
                     tilt_mean=round(float(np.mean(tl)), 1), gait_cycle_frac=round(float(np.mean(gc)), 2),
                     alt_mean=round(float(np.mean(nalt)), 1), foot_lift_max=round(float(np.mean(lifts)), 3),
                     dist_mean=round(float(np.mean(dist)), 2), frozen_frac=round(float(np.mean(fr)), 2),
