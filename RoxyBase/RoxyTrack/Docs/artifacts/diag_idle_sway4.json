@@ -1,0 +1,26 @@
+{
+ "A_reflex_on": {
+  "pitch_rng": 1.101,
+  "pitch_std": 0.145,
+  "roll_rng": 0.853,
+  "n": 361,
+  "pitch_early": 0.324,
+  "pitch_late": 0.003
+ },
+ "B_vest_off": {
+  "pitch_rng": 1.105,
+  "pitch_std": 0.146,
+  "roll_rng": 0.85,
+  "n": 361,
+  "pitch_early": 0.327,
+  "pitch_late": 0.003
+ },
+ "C_reflex_off": {
+  "pitch_rng": 1.184,
+  "pitch_std": 0.164,
+  "roll_rng": 0.851,
+  "n": 361,
+  "pitch_early": 0.364,
+  "pitch_late": 0.003
+ }
+}
