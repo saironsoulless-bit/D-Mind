@@ -52,3 +52,14 @@ alt = смены single-support; alt_filtered = только сегменты si
 - **3m запущен**: 400k от 3j, w_slide .8, eval 50k.
 - Критерий: root_disp ≥2 м, vfwd_heading ≥.3, surv ≥10 с, alt ≥8 (filtered), lift ≥.04, **slide_mean < .1**,
   tilt ≤15, frozen 0, GIF. Промежуточный 400k: disp ≥1 м, slide < .2, alt ≥6.
+
+## ВАЖНО: 3m НЕДЕЙСТВИТЕЛЕН — баг: slide-штраф не применялся
+
+- После запуска 3m выяснилось: `W_SLIDE`, `SLIDE_VTH`, `SLIDE_TERM` были в `global`, но **присваивания из args
+  в main не было** (замена в скрипте не совпала по отступам) → **3m шёл с W_SLIDE=0.0** (заголовок лога без w_slide).
+  Результаты 3m (surv 10–14, slide 1.2–1.8) — это **старый 3j-reward без слайд-штрафа**, не считать.
+- Исправлено: добавлено `W_SLIDE = args.w_slide; SLIDE_VTH = args.slide_vth; SLIDE_TERM = None if ...` + вывод
+  `w_slide`/`slide_term` в заголовок. Смоук подтвердил: `w_slide 0.80`, r_slide −.758 (slide_v .931), rew упал.
+- **Второй баг**: фильтр alt (`ALT_MIN_FRAMES`) не считал смены, т.к. сегменты закрываются кадром «both» ('.') —
+  логика закрытия не учитывала. Исправлено (`_fix_altfilt2.py`): 3j n_alt 12 → **n_alt_filt 2** (совпадает с diag_slide).
+- **3o запущен** (400k, init 3j, W_SLIDE .8 РЕАЛЬНО активен, alt-фильтр исправлен, eval 50k).

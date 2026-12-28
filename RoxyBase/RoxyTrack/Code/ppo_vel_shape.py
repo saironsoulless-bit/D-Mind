@@ -136,12 +136,14 @@ class ShapedRoll:
         if single is not None:
             if single == self.seg_label: self.seg_len += 1
             else:
-                if self.seg_label is not None and self.seg_len > ALT_MIN_FRAMES and self.last_seg_done is not None and self.last_seg_done != self.seg_label:
-                    self.n_alt_filt += 1
-                if self.seg_label is not None: self.last_seg_done = self.seg_label
+                if self.seg_label is not None and self.seg_len > ALT_MIN_FRAMES:
+                    if self.last_seg_done is not None and self.last_seg_done != self.seg_label: self.n_alt_filt += 1
+                    self.last_seg_done = self.seg_label
                 self.seg_label = single; self.seg_len = 1
         else:
-            if self.seg_label is not None and self.seg_len > ALT_MIN_FRAMES: self.last_seg_done = self.seg_label
+            if self.seg_label is not None and self.seg_len > ALT_MIN_FRAMES:
+                if self.last_seg_done is not None and self.last_seg_done != self.seg_label: self.n_alt_filt += 1
+                self.last_seg_done = self.seg_label
             self.seg_label = None; self.seg_len = 0
         _p0 = env.d.qpos[[0, 2]]
         disp_pre = float(np.linalg.norm(_p0 - self.pos0))
@@ -253,12 +255,13 @@ def main():
     W_HEAD = args.w_head
     VEL_PROG = bool(args.vel_prog); W_PROG = args.w_prog; W_LOCK = args.w_lock; W_YAW_RATE = args.w_yaw_rate; W_STALL = args.w_stall
     HARD_PHASE = bool(args.hard_phase); HARD_STATUE = bool(args.hard_statue); PHASE_TOL = args.phase_tol
+    W_SLIDE = args.w_slide; SLIDE_VTH = args.slide_vth; SLIDE_TERM = None if args.slide_term < 0 else args.slide_term
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
     r.spring *= args.reflex_scale; r.damper *= args.reflex_scale; r.vest_k *= args.reflex_scale
-    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s' % (
-        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE), flush=True)
+    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f' % (
+        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK), flush=True)
     cands = json.load(open(os.path.join(BC, 'stable_candidates_v2.json'), encoding='utf-8'))['selected_clips']
     rows_walk = [{'clip_id': c['clip_id'], 'npz': c['npz'], 'dataset': c['dataset']} for c in cands]
     rows_stand = [{'clip_id': 'stand_work', 'npz': os.path.join(BC, args.stand_clip), 'dataset': 'SOMA'}]
@@ -372,7 +375,8 @@ def main():
                    r_gait=float(np.mean([x['r_gait'] for x in INF])), r_lift=float(np.mean([x['r_lift'] for x in INF])),
                    r_ds=float(np.mean([x['r_ds'] for x in INF])), foot_h=float(np.mean([x['foot_h'] for x in INF])),
                    cmargin=float(np.mean([x.get('cmargin', 0.0) for x in INF])), r_com=float(np.mean([x.get('r_com', 0.0) for x in INF])),
-                   phase_corr=float(np.mean([x.get('phase_corr', 0.0) for x in INF])), r_heading=float(np.mean([x.get('r_heading', 0.0) for x in INF])))
+                   phase_corr=float(np.mean([x.get('phase_corr', 0.0) for x in INF])), r_heading=float(np.mean([x.get('r_heading', 0.0) for x in INF])),
+                   slide_v=float(np.mean([x.get('slide_v', 0.0) for x in INF])), r_slide=float(np.mean([x.get('r_slide', 0.0) for x in INF])))
         logs.append(rec)
         if it % 5 == 0:
             print('it %3d step %6d rew %.3f kl %.4f lr %.1e | vfwd %.3f lift %.3f r_lift %.3f r_gait %.3f r_ds %.3f | t %.0fs' % (
