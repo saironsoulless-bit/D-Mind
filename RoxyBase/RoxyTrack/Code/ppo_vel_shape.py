@@ -112,6 +112,9 @@ class ShapedRoll:
         elif COM_MODE == 'pen':
             # симметрично: margin/scale, clip ±1 → сильный градиент и при отрицательном margin (exp при -.09 мёртв)
             r_com = float(np.clip(cmargin / COM_SCALE, -1.0, 1.0))
+        elif COM_MODE == 'onesided':
+            # ONE-SIDED PENALTY (приказ 11): только штраф за отрицательный margin, НИКАКОЙ награды за положительный
+            r_com = -max(0.0, -cmargin) / COM_SCALE        # = −max(0,−margin)/0.0925 ∈ [−1, 0]; при margin>0 → 0
         else:
             r_com = float(np.exp(-((cmargin - COM_TARGET) / COM_SIGMA) ** 2))
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
