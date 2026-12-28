@@ -29,6 +29,7 @@ ROOT = os.path.dirname(HERE); BC = os.path.join(ROOT, 'Data', 'bc')
 ET_H = 0.6
 TILT_TERM = 25.0
 TILT_PEN = 20.0
+TILT_PEN_W = 2.0
 W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
 W_COM = 0.0
 W_HEAD = 0.0          # вес удержания курса: 0.5*(1+cos(yaw−yaw0))
@@ -44,6 +45,14 @@ W_SLIDE = 0.0         # вес штрафа за скольжение стопы
 SLIDE_VTH = 0.2       # порог скорости (м/с), ниже — не штрафуется
 ALT_MIN_FRAMES = 5    # фильтр flicker: single-support сегмент короче — не считается сменой опоры
 SLIDE_TERM = None     # hard foot-lock: terminate если slide_v > SLIDE_TERM в контакте
+# === RECOVERY (приказ 14): мягкая терминация + толчки + potential r_recover ===
+SOFT_TERM = False     # True: term если (tilt>=35 и cmargin<-0.15) или h<0.6 (даём время выправиться 25-35°)
+PUSH_ON = False       # True: случайные толчки 5-15 Н·с на торс, каждые 1-2 с, с первого шага
+PUSH_LO, PUSH_HI = 5.0, 15.0
+W_REC = 0.0           # potential-based: w·(tilt_prev−tilt_curr)/60 (градусы), награда за уменьшение наклона
+MASS_C = 96.74
+SOFT_TILT = 35.0
+SOFT_MARG = -0.15
 COM_TARGET, COM_SIGMA = 0.02, 0.03
 TERM_MARGIN = None   # hard terminate если cmargin < TERM_MARGIN (напр. -0.1)
 GAIT_MODE = 'single'   # 'single' (старый r_gait) | 'phase' (расписание по фазе T)
@@ -76,6 +85,9 @@ class ShapedRoll:
         self.prev_disp = 0.0
         self.prev_gpos = None
         self.seg_label = None; self.seg_len = 0; self.n_alt_filt = 0; self.last_seg_done = None
+        self.prev_tilt = float(env.model_state()[2])
+        self.cur_push = None; self.push_log = []
+        self.push_at = (float(rng.uniform(0.8, 1.4)) * 30.0) if PUSH_ON else None
         return self.obs
 
     def _foot_heights(self):
@@ -88,6 +100,12 @@ class ShapedRoll:
 
     def step(self, a):
         env = self.env
+        if PUSH_ON and self.push_at is not None and self.steps >= self.push_at:
+            J = float(self.rng.uniform(PUSH_LO, PUSH_HI)); az = float(self.rng.uniform(0.0, 2.0 * np.pi))
+            env.d.qvel[0] += J * np.cos(az) / MASS_C; env.d.qvel[2] += J * np.sin(az) / MASS_C
+            self.cur_push = dict(t=round(self.steps / 30.0, 2), amp=round(J, 2), az=round(float(np.degrees(az)), 0),
+                                 tilt_before=round(self.prev_tilt, 1), peak=round(self.prev_tilt, 1), t0=self.steps)
+            self.push_at = self.steps + float(self.rng.uniform(1.0, 2.0)) * 30.0
         env.step(np.clip(a, env.lo, env.hi)); self.steps += 1
         h = float(env.d.qpos[1])
         _, quat, tilt, _ = env.model_state()
@@ -96,7 +114,8 @@ class ShapedRoll:
         vfwd = vx * np.sin(yaw) + vz * np.cos(yaw)
         hl, hr = self._foot_heights()
         foot_h = max(hl, hr)                        # clearance = max по стопам (оторвалась хоть одна)
-        alive = 1.0 if (h >= ET_H and tilt < TILT_TERM) else 0.0
+        alive = 1.0 if (h >= ET_H and (tilt < TILT_TERM or SOFT_TERM)) else 0.0
+        r_recover = W_REC * (self.prev_tilt - float(tilt)) / 60.0 if W_REC != 0.0 else 0.0
         vprog = vx * float(np.sin(self.yaw0)) + vz * float(np.cos(self.yaw0))   # проекция на НАЧАЛЬНЫЙ курс
         r_vel = float(np.clip(1.0 - abs((vprog if VEL_PROG else vfwd) - V_TARGET) / V_TARGET, 0.0, 1.0))
         r_up = float(np.clip(1.0 - tilt / 60.0, 0.0, 1.0))
@@ -162,7 +181,7 @@ class ShapedRoll:
         both = lc and rc
         r_ds = -(1.0 if (both and vfwd > DS_VTHRESH) else 0.0)
         r_shuf = -(1.0 if (foot_h < SHUF_LIFT and vfwd > SHUF_V) else 0.0)
-        tilt_pen = -2.0 * max(0.0, tilt - TILT_PEN)
+        tilt_pen = -TILT_PEN_W * max(0.0, tilt - TILT_PEN)
         # мировой CoM margin (опорный полигон = концы подошвенных капсул в контакте): exp-таргет 0.02 σ 0.03
         cmargin = float(support_margin(env))
         if not np.isfinite(cmargin):
@@ -180,13 +199,26 @@ class ShapedRoll:
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
                + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive
                + W_HEAD * r_heading * alive + W_PROG * r_root_prog + W_LOCK * r_lock + W_YAW_RATE * r_yaw_rate
-               + W_STALL * r_stall + W_SLIDE * r_slide)
-        term = (h < ET_H) or (tilt >= TILT_TERM) or hard_phase_fail or statue_fail
+               + W_STALL * r_stall + W_SLIDE * r_slide + r_recover)
+        if SOFT_TERM:
+            # мягкая терминация (приказ 14): обрываем только при реальном падении
+            term = (h < ET_H) or (tilt >= SOFT_TILT and (not np.isfinite(cmargin) or cmargin < SOFT_MARG)) or hard_phase_fail or statue_fail
+        else:
+            term = (h < ET_H) or (tilt >= TILT_TERM) or hard_phase_fail or statue_fail
         if SLIDE_TERM is not None and slide_v > SLIDE_TERM:
             term = True
         if TERM_MARGIN is not None and np.isfinite(cmargin) and cmargin < TERM_MARGIN:
             term = True
         trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= EP_CAP)
+        if self.cur_push is not None:
+            cp = self.cur_push
+            if float(tilt) > cp['peak']: cp['peak'] = round(float(tilt), 1)
+            if self.steps - cp['t0'] >= 60:
+                cp['recovered'] = bool((not term) and float(tilt) < 25.0 and h >= ET_H); cp['tilt_after'] = round(float(tilt), 1)
+                self.push_log.append(cp); self.cur_push = None
+            elif term:
+                cp['recovered'] = False; cp['tilt_after'] = round(float(tilt), 1); self.push_log.append(cp); self.cur_push = None
+        self.prev_tilt = float(tilt)
         self.obs = env.obs().astype(np.float32)
         self.last = dict(h=h, tilt=tilt, vfwd=vfwd, alive=alive, r_vel=r_vel, r_up=r_up, r_gait=r_gait, r_lift=r_lift,
                          r_ds=r_ds, r_shuf=r_shuf, r_com=r_com, cmargin=cmargin, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
@@ -194,12 +226,13 @@ class ShapedRoll:
                          phase=ph, phase_L=phase_L, r_gait_sched=r_gait_sched, phase_corr=phase_corr,
                          dyaw=dyaw, r_heading=r_heading, vprog=vprog, disp=disp, r_root_prog=r_root_prog,
                          r_lock=r_lock, r_yaw_rate=r_yaw_rate, r_stall=r_stall, yaw_rate=yaw_rate,
-                         r_slide=r_slide, slide_v=slide_v, n_alt_filt=self.n_alt_filt)
+                         r_slide=r_slide, slide_v=slide_v, n_alt_filt=self.n_alt_filt, r_recover=r_recover,
+                         push=(self.cur_push['amp'] if self.cur_push is not None else 0.0))
         return self.obs, float(rew), bool(term), bool(trunc), self.last
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL, W_SLIDE, SLIDE_VTH, SLIDE_TERM
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL, W_SLIDE, SLIDE_VTH, SLIDE_TERM, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN, TILT_PEN_W
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -245,6 +278,11 @@ def main():
     ap.add_argument('--w_slide', type=float, default=0.0)
     ap.add_argument('--slide_vth', type=float, default=0.2)
     ap.add_argument('--slide_term', type=float, default=-1.0)
+    ap.add_argument('--soft_term', type=int, default=0)
+    ap.add_argument('--push', type=int, default=0)
+    ap.add_argument('--w_rec', type=float, default=0.0)
+    ap.add_argument('--tilt_pen', type=float, default=20.0)
+    ap.add_argument('--tilt_pen_w', type=float, default=2.0)
     ap.add_argument('--ep_cap', type=int, default=150)
     ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
@@ -256,12 +294,14 @@ def main():
     VEL_PROG = bool(args.vel_prog); W_PROG = args.w_prog; W_LOCK = args.w_lock; W_YAW_RATE = args.w_yaw_rate; W_STALL = args.w_stall
     HARD_PHASE = bool(args.hard_phase); HARD_STATUE = bool(args.hard_statue); PHASE_TOL = args.phase_tol
     W_SLIDE = args.w_slide; SLIDE_VTH = args.slide_vth; SLIDE_TERM = None if args.slide_term < 0 else args.slide_term
+    SOFT_TERM = bool(args.soft_term); PUSH_ON = bool(args.push); W_REC = args.w_rec
+    TILT_PEN = args.tilt_pen; TILT_PEN_W = args.tilt_pen_w
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
     r.spring *= args.reflex_scale; r.damper *= args.reflex_scale; r.vest_k *= args.reflex_scale
-    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f' % (
-        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK), flush=True)
+    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f | soft_term %s push %s w_rec %.2f tilt_pen %.0f' % (
+        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN), flush=True)
     cands = json.load(open(os.path.join(BC, 'stable_candidates_v2.json'), encoding='utf-8'))['selected_clips']
     rows_walk = [{'clip_id': c['clip_id'], 'npz': c['npz'], 'dataset': c['dataset']} for c in cands]
     rows_stand = [{'clip_id': 'stand_work', 'npz': os.path.join(BC, args.stand_clip), 'dataset': 'SOMA'}]
@@ -279,6 +319,7 @@ def main():
 
     def eval_policy(n_ep=10):
         sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []; pcs = []; vps = []; lks = []; sls = []; naf = []
+        tmax = []; rec_n = []; rec_ok = []; rec_pk = []
         for e in range(n_ep):
             ob = roll.reset(rows)
             vv = []; tt = []; ss = 0; lift = []; sl_ep = []
@@ -290,6 +331,9 @@ def main():
                 pcs.append(info.get('phase_corr', 0.0)); vps.append(info.get('vprog', 0.0)); lks.append(info.get('r_lock', 0.0)); sl_ep.append(info.get('slide_v', 0.0))
                 if term or trunc: break
             sls.append(float(np.mean(sl_ep)) if sl_ep else 0.0); naf.append(roll.n_alt_filt)
+            tmax.append(float(np.max(tt)))
+            pl = [p for p in roll.push_log if 'recovered' in p]
+            rec_n.append(len(pl)); rec_ok.append(sum(1 for p in pl if p['recovered'])); rec_pk.append(float(np.max([p['peak'] for p in pl])) if pl else 0.0)
             sv.append(ss / 30.0); vf.append(float(np.mean(vv))); tl.append(float(np.mean(tt)))
             dist.append(float(np.linalg.norm(env.d.qpos[[0, 2]] - roll.pos0)))
             gc.append(bool(info['gait_cycle'])); nalt.append(info['n_alt']); lifts.append(float(np.max(lift)))
@@ -303,6 +347,9 @@ def main():
                     dist_mean=round(float(np.mean(dist)), 2), frozen_frac=round(float(np.mean(fr)), 2),
                     slide_mean=round(float(np.mean(sls)) if sls else 0.0, 3), slide_max=round(float(np.max([x for x in sls])) if sls else 0.0, 3),
                     alt_filt_mean=round(float(np.mean(naf)) if naf else 0.0, 1),
+                    tilt_max=round(float(np.max(tmax)) if tmax else 0.0, 1),
+                    recovery_rate=round(float(sum(rec_ok) / max(1, sum(rec_n))), 3),
+                    n_pushes=int(sum(rec_n)), push_peak=round(float(np.mean(rec_pk)) if rec_pk else 0.0, 1),
                     success=bool(np.mean(sv) >= 3.0 and np.mean(vf) >= 0.4 and np.mean(gc) >= 0.5 and np.mean(lifts) >= 0.05 and np.mean(tl) <= 15.0))
 
     for it in range(n_iter):

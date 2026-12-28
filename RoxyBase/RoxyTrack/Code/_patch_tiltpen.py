@@ -1,0 +1,10 @@
+﻿p='ppo_vel_shape.py'; s=open(p,encoding='utf-8').read()
+s=s.replace("    ap.add_argument('--w_rec', type=float, default=0.0)","    ap.add_argument('--w_rec', type=float, default=0.0)\n    ap.add_argument('--tilt_pen', type=float, default=20.0)\n    ap.add_argument('--tilt_pen_w', type=float, default=2.0)")
+s=s.replace("        tilt_pen = -2.0 * max(0.0, tilt - TILT_PEN)","        tilt_pen = -TILT_PEN_W * max(0.0, tilt - TILT_PEN)")
+s=s.replace("TILT_PEN = 20.0","TILT_PEN = 20.0\nTILT_PEN_W = 2.0")
+s=s.replace("    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL, W_SLIDE, SLIDE_VTH, SLIDE_TERM, SOFT_TERM, PUSH_ON, W_REC","    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL, W_SLIDE, SLIDE_VTH, SLIDE_TERM, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN, TILT_PEN_W")
+s=s.replace("    SOFT_TERM = bool(args.soft_term); PUSH_ON = bool(args.push); W_REC = args.w_rec","    SOFT_TERM = bool(args.soft_term); PUSH_ON = bool(args.push); W_REC = args.w_rec\n    TILT_PEN = args.tilt_pen; TILT_PEN_W = args.tilt_pen_w")
+# header print recovery info
+s=s.replace("' | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f' % (","' | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f | soft_term %s push %s w_rec %.2f tilt_pen %.0f' % (")
+s=s.replace("OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK), flush=True)","OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN), flush=True)")
+open(p,'w',encoding='utf-8').write(s); import ast; ast.parse(s); print('tilt pen + header ok')
