@@ -1,0 +1,192 @@
+[
+ {
+  "ep": 0,
+  "n": 44,
+  "surv": 1.47,
+  "tiltmax": 24.5,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.1,
+    "amp": 2.23,
+    "az": 172.0,
+    "tilt_before": 11.1,
+    "peak": 24.5,
+    "t0": 33,
+    "recovered": false,
+    "tilt_after": 24.5
+   }
+  ]
+ },
+ {
+  "ep": 1,
+  "n": 42,
+  "surv": 1.4,
+  "tiltmax": 20.7,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.27,
+    "amp": 2.36,
+    "az": 82.0,
+    "tilt_before": 14.5,
+    "peak": 20.7,
+    "t0": 38,
+    "recovered": false,
+    "tilt_after": 20.7
+   }
+  ]
+ },
+ {
+  "ep": 2,
+  "n": 43,
+  "surv": 1.43,
+  "tiltmax": 23.1,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.13,
+    "amp": 2.17,
+    "az": 24.0,
+    "tilt_before": 11.5,
+    "peak": 23.1,
+    "t0": 34,
+    "recovered": false,
+    "tilt_after": 23.1
+   }
+  ]
+ },
+ {
+  "ep": 3,
+  "n": 43,
+  "surv": 1.43,
+  "tiltmax": 22.3,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.13,
+    "amp": 4.34,
+    "az": 148.0,
+    "tilt_before": 11.5,
+    "peak": 22.3,
+    "t0": 34,
+    "recovered": false,
+    "tilt_after": 22.3
+   }
+  ]
+ },
+ {
+  "ep": 4,
+  "n": 46,
+  "surv": 1.53,
+  "tiltmax": 30.2,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.23,
+    "amp": 2.31,
+    "az": 332.0,
+    "tilt_before": 13.5,
+    "peak": 30.2,
+    "t0": 37,
+    "recovered": false,
+    "tilt_after": 30.2
+   }
+  ]
+ },
+ {
+  "ep": 5,
+  "n": 41,
+  "surv": 1.37,
+  "tiltmax": 20.1,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 0.93,
+    "amp": 4.31,
+    "az": 32.0,
+    "tilt_before": 9.2,
+    "peak": 20.1,
+    "t0": 28,
+    "recovered": false,
+    "tilt_after": 20.1
+   }
+  ]
+ },
+ {
+  "ep": 6,
+  "n": 44,
+  "surv": 1.47,
+  "tiltmax": 23.9,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.03,
+    "amp": 3.42,
+    "az": 201.0,
+    "tilt_before": 10.2,
+    "peak": 23.9,
+    "t0": 31,
+    "recovered": false,
+    "tilt_after": 23.9
+   }
+  ]
+ },
+ {
+  "ep": 7,
+  "n": 43,
+  "surv": 1.43,
+  "tiltmax": 21.3,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 0.9,
+    "amp": 4.08,
+    "az": 252.0,
+    "tilt_before": 8.8,
+    "peak": 21.3,
+    "t0": 27,
+    "recovered": false,
+    "tilt_after": 21.3
+   }
+  ]
+ },
+ {
+  "ep": 8,
+  "n": 42,
+  "surv": 1.4,
+  "tiltmax": 20.6,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.33,
+    "amp": 2.02,
+    "az": 215.0,
+    "tilt_before": 17.1,
+    "peak": 20.6,
+    "t0": 40,
+    "recovered": false,
+    "tilt_after": 20.6
+   }
+  ]
+ },
+ {
+  "ep": 9,
+  "n": 42,
+  "surv": 1.4,
+  "tiltmax": 20.1,
+  "n_push": 1,
+  "pushes": [
+   {
+    "t": 1.1,
+    "amp": 3.87,
+    "az": 249.0,
+    "tilt_before": 11.1,
+    "peak": 20.1,
+    "t0": 33,
+    "recovered": false,
+    "tilt_after": 20.1
+   }
+  ]
+ }
+]
