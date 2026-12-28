@@ -25,12 +25,22 @@ def main(ckpt, tag, save_gif=True, steps=450):
     pol, ck = load_pol(ckpt)
     env._cache.clear(); env.set_clip(os.path.join(BC, 'stand_work_clip_15s.npz')); env.reset(frame=0)
     vv = []; tt = []; ll = []; alt = 0; last = None; both = 0; pc = []; p0 = env.d.qpos[[0, 2]].copy()
-    frames = []
+    frames = []; slide_ep = []; prev_g = None; segs = []; cur = None; cnt = 0
     for k in range(steps):
         with torch.no_grad():
             a = pol(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
         env.step(np.clip(a, env.lo, env.hi))
         hl, hr = foot_heights(env); ll.append(max(hl, hr))
+        # slide: скорость sole-геом в xz для стопы в контакте
+        gp = env.d.geom_xpos.copy()
+        sv = 0.0
+        if prev_g is not None:
+            for gi in env._sole:
+                nm = env.m.geom(gi).name
+                dv = float(np.hypot(gp[gi][0]-prev_g[gi][0], gp[gi][2]-prev_g[gi][2]) / env.dt_ctrl)
+                if dv > sv and (('Left' in nm and foot_contacts(env)[0]) or ('Right' in nm and foot_contacts(env)[1])): sv = dv
+        prev_g = gp
+        slide_ep.append(sv)
         _, quat, tilt, _ = env.model_state(); tt.append(float(tilt))
         yaw = yaw_of(env.d.qpos[3:7])
         vfwd = float(env.d.qvel[0]) * np.sin(yaw) + float(env.d.qvel[2]) * np.cos(yaw)
@@ -40,6 +50,14 @@ def main(ckpt, tag, save_gif=True, steps=450):
         s = 'L' if (lc and not rc) else ('R' if (rc and not lc) else None)
         if s is not None and last is not None and s != last: alt += 1
         if s is not None: last = s
+        if s is not None:
+            if s == cur: cnt += 1
+            else:
+                if cur is not None and cnt > 5: segs.append(cur)
+                cur = s; cnt = 1
+        else:
+            if cur is not None and cnt > 5: segs.append(cur)
+            cur = None; cnt = 0
         ph = (k / 30.0) % T / T
         pc.append(1.0 if s == ('L' if ph < 0.5 else 'R') else 0.0)
         if save_gif:
@@ -47,12 +65,15 @@ def main(ckpt, tag, save_gif=True, steps=450):
             frames.append((np.asarray(pos).copy(), np.asarray(quat2).copy(), env.d.qpos[0:3].copy(),
                            float(env.d.qpos[1]), int(env.policy_ncon()), float(vfwd), float(tilt), int(alt)))
         if env.d.qpos[1] < 0.6 or float(tilt) >= 25.0: break
+    if cur is not None and cnt > 5: segs.append(cur)
+    alt_filt = sum(1 for i in range(1, len(segs)) if segs[i] != segs[i-1]) if len(segs) > 1 else 0
     dist = float(np.linalg.norm(env.d.qpos[[0, 2]] - p0))
     surv = len(vv) / 30.0
     out = dict(ckpt=os.path.basename(ckpt), surv_s=round(surv, 2), vfwd_mean=round(float(np.mean(vv)), 3),
                dist_m=round(dist, 3), tilt_mean=round(float(np.mean(tt)), 1), alt=int(alt),
                foot_lift_max=round(float(np.max(ll)), 3), phase_corr=round(float(np.mean(pc)), 2),
-               both=int(both), n=int(len(vv)))
+               both=int(both), n=int(len(vv)), slide_mean=round(float(np.mean(slide_ep)), 3),
+               slide_max=round(float(np.max(slide_ep)), 3), alt_filt=int(alt_filt))
     print(json.dumps(out, ensure_ascii=False))
     if save_gif:
         from export_player_data import BODY_BONES, FINGER_BONES
