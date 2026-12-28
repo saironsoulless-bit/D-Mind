@@ -1,0 +1,17 @@
+{
+ "ppo_vel_shape_3o.pt": {
+  "ckpt": "ppo_vel_shape_3o.pt",
+  "surv_s": 1.63,
+  "disp": 0.538,
+  "slide_mean": 0.08,
+  "slide_max": 0.412,
+  "slide_mean_L": 0.07,
+  "slide_mean_R": 0.091,
+  "frac_slide_gt_0_3": 0.03,
+  "lift_max": 0.042,
+  "lift_mean": 0.015,
+  "alt_naive": 3,
+  "alt_filtered": 2,
+  "single_segments": 3
+ }
+}

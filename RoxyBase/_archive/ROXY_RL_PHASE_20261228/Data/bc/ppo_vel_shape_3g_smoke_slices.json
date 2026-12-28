@@ -1,0 +1,36 @@
+[
+ {
+  "step": 2048,
+  "surv_mean": 3.57,
+  "vfwd_mean": -0.094,
+  "cmargin_mean": -0.0276,
+  "phase_corr": 0.542,
+  "root_disp": 2.526,
+  "vprog_mean": 0.158,
+  "lock_mean": 0.409,
+  "tilt_mean": 9.3,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 4.0,
+  "foot_lift_max": 0.192,
+  "dist_mean": 2.53,
+  "frozen_frac": 0.0,
+  "success": false
+ },
+ {
+  "step": 4096,
+  "surv_mean": 14.97,
+  "vfwd_mean": 0.057,
+  "cmargin_mean": -0.0268,
+  "phase_corr": 0.292,
+  "root_disp": 3.756,
+  "vprog_mean": 0.218,
+  "lock_mean": 0.127,
+  "tilt_mean": 9.8,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 38.0,
+  "foot_lift_max": 0.065,
+  "dist_mean": 3.76,
+  "frozen_frac": 0.0,
+  "success": false
+ }
+]

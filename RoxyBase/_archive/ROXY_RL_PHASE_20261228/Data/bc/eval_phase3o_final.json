@@ -1,0 +1,16 @@
+{
+ "ckpt": "ppo_vel_shape_3o.pt",
+ "surv_s": 1.63,
+ "vfwd_mean": 0.333,
+ "dist_m": 0.538,
+ "tilt_mean": 7.9,
+ "alt": 3,
+ "foot_lift_max": 0.042,
+ "phase_corr": 0.76,
+ "both": 10,
+ "n": 49,
+ "slide_mean": 0.083,
+ "slide_max": 0.412,
+ "alt_filt": 2,
+ "gif": "gif_phase3o_final.gif"
+}

@@ -1,0 +1,19 @@
+[
+ {
+  "step": 2048,
+  "surv_mean": 1.0,
+  "vfwd_mean": -0.012,
+  "cmargin_mean": -0.0653,
+  "phase_corr": 0.867,
+  "root_disp": 0.229,
+  "vprog_mean": -0.031,
+  "lock_mean": 0.962,
+  "tilt_mean": 10.1,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 1.0,
+  "foot_lift_max": 0.047,
+  "dist_mean": 0.23,
+  "frozen_frac": 0.0,
+  "success": false
+ }
+]

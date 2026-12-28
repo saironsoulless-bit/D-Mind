@@ -1,0 +1,32 @@
+{
+ "ppo_vel_shape_3p.pt": {
+  "ckpt": "ppo_vel_shape_3p.pt",
+  "surv_s": 3.77,
+  "disp": 0.468,
+  "slide_mean": 0.057,
+  "slide_max": 0.871,
+  "slide_mean_L": 0.061,
+  "slide_mean_R": 0.053,
+  "frac_slide_gt_0_3": 0.01,
+  "lift_max": 0.056,
+  "lift_mean": 0.02,
+  "alt_naive": 5,
+  "alt_filtered": 5,
+  "single_segments": 6
+ },
+ "ppo_vel_shape_3p_ck301k.pt": {
+  "ckpt": "ppo_vel_shape_3p_ck301k.pt",
+  "surv_s": 3.57,
+  "disp": 0.551,
+  "slide_mean": 0.056,
+  "slide_max": 0.665,
+  "slide_mean_L": 0.057,
+  "slide_mean_R": 0.056,
+  "frac_slide_gt_0_3": 0.01,
+  "lift_max": 0.049,
+  "lift_mean": 0.023,
+  "alt_naive": 5,
+  "alt_filtered": 5,
+  "single_segments": 6
+ }
+}
