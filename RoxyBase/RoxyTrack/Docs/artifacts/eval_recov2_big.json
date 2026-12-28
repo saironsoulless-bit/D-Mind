@@ -1,0 +1,62 @@
+{
+ "recov2_400k": {
+  "surv": 4.21,
+  "recovery": 0.0,
+  "pushes": 30,
+  "disp": 0.77,
+  "slide": 0.056,
+  "alt_filt": 4.9,
+  "tilt_max": 37.9,
+  "n_ep": 30
+ },
+ "recov2_ck100k": {
+  "surv": 9.62,
+  "recovery": 0.056,
+  "pushes": 18,
+  "disp": 0.49,
+  "slide": 0.03,
+  "alt_filt": 3.9,
+  "tilt_max": 39.3,
+  "n_ep": 30
+ },
+ "recov2_ck200k": {
+  "surv": 2.47,
+  "recovery": 0.0,
+  "pushes": 30,
+  "disp": 0.74,
+  "slide": 0.076,
+  "alt_filt": 3.0,
+  "tilt_max": 40.0,
+  "n_ep": 30
+ },
+ "recov2_ck301k": {
+  "surv": 3.66,
+  "recovery": 0.0,
+  "pushes": 30,
+  "disp": 0.76,
+  "slide": 0.06,
+  "alt_filt": 4.3,
+  "tilt_max": 37.7,
+  "n_ep": 30
+ },
+ "stage2e_base": {
+  "surv": 4.09,
+  "recovery": 0.0,
+  "pushes": 30,
+  "disp": 0.77,
+  "slide": 0.054,
+  "alt_filt": 3.2,
+  "tilt_max": 40.1,
+  "n_ep": 30
+ },
+ "recov2_smoke": {
+  "surv": 5.25,
+  "recovery": 0.0,
+  "pushes": 27,
+  "disp": 0.7,
+  "slide": 0.047,
+  "alt_filt": 2.4,
+  "tilt_max": 39.3,
+  "n_ep": 30
+ }
+}
