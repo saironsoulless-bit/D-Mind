@@ -115,7 +115,7 @@ class ShapedRoll:
         hl, hr = self._foot_heights()
         foot_h = max(hl, hr)                        # clearance = max по стопам (оторвалась хоть одна)
         alive = 1.0 if (h >= ET_H and (tilt < TILT_TERM or SOFT_TERM)) else 0.0
-        r_recover = W_REC * (self.prev_tilt - float(tilt)) / 60.0 if W_REC != 0.0 else 0.0
+        r_recover = W_REC * max(0.0, self.prev_tilt - float(tilt)) / 60.0 if W_REC != 0.0 else 0.0
         vprog = vx * float(np.sin(self.yaw0)) + vz * float(np.cos(self.yaw0))   # проекция на НАЧАЛЬНЫЙ курс
         r_vel = float(np.clip(1.0 - abs((vprog if VEL_PROG else vfwd) - V_TARGET) / V_TARGET, 0.0, 1.0))
         r_up = float(np.clip(1.0 - tilt / 60.0, 0.0, 1.0))
@@ -232,7 +232,7 @@ class ShapedRoll:
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL, W_SLIDE, SLIDE_VTH, SLIDE_TERM, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN, TILT_PEN_W
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL, W_SLIDE, SLIDE_VTH, SLIDE_TERM, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN, TILT_PEN_W, PUSH_LO, PUSH_HI, SOFT_TILT, SOFT_MARG
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -281,6 +281,10 @@ def main():
     ap.add_argument('--soft_term', type=int, default=0)
     ap.add_argument('--push', type=int, default=0)
     ap.add_argument('--w_rec', type=float, default=0.0)
+    ap.add_argument('--push_lo', type=float, default=5.0)
+    ap.add_argument('--push_hi', type=float, default=15.0)
+    ap.add_argument('--soft_tilt', type=float, default=35.0)
+    ap.add_argument('--soft_marg', type=float, default=-0.15)
     ap.add_argument('--tilt_pen', type=float, default=20.0)
     ap.add_argument('--tilt_pen_w', type=float, default=2.0)
     ap.add_argument('--ep_cap', type=int, default=150)
@@ -295,13 +299,15 @@ def main():
     HARD_PHASE = bool(args.hard_phase); HARD_STATUE = bool(args.hard_statue); PHASE_TOL = args.phase_tol
     W_SLIDE = args.w_slide; SLIDE_VTH = args.slide_vth; SLIDE_TERM = None if args.slide_term < 0 else args.slide_term
     SOFT_TERM = bool(args.soft_term); PUSH_ON = bool(args.push); W_REC = args.w_rec
+    globals()['PUSH_LO'] = args.push_lo; globals()['PUSH_HI'] = args.push_hi
+    globals()['SOFT_TILT'] = args.soft_tilt; globals()['SOFT_MARG'] = args.soft_marg
     TILT_PEN = args.tilt_pen; TILT_PEN_W = args.tilt_pen_w
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
     r.spring *= args.reflex_scale; r.damper *= args.reflex_scale; r.vest_k *= args.reflex_scale
-    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f | soft_term %s push %s w_rec %.2f tilt_pen %.0f' % (
-        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN), flush=True)
+    print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f | soft_term %s push %s w_rec %.2f tilt_pen %.0f | soft_tilt %.0f soft_marg %.2f push %.0f-%.0f' % (
+        OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN, SOFT_TILT, SOFT_MARG, PUSH_LO, PUSH_HI), flush=True)
     cands = json.load(open(os.path.join(BC, 'stable_candidates_v2.json'), encoding='utf-8'))['selected_clips']
     rows_walk = [{'clip_id': c['clip_id'], 'npz': c['npz'], 'dataset': c['dataset']} for c in cands]
     rows_stand = [{'clip_id': 'stand_work', 'npz': os.path.join(BC, args.stand_clip), 'dataset': 'SOMA'}]
