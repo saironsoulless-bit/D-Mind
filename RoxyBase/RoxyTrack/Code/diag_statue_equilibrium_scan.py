@@ -32,3 +32,4 @@ for nm in names:
         env.step(np.clip(a,env.lo,env.hi)); ps.append(pitch(env))
     ps=np.array(ps); out[nm]=dict(rng=float(np.ptp(ps)), std=float(ps.std()))
     print('%-24s rng %.5f std %.6f'%(nm,np.ptp(ps),ps.std()), flush=True)
+    json.dump(out, open(os.path.join(BC,'diag_statue_equilibrium_scan.json'),'w'), indent=1)
