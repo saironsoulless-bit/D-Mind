@@ -53,6 +53,7 @@ W_REC = 0.0           # potential-based: w·(tilt_prev−tilt_curr)/60 (град
 MASS_C = 96.74
 SOFT_TILT = 35.0
 SOFT_MARG = -0.15
+LEG_ONLY = False   # Диагностика 1 (приказ 16): заморозить все актуаторы кроме hip/knee/ankle (14)
 COM_TARGET, COM_SIGMA = 0.02, 0.03
 TERM_MARGIN = None   # hard terminate если cmargin < TERM_MARGIN (напр. -0.1)
 GAIT_MODE = 'single'   # 'single' (старый r_gait) | 'phase' (расписание по фазе T)
@@ -66,6 +67,7 @@ V_TARGET = 0.5
 LIFT_TARGET, LIFT_SIGMA = 0.07, 0.04
 SHUF_LIFT, SHUF_V, W_SHUF = 0.015, 0.05, 0.0
 DS_VTHRESH = 0.1
+LEG_MASK = None  # заполняется в main (bootstrap) по именам актуаторов
 
 
 class ShapedRoll:
@@ -87,6 +89,7 @@ class ShapedRoll:
         self.seg_label = None; self.seg_len = 0; self.n_alt_filt = 0; self.last_seg_done = None
         self.prev_tilt = float(env.model_state()[2])
         self.cur_push = None; self.push_log = []
+        self.locked_ctrl = None
         self.push_at = (float(rng.uniform(0.8, 1.4)) * 30.0) if PUSH_ON else None
         return self.obs
 
@@ -98,8 +101,22 @@ class ShapedRoll:
         r = [ys[i] for i, g in enumerate(env._sole) if 'Right' in names(g).name]
         return float(np.min(l)), float(np.min(r))
 
+    def _compute_lock(self):
+        """Значения ctrl для не-ножных актуаторов = поза стойки (из текущего qpos)."""
+        m = self.env.m
+        q = self.env.d.qpos
+        c = np.zeros(m.nu, np.float64)
+        for i in range(m.nu):
+            j = int(m.actuator_trnid[i, 0])
+            c[i] = q[m.jnt_qposadr[j]]
+        return c
+
     def step(self, a):
         env = self.env
+        if LEG_ONLY:
+            if self.locked_ctrl is None:
+                self.locked_ctrl = self._compute_lock()
+            a = np.where(LEG_MASK, a, self.locked_ctrl)
         if PUSH_ON and self.push_at is not None and self.steps >= self.push_at:
             J = float(self.rng.uniform(PUSH_LO, PUSH_HI)); az = float(self.rng.uniform(0.0, 2.0 * np.pi))
             env.d.qvel[0] += J * np.cos(az) / MASS_C; env.d.qvel[2] += J * np.sin(az) / MASS_C
@@ -285,6 +302,7 @@ def main():
     ap.add_argument('--push_hi', type=float, default=15.0)
     ap.add_argument('--soft_tilt', type=float, default=35.0)
     ap.add_argument('--soft_marg', type=float, default=-0.15)
+    ap.add_argument('--leg_only', type=int, default=0)
     ap.add_argument('--tilt_pen', type=float, default=20.0)
     ap.add_argument('--tilt_pen_w', type=float, default=2.0)
     ap.add_argument('--ep_cap', type=int, default=150)
@@ -299,6 +317,7 @@ def main():
     HARD_PHASE = bool(args.hard_phase); HARD_STATUE = bool(args.hard_statue); PHASE_TOL = args.phase_tol
     W_SLIDE = args.w_slide; SLIDE_VTH = args.slide_vth; SLIDE_TERM = None if args.slide_term < 0 else args.slide_term
     SOFT_TERM = bool(args.soft_term); PUSH_ON = bool(args.push); W_REC = args.w_rec
+    globals()['LEG_ONLY'] = bool(args.leg_only)
     globals()['PUSH_LO'] = args.push_lo; globals()['PUSH_HI'] = args.push_hi
     globals()['SOFT_TILT'] = args.soft_tilt; globals()['SOFT_MARG'] = args.soft_marg
     TILT_PEN = args.tilt_pen; TILT_PEN_W = args.tilt_pen_w
@@ -306,6 +325,11 @@ def main():
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
     r.spring *= args.reflex_scale; r.damper *= args.reflex_scale; r.vest_k *= args.reflex_scale
+    if args.leg_only:
+        names = [env.m.actuator(i).name for i in range(env.m.nu)]
+        mask = np.array([('_leg_' in n or '_Knee_' in n or '_Foot_' in n) for n in names], dtype=bool)
+        globals()['LEG_MASK'] = mask
+        print('LEG-ONLY: %d/%d actuators active: %s' % (int(mask.sum()), len(names), [n for n, k in zip(names, mask) if k]), flush=True)
     print('SHAPED PPO: obs %d | W_VEL %.2f W_UP %.2f W_ALIVE %.2f W_GAIT %.2f W_LIFT %.2f W_DS %.2f | tilt_term %.0f | clip %s | gait_mode %s T %.2f w_com %.2f com_mode %s | w_slide %.2f slide_term %s w_prog %.2f w_lock %.2f | soft_term %s push %s w_rec %.2f tilt_pen %.0f | soft_tilt %.0f soft_marg %.2f push %.0f-%.0f' % (
         OBS_DIM, W_VEL, W_UP, W_ALIVE, W_GAIT, W_LIFT, W_DS, TILT_TERM, args.clip_mode, GAIT_MODE, PHASE_T, W_COM, COM_MODE, W_SLIDE, SLIDE_TERM, W_PROG, W_LOCK, SOFT_TERM, PUSH_ON, W_REC, TILT_PEN, SOFT_TILT, SOFT_MARG, PUSH_LO, PUSH_HI), flush=True)
     cands = json.load(open(os.path.join(BC, 'stable_candidates_v2.json'), encoding='utf-8'))['selected_clips']
