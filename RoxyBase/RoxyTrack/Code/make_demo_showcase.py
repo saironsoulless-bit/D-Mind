@@ -25,7 +25,7 @@ def main():
     assert idle['order'] == walk_b['order'] == walk_d['order'] == walk_e['order'] and idle['bones'] == walk_b['bones'] == walk_d['bones'] == walk_e['bones'], 'order/bones mismatch'
     ie = dict(idle['episodes'][0]); we = dict(walk_b['episodes'][0]); wd = dict(walk_d['episodes'][0]); wf = dict(walk_e['episodes'][0])
     ie['ckpt'] = 'MVP distill_policy — СТОИТ 12 с'
-    ie['clip'] = 'СТОЙКА (A073, 12 с)'
+    ie['clip'] = 'СТОЙКА (A073, 12 с): наклон вперёд ~9.6°, покачивание ±1° (затухает к ~2.5 с)'
     ie['summary'] = {'survival_s': 12.67, 'mpjpe': 0.009, 'flight': 0.0}
     we['ckpt'] = 'stage2b — переступания/качание (не ходьба)'
     we['clip'] = 'со стойки (3.73 с, .74 м)'
