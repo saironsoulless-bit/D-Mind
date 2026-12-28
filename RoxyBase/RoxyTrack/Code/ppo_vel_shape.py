@@ -31,6 +31,7 @@ TILT_TERM = 25.0
 TILT_PEN = 20.0
 W_ALIVE, W_VEL, W_UP, W_GAIT, W_LIFT, W_DS = 0.5, 1.0, 0.6, 0.4, 0.6, 0.4
 W_COM = 0.0
+W_HEAD = 0.0          # вес удержания курса: 0.5*(1+cos(yaw−yaw0))
 COM_TARGET, COM_SIGMA = 0.02, 0.03
 TERM_MARGIN = None   # hard terminate если cmargin < TERM_MARGIN (напр. -0.1)
 GAIT_MODE = 'single'   # 'single' (старый r_gait) | 'phase' (расписание по фазе T)
@@ -59,6 +60,7 @@ class ShapedRoll:
         self.steps = 0; self.last_single = None; self.n_alt = 0; self.lonly = 0; self.ronly = 0
         self.obs = env.obs().astype(np.float32)
         self.pos0 = env.d.qpos[[0, 2]].copy()
+        self.yaw0 = yaw_of(env.d.qpos[3:7])
         return self.obs
 
     def _foot_heights(self):
@@ -82,6 +84,8 @@ class ShapedRoll:
         alive = 1.0 if (h >= ET_H and tilt < TILT_TERM) else 0.0
         r_vel = float(np.clip(1.0 - abs(vfwd - V_TARGET) / V_TARGET, 0.0, 1.0))
         r_up = float(np.clip(1.0 - tilt / 60.0, 0.0, 1.0))
+        dyaw = float(np.arctan2(np.sin(yaw - self.yaw0), np.cos(yaw - self.yaw0)))
+        r_heading = 0.5 * (1.0 + float(np.cos(dyaw)))   # 1 при исходном курсе, 0 при развороте на 180°
         lc, rc = foot_contacts(env)
         single = 'L' if (lc and not rc) else ('R' if (rc and not lc) else None)
         if lc and not rc: self.lonly += 1
@@ -118,7 +122,8 @@ class ShapedRoll:
         else:
             r_com = float(np.exp(-((cmargin - COM_TARGET) / COM_SIGMA) ** 2))
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
-               + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive)
+               + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive
+               + W_HEAD * r_heading * alive)
         term = (h < ET_H) or (tilt >= TILT_TERM)
         if TERM_MARGIN is not None and np.isfinite(cmargin) and cmargin < TERM_MARGIN:
             term = True
@@ -127,12 +132,13 @@ class ShapedRoll:
         self.last = dict(h=h, tilt=tilt, vfwd=vfwd, alive=alive, r_vel=r_vel, r_up=r_up, r_gait=r_gait, r_lift=r_lift,
                          r_ds=r_ds, r_shuf=r_shuf, r_com=r_com, cmargin=cmargin, foot_h=foot_h, n_alt=self.n_alt, lonly=self.lonly, ronly=self.ronly, rew=rew,
                          gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc,
-                         phase=ph, phase_L=phase_L, r_gait_sched=r_gait_sched, phase_corr=phase_corr)
+                         phase=ph, phase_L=phase_L, r_gait_sched=r_gait_sched, phase_corr=phase_corr,
+                         dyaw=dyaw, r_heading=r_heading)
         return self.obs, float(rew), bool(term), bool(trunc), self.last
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -166,6 +172,7 @@ def main():
     ap.add_argument('--phase_T', type=float, default=1.0)
     ap.add_argument('--v_target', type=float, default=0.5)
     ap.add_argument('--term_margin', type=float, default=1.0)
+    ap.add_argument('--w_head', type=float, default=0.0)
     ap.add_argument('--ep_cap', type=int, default=150)
     ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
@@ -173,6 +180,7 @@ def main():
     W_SHUF = args.w_shuf; LIFT_TARGET = args.lift_target; LIFT_SIGMA = args.lift_sigma
     W_COM = args.w_com; EP_CAP = args.ep_cap; COM_MODE = args.com_mode; GAIT_MODE = args.gait_mode; PHASE_T = args.phase_T; V_TARGET = args.v_target
     TERM_MARGIN = None if args.term_margin > 0.5 else args.term_margin
+    W_HEAD = args.w_head
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
@@ -287,7 +295,7 @@ def main():
                    r_gait=float(np.mean([x['r_gait'] for x in INF])), r_lift=float(np.mean([x['r_lift'] for x in INF])),
                    r_ds=float(np.mean([x['r_ds'] for x in INF])), foot_h=float(np.mean([x['foot_h'] for x in INF])),
                    cmargin=float(np.mean([x.get('cmargin', 0.0) for x in INF])), r_com=float(np.mean([x.get('r_com', 0.0) for x in INF])),
-                   phase_corr=float(np.mean([x.get('phase_corr', 0.0) for x in INF])))
+                   phase_corr=float(np.mean([x.get('phase_corr', 0.0) for x in INF])), r_heading=float(np.mean([x.get('r_heading', 0.0) for x in INF])))
         logs.append(rec)
         if it % 5 == 0:
             print('it %3d step %6d rew %.3f kl %.4f lr %.1e | vfwd %.3f lift %.3f r_lift %.3f r_gait %.3f r_ds %.3f | t %.0fs' % (
