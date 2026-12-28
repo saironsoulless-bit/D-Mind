@@ -8,7 +8,7 @@ import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 
 SWEEP = {'mass05': 'roxy_track_v3_sweep_mass05.xml', 'force2': 'roxy_track_v3_sweep_force2.xml',
-         'gain10': 'roxy_track_v3_sweep_gain10.xml'}
+         'gain10': 'roxy_track_v3_sweep_gain10.xml', 'scaleg1': 'roxy_track_v3_scaleg1.xml'}
 
 if __name__ == '__main__':
     variant = sys.argv[1]

@@ -24,11 +24,19 @@ def main(ckpt, tag, save_gif=True, steps=450):
     r.spring *= 0.3; r.damper *= 0.3; r.vest_k *= 0.3
     pol, ck = load_pol(ckpt)
     env._cache.clear(); env.set_clip(os.path.join(BC, 'stand_work_clip_15s.npz')); env.reset(frame=0)
+    _mat = env.m
+    _legmask = None
+    if os.environ.get('LEG_ONLY', '0') == '1':
+        _names = [_mat.actuator(i).name for i in range(_mat.nu)]
+        _legmask = np.array([('_leg_' in n or '_Knee_' in n or '_Foot_' in n) for n in _names], dtype=bool)
+        _locked = np.array([env.d.qpos[_mat.jnt_qposadr[int(_mat.actuator_trnid[i, 0])]] for i in range(_mat.nu)], dtype=np.float64)
     vv = []; tt = []; ll = []; alt = 0; last = None; both = 0; pc = []; p0 = env.d.qpos[[0, 2]].copy()
     frames = []; slide_ep = []; prev_g = None; segs = []; cur = None; cnt = 0
     for k in range(steps):
         with torch.no_grad():
             a = pol(torch.as_tensor(env.obs()[None], dtype=torch.float32)).numpy()[0]
+        if _legmask is not None:
+            a = np.where(_legmask, a, _locked)
         env.step(np.clip(a, env.lo, env.hi))
         hl, hr = foot_heights(env); ll.append(max(hl, hr))
         # slide: скорость sole-геом в xz для стопы в контакте
