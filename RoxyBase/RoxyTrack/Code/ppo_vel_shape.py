@@ -40,6 +40,10 @@ W_STALL = 0.0         # вес штрафа за топтание: vprog<0.1 п�
 HARD_PHASE = False    # жёсткая фаза (приказ 12 п.3): не тот контакт в фазе → terminate
 HARD_STATUE = False   # terminate если root_disp за 2 c < 0.3 м («статуя»)
 PHASE_TOL = 0.0       # окно допуска у границы фазы (±доля фазы), где допустим both (переход опоры)
+W_SLIDE = 0.0         # вес штрафа за скольжение стопы в контакте (приказ 13): −w·max(0, |v_foot_xz|−0.2)
+SLIDE_VTH = 0.2       # порог скорости (м/с), ниже — не штрафуется
+ALT_MIN_FRAMES = 5    # фильтр flicker: single-support сегмент короче — не считается сменой опоры
+SLIDE_TERM = None     # hard foot-lock: terminate если slide_v > SLIDE_TERM в контакте
 COM_TARGET, COM_SIGMA = 0.02, 0.03
 TERM_MARGIN = None   # hard terminate если cmargin < TERM_MARGIN (напр. -0.1)
 GAIT_MODE = 'single'   # 'single' (старый r_gait) | 'phase' (расписание по фазе T)
@@ -70,6 +74,8 @@ class ShapedRoll:
         self.pos0 = env.d.qpos[[0, 2]].copy()
         self.yaw0 = yaw_of(env.d.qpos[3:7])
         self.prev_disp = 0.0
+        self.prev_gpos = None
+        self.seg_label = None; self.seg_len = 0; self.n_alt_filt = 0; self.last_seg_done = None
         return self.obs
 
     def _foot_heights(self):
@@ -114,6 +120,29 @@ class ShapedRoll:
             if self.last_single is not None and single != self.last_single:
                 new_alt = True; self.n_alt += 1
             self.last_single = single
+        # === SLIDE (приказ 13): скорость sole-геом в xz для стопы В КОНТАКТЕ ===
+        gpos = env.d.geom_xpos.copy()
+        fsL = fsR = 0.0
+        if self.prev_gpos is not None:
+            for gi in env._sole:
+                nm = env.m.geom(gi).name
+                dv = np.hypot(gpos[gi][0] - self.prev_gpos[gi][0], gpos[gi][2] - self.prev_gpos[gi][2]) / env.dt_ctrl
+                if 'Left' in nm: fsL = max(fsL, dv)
+                else: fsR = max(fsR, dv)
+        self.prev_gpos = gpos
+        slide_v = max(fsL if lc else 0.0, fsR if rc else 0.0)   # скорость стопы, которая в контакте
+        r_slide = -(max(0.0, slide_v - SLIDE_VTH))
+        # === ALT filtered: считаем смену опоры только если single-support держится > ALT_MIN_FRAMES кадров ===
+        if single is not None:
+            if single == self.seg_label: self.seg_len += 1
+            else:
+                if self.seg_label is not None and self.seg_len > ALT_MIN_FRAMES and self.last_seg_done is not None and self.last_seg_done != self.seg_label:
+                    self.n_alt_filt += 1
+                if self.seg_label is not None: self.last_seg_done = self.seg_label
+                self.seg_label = single; self.seg_len = 1
+        else:
+            if self.seg_label is not None and self.seg_len > ALT_MIN_FRAMES: self.last_seg_done = self.seg_label
+            self.seg_label = None; self.seg_len = 0
         _p0 = env.d.qpos[[0, 2]]
         disp_pre = float(np.linalg.norm(_p0 - self.pos0))
         # === phase-based gait schedule (приказ 10): T=1 c, первая половина — опора L (R поднята), вторая — опора R ===
@@ -149,8 +178,10 @@ class ShapedRoll:
         rew = (W_ALIVE * alive + W_VEL * r_vel * alive + W_UP * r_up * alive + W_GAIT * r_gait * alive
                + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive
                + W_HEAD * r_heading * alive + W_PROG * r_root_prog + W_LOCK * r_lock + W_YAW_RATE * r_yaw_rate
-               + W_STALL * r_stall)
+               + W_STALL * r_stall + W_SLIDE * r_slide)
         term = (h < ET_H) or (tilt >= TILT_TERM) or hard_phase_fail or statue_fail
+        if SLIDE_TERM is not None and slide_v > SLIDE_TERM:
+            term = True
         if TERM_MARGIN is not None and np.isfinite(cmargin) and cmargin < TERM_MARGIN:
             term = True
         trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= EP_CAP)
@@ -160,12 +191,13 @@ class ShapedRoll:
                          gait_cycle=bool(self.lonly >= 2 and self.ronly >= 2), both=both, lc=lc, rc=rc,
                          phase=ph, phase_L=phase_L, r_gait_sched=r_gait_sched, phase_corr=phase_corr,
                          dyaw=dyaw, r_heading=r_heading, vprog=vprog, disp=disp, r_root_prog=r_root_prog,
-                         r_lock=r_lock, r_yaw_rate=r_yaw_rate, r_stall=r_stall, yaw_rate=yaw_rate)
+                         r_lock=r_lock, r_yaw_rate=r_yaw_rate, r_stall=r_stall, yaw_rate=yaw_rate,
+                         r_slide=r_slide, slide_v=slide_v, n_alt_filt=self.n_alt_filt)
         return self.obs, float(rew), bool(term), bool(trunc), self.last
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE, PHASE_TOL, W_SLIDE, SLIDE_VTH, SLIDE_TERM
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -208,6 +240,9 @@ def main():
     ap.add_argument('--hard_phase', type=int, default=0)
     ap.add_argument('--hard_statue', type=int, default=0)
     ap.add_argument('--phase_tol', type=float, default=0.0)
+    ap.add_argument('--w_slide', type=float, default=0.0)
+    ap.add_argument('--slide_vth', type=float, default=0.2)
+    ap.add_argument('--slide_term', type=float, default=-1.0)
     ap.add_argument('--ep_cap', type=int, default=150)
     ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
@@ -240,17 +275,18 @@ def main():
     logs = []; evlog = []; t0 = time.time()
 
     def eval_policy(n_ep=10):
-        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []; pcs = []; vps = []; lks = []
+        sv = []; vf = []; tl = []; gc = []; al = []; dist = []; lifts = []; fr = []; nalt = []; cms = []; pcs = []; vps = []; lks = []; sls = []; naf = []
         for e in range(n_ep):
             ob = roll.reset(rows)
-            vv = []; tt = []; ss = 0; lift = []
+            vv = []; tt = []; ss = 0; lift = []; sl_ep = []
             while True:
                 with torch.no_grad():
                     a = actor(torch.as_tensor(ob[None], dtype=torch.float32)).numpy()[0]
                 ob, rew, term, trunc, info = roll.step(a)
                 vv.append(info['vfwd']); tt.append(info['tilt']); lift.append(info['foot_h']); cms.append(info.get('cmargin', 0.0)); ss += 1
-                pcs.append(info.get('phase_corr', 0.0)); vps.append(info.get('vprog', 0.0)); lks.append(info.get('r_lock', 0.0))
+                pcs.append(info.get('phase_corr', 0.0)); vps.append(info.get('vprog', 0.0)); lks.append(info.get('r_lock', 0.0)); sl_ep.append(info.get('slide_v', 0.0))
                 if term or trunc: break
+            sls.append(float(np.mean(sl_ep)) if sl_ep else 0.0); naf.append(roll.n_alt_filt)
             sv.append(ss / 30.0); vf.append(float(np.mean(vv))); tl.append(float(np.mean(tt)))
             dist.append(float(np.linalg.norm(env.d.qpos[[0, 2]] - roll.pos0)))
             gc.append(bool(info['gait_cycle'])); nalt.append(info['n_alt']); lifts.append(float(np.max(lift)))
@@ -262,6 +298,8 @@ def main():
                     tilt_mean=round(float(np.mean(tl)), 1), gait_cycle_frac=round(float(np.mean(gc)), 2),
                     alt_mean=round(float(np.mean(nalt)), 1), foot_lift_max=round(float(np.mean(lifts)), 3),
                     dist_mean=round(float(np.mean(dist)), 2), frozen_frac=round(float(np.mean(fr)), 2),
+                    slide_mean=round(float(np.mean(sls)) if sls else 0.0, 3), slide_max=round(float(np.max([x for x in sls])) if sls else 0.0, 3),
+                    alt_filt_mean=round(float(np.mean(naf)) if naf else 0.0, 1),
                     success=bool(np.mean(sv) >= 3.0 and np.mean(vf) >= 0.4 and np.mean(gc) >= 0.5 and np.mean(lifts) >= 0.05 and np.mean(tl) <= 15.0))
 
     for it in range(n_iter):
