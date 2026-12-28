@@ -90,3 +90,18 @@ scaleg1, sweep, gif/eval/diag), `Player/` (phase3*.json, legonly/scaleg1/recov2)
 - Не менять модель/массу/CoM/obs/датасет.
 - Не называть это «ходьбой»; подпись: «стоит 12 с; переступания/качание — не ходьба».
 - Не включать post-MVP флаги без отдельного приказа.
+
+## Дополнение (после отката): корректные GIF — подписи пересобраны
+
+- В stage2e/stage2b GIF-подпись была «shaped stand-clip (walking)» — **неверно**. Исправлено в
+  `Code/eval_shape_stand_gif.py`: подпись верхней строки → `stage2e MVP: perestupaniya/kachanie - NE HODBA`,
+  `clip` → `stage2e MVP: perestupaniya (ne hodba)`, meta → `data_version: stage2e_mvp`.
+- GIF пересобраны из тех же чекпоинтов (это eval, не ран): `gif_stage2e_ck200k_stand.gif` (38 кадров),
+  `gif_stage2b_stand.gif`, `gif_stage2e_final_stand.gif`. Метрики совпали точно:
+  stage2e ck200k — surv 3.77, vfwd .204, dist .777, tilt 11.8, lift .045, alt 4 (как в eval_stage2e_ck200k_stand.json).
+- `gif_distill_idle_best.gif` не пересобирался (idle 12 с, MPJPE .009, ncon 6/6).
+- Кадры-скриншоты: `Player/rollback_shots/` (rollback_full, rollback_idle_f60, rollback_stage2e_f60,
+  _peek_stage2e_gif_first, _peek_stage2e_mid, _peek_distill_idle_first).
+- Проверка: HUD плеера `data_version=stage2e_mvp`; meta 4 эпизода; idle HUD t 2.03s MPJPE .011 ncon 6;
+  stage2e HUD t 2.00s v .152 tilt 12.7 alt 3 (кадр 60).
+- **Никаких ранов** (только eval_end GIf из готовых чекпоинтов).

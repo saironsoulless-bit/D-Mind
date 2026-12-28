@@ -80,9 +80,9 @@ def main():
                        "m": {"mpjpe": 0.0, "ncon": int(ncn), "ncon_ref": int(ncn), "h": round(float(h), 3),
                              "v": round(float(vfk), 3), "tilt": round(float(tlk), 1), "alt": int(nalt)}})
         data = {"bones": bones, "order": names,
-                "episodes": [{"ckpt": os.path.basename(ckpt), "clip": "SHAPED stand", "frames": fr,
+                "episodes": [{"ckpt": os.path.basename(ckpt), "clip": "stage2e MVP: perestupaniya (ne hodba)", "frames": fr,
                               "summary": {"survival_s": out['surv_s'], "mpjpe": 0.0, "flight": 0.0}}],
-                "meta": {"built": "eval_shape_stand_gif.py", "note": "shaped PPO on g1gain_sole, stand clip"}}
+                "meta": {"built": "eval_shape_stand_gif.py", "data_version": "stage2e_mvp", "note": "stage2e MVP rollback (d9a50780): perestupaniya/kachanie, NE hodba"}}
         json.dump(data, open(os.path.join(PLAYER, tag + '.json'), 'w'), separators=(',', ':'))
         from make_gif_player import screenshot_frames
         shots = screenshot_frames(tag, len(fr), step=3)
@@ -93,7 +93,7 @@ def main():
             dr.rectangle([0, 0, im.width, 22], fill=(10, 10, 20))
             dr.text((8, 5), 't %.2fs | v_fwd %.3f m/s | tilt %.1f deg | ncon %d | h %.3f | gait_alt %d' % (
                 k / 30.0, f[5], f[6], f[4], f[3], f[7]), fill=(255, 220, 120))
-            dr.text((8, 26), '%s  shaped stand-clip (walking)  t=%.2fs' % (os.path.basename(ckpt), k / 30.0), fill=(190, 230, 255))
+            dr.text((8, 26), '%s  stage2e MVP: perestupaniya/kachanie - NE HODBA  t=%.2fs' % (os.path.basename(ckpt), k / 30.0), fill=(190, 230, 255))
             imgs.append(im.convert('P', palette=Image.ADAPTIVE))
         gif = os.path.join(BC, 'gif_%s.gif' % tag)
         imgs[0].save(gif, save_all=True, append_images=imgs[1:], duration=100, loop=0)
