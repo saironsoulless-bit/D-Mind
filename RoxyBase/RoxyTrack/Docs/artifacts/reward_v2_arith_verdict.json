@@ -1,0 +1,16 @@
+{
+ "ordered": {
+  "max_stand": 1.2953,
+  "max_march": 1.3134,
+  "max_sway": 1.2971,
+  "min_step": -0.6198,
+  "verdict": "STOP"
+ },
+ "reweight": {
+  "max_stand": 1.1355,
+  "max_march": 1.2838,
+  "max_sway": 1.14,
+  "min_step": 0.8952,
+  "verdict": "STOP"
+ }
+}
