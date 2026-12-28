@@ -59,3 +59,24 @@ KL .158→.074.
 Критерий (жёсткий): **root_disp ≥2 м, vfwd_heading ≥.3, surv ≥10 с, alt ≥8, lift ≥.04, tilt ≤15, frozen 0**, GIF 10–15 с обязателен.
 Промежуточный 400k: root_disp ≥1 м, vfwd_heading ≥.2.
 Если 400k без ≥1 м → curriculum target .3→.25 + hard terminate margin<−.15 (400k), цель ≥10 с при vfwd ≥.2, disp ≥2 м.
+
+## Приказ (12, доп.): свип «что делает шаг дешёвым» + жёсткая фаза (3h)
+
+### Свип (3×200k от 3d ck301k; reward = 3g: vprog по yaw0 target .3, r_root_progress .4, yaw-lock .6,
+### yaw-rate .15, stall .25, onesided r_com .5, lift 1.5/.05, phase, up .6, alive .5, ds .4)
+
+- XML-варианты (`make_sweep_xmls.py`, только диагностика, канон не меняется):
+  `roxy_track_v3_sweep_mass05.xml` — масса 96.74→**48.37 кг** (инерции ×0.5); `..._sweep_force2.xml` — forcerange
+  hip 750→**1500** (knee 450→900, ankle 250→500); `..._sweep_gain10.xml` — kp ×.5 (5°→10°, kv ×√.5), как у G1.
+- Обёртка `run_sweep.py <variant> ...args` (подменяет roxy_model.POS_XML после импорта).
+- Запуски: `sweep_mass05.*`, `sweep_force2.*`, `sweep_gain10.*` (по 200k, init ck301k, eval 50k).
+- Вопрос: какой рычаг даёт ≥10 с + root ≥2 м. Если масса ×.5 не помогает, а force ×2 помогает → «мышцы слабые».
+
+### Жёсткая фазовая структура (3h)
+
+- `--hard_phase 1`: **фаза L (0–.5) → контакт обязан быть L-only, иначе terminate**; фаза R → R-only. Не штраф, а
+  terminate. Grace 0.5 с (15 шагов) — старт со стойки (both) допустим.
+- `--hard_statue 1`: на 60-м шаге (2 с) если root_disp < 0.3 м → terminate («статуя»).
+- Смоук 3h (init ck301k): eval@2k surv **1.00** — ck301k, обученный со штрафами, не проходит жёсткую фазу
+  (phase_corr .47) → нужна адаптация с нуля.
+- **3h запущен**: 400k от ck301k, полный 3g-reward + hard_phase + hard_statue, остальное то же.

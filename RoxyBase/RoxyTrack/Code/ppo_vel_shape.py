@@ -37,6 +37,8 @@ W_PROG = 0.0          # вес r_root_progress (potential: прирост root_d
 W_LOCK = 0.0          # вес r_heading yaw-lock: exp(−(dyaw/0.3)²)
 W_YAW_RATE = 0.0      # вес штрафа yaw-rate (rad/s)
 W_STALL = 0.0         # вес штрафа за топтание: vprog<0.1 после 2 c
+HARD_PHASE = False    # жёсткая фаза (приказ 12 п.3): не тот контакт в фазе → terminate
+HARD_STATUE = False   # terminate если root_disp за 2 c < 0.3 м («статуя»)
 COM_TARGET, COM_SIGMA = 0.02, 0.03
 TERM_MARGIN = None   # hard terminate если cmargin < TERM_MARGIN (напр. -0.1)
 GAIT_MODE = 'single'   # 'single' (старый r_gait) | 'phase' (расписание по фазе T)
@@ -111,12 +113,17 @@ class ShapedRoll:
             if self.last_single is not None and single != self.last_single:
                 new_alt = True; self.n_alt += 1
             self.last_single = single
+        _p0 = env.d.qpos[[0, 2]]
+        disp_pre = float(np.linalg.norm(_p0 - self.pos0))
         # === phase-based gait schedule (приказ 10): T=1 c, первая половина — опора L (R поднята), вторая — опора R ===
         ph = (self.steps / 30.0) % PHASE_T / PHASE_T
         phase_L = ph < 0.5
         match = (single == ('L' if phase_L else 'R'))
         r_gait_sched = 1.0 if match else SCHED_MISMATCH
         phase_corr = float(match)
+        hard_phase_fail = bool(HARD_PHASE and not match and self.steps > 15)   # grace 0.5 c: старт со стойки
+        # «статуя»: если к 2 с root_disp < 0.3 м → terminate (структурно убивает стояние/дёрганье)
+        statue_fail = bool(HARD_STATUE and self.steps == 60 and disp_pre < 0.3)
         r_gait = (1.0 if single is not None else 0.0) if GAIT_MODE == 'single' else r_gait_sched
         r_lift = float(np.exp(-((foot_h - LIFT_TARGET) / LIFT_SIGMA) ** 2))
         both = lc and rc
@@ -141,7 +148,7 @@ class ShapedRoll:
                + W_LIFT * r_lift * alive + W_DS * r_ds + W_SHUF * r_shuf + tilt_pen + W_COM * r_com * alive
                + W_HEAD * r_heading * alive + W_PROG * r_root_prog + W_LOCK * r_lock + W_YAW_RATE * r_yaw_rate
                + W_STALL * r_stall)
-        term = (h < ET_H) or (tilt >= TILT_TERM)
+        term = (h < ET_H) or (tilt >= TILT_TERM) or hard_phase_fail or statue_fail
         if TERM_MARGIN is not None and np.isfinite(cmargin) and cmargin < TERM_MARGIN:
             term = True
         trunc = (not term) and (env.frame >= env.T - 1 or self.steps >= EP_CAP)
@@ -156,7 +163,7 @@ class ShapedRoll:
 
 
 def main():
-    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL
+    global W_UP, W_GAIT, W_LIFT, W_DS, W_VEL, W_SHUF, LIFT_TARGET, LIFT_SIGMA, W_COM, EP_CAP, COM_MODE, GAIT_MODE, PHASE_T, V_TARGET, TERM_MARGIN, W_HEAD, VEL_PROG, W_PROG, W_LOCK, W_YAW_RATE, W_STALL, HARD_PHASE, HARD_STATUE
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=400000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -196,6 +203,8 @@ def main():
     ap.add_argument('--w_lock', type=float, default=0.0)
     ap.add_argument('--w_yaw_rate', type=float, default=0.0)
     ap.add_argument('--w_stall', type=float, default=0.0)
+    ap.add_argument('--hard_phase', type=int, default=0)
+    ap.add_argument('--hard_statue', type=int, default=0)
     ap.add_argument('--ep_cap', type=int, default=150)
     ap.add_argument('--stand_clip', default='stand_work_clip.npz')
     args = ap.parse_args()
@@ -205,6 +214,7 @@ def main():
     TERM_MARGIN = None if args.term_margin > 0.5 else args.term_margin
     W_HEAD = args.w_head
     VEL_PROG = bool(args.vel_prog); W_PROG = args.w_prog; W_LOCK = args.w_lock; W_YAW_RATE = args.w_yaw_rate; W_STALL = args.w_stall
+    HARD_PHASE = bool(args.hard_phase); HARD_STATUE = bool(args.hard_statue)
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
