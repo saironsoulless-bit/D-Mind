@@ -1,0 +1,16 @@
+{
+ "ckpt": "scaleg1_run_ck100k.pt",
+ "surv_s": 15.0,
+ "vfwd_mean": -0.001,
+ "dist_m": 0.136,
+ "tilt_mean": 6.5,
+ "alt": 4,
+ "foot_lift_max": 0.042,
+ "phase_corr": 0.1,
+ "both": 389,
+ "n": 450,
+ "slide_mean": 0.008,
+ "slide_max": 0.31,
+ "alt_filt": 4,
+ "gif": "gif_scaleg1_ck100k.gif"
+}

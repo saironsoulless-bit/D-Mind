@@ -1,0 +1,26 @@
+[
+ {
+  "step": 1024,
+  "surv_mean": 11.32,
+  "vfwd_mean": 0.06,
+  "cmargin_mean": 0.0634,
+  "phase_corr": 0.127,
+  "root_disp": 0.151,
+  "vprog_mean": 0.02,
+  "lock_mean": 0.991,
+  "tilt_mean": 12.2,
+  "gait_cycle_frac": 1.0,
+  "alt_mean": 3.7,
+  "foot_lift_max": 0.048,
+  "dist_mean": 0.35,
+  "frozen_frac": 0.0,
+  "slide_mean": 0.024,
+  "slide_max": 0.054,
+  "alt_filt_mean": 3.0,
+  "tilt_max": 38.2,
+  "recovery_rate": 0.667,
+  "n_pushes": 3,
+  "push_peak": 17.5,
+  "success": false
+ }
+]

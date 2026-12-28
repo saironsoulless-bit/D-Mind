@@ -1,0 +1,16 @@
+{
+ "ckpt": "recov2_run.pt",
+ "surv_s": 4.4,
+ "vfwd_mean": 0.147,
+ "dist_m": 0.626,
+ "tilt_mean": 10.3,
+ "alt": 6,
+ "foot_lift_max": 0.04,
+ "phase_corr": 0.5,
+ "both": 53,
+ "n": 132,
+ "slide_mean": 0.049,
+ "slide_max": 0.289,
+ "alt_filt": 5,
+ "gif": "gif_recov2_final.gif"
+}

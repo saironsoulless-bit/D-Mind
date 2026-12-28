@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Roxy — стоит и ходит (демо)</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --fg:#e6edf3; --dim:#8b949e; --acc:#ffd166; --ok:#06d6a0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid #21262d; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:6px 0 0; color:var(--dim); }
+  main { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; padding:18px 24px; }
+  .card { background:var(--panel); border:1px solid #21262d; border-radius:10px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  .card .big { font-size:26px; font-weight:700; color:var(--acc); }
+  .card img { width:100%; border-radius:8px; display:block; margin:10px 0; }
+  .card ul { margin:0; padding-left:18px; color:var(--fg); }
+  .card li { margin:2px 0; }
+  .dim { color:var(--dim); font-size:13px; }
+  .ok { color:var(--ok); }
+  footer { padding:14px 24px; color:var(--dim); font-size:13px; border-top:1px solid #21262d; }
+  a { color:#4cc9f0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Roxy — стоит 12 с и переступает 4–5 раз (.8 м)</h1>
+  <p>MuJoCo · PPO (velocity + gait shaping) · 21 кость · 48 приводов · 96.7 кг · <b>ходьбы нет (RL-этап закрыт)</b></p>
+</header>
+<main>
+  <div class="card">
+    <h2>1. Стоит</h2>
+    <div class="big">12.03 с</div>
+    <div class="dim">distill_policy.pt · MPJPE .009–.012 · ncon 6/6 · стойка A073</div>
+    <img src="../Data/bc/gif_distill_idle_best.gif" alt="distill idle 12 s">
+    <ul>
+      <li>весь idle-клип от кадра 0 (361 шаг, 5 с/сегмент)</li>
+      <li>ncon 6/6, MPJPE .009</li>
+      <li class="ok">MVP — эталон, не менялся</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>2. Переступание — stage2b</h2>
+    <div class="big">3.73 с · .74 м · 3 шага</div>
+    <div class="dim">ppo_vel_shape_2b.pt · старт со стойки</div>
+    <img src="../Data/bc/gif_stage2b_stand.gif" alt="stage2b walk 3.73 s">
+    <ul>
+      <li>скорость <b>.197 м/с</b> · tilt 13.3°</li>
+      <li><b>gait_cycle 1.00</b> · <b>alt 3</b> смены опоры</li>
+      <li><b>foot_lift .032 м</b></li>
+      <li>surv <b>3.73 с</b> · dist <b>.74 м</b></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>3. Переступание (эталон) — stage2e ck200k</h2>
+    <div class="big">3.77 с · .777 м · 4 переступания</div>
+    <div class="dim">ppo_vel_shape_2e_ck200k.pt · старт со стойки</div>
+    <img src="../Data/bc/gif_stage2e_ck200k_stand.gif" alt="stage2e walk 3.77 s">
+    <ul>
+      <li>скорость <b>.204 м/с</b> · tilt 11.8°</li>
+      <li><b>gait_cycle 1.00</b> · <b>alt 4</b> смены опоры</li>
+      <li><b>foot_lift .045 м</b> — стопа выше всего</li>
+      <li>surv <b>3.77 с</b> · dist <b>.777 м</b></li>
+      <li><b>root до 2.5 с — лишь .152 м</b>; остальное — в падении (tilt 25°)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>4. Быстрее (короче) — stage2e финал</h2>
+    <div class="big">3.17 с · .814 м · 4 шага</div>
+    <div class="dim">ppo_vel_shape_2e.pt · .253 м/с · lift .048</div>
+    <img src="../Data/bc/gif_stage2e_final_stand.gif" alt="stage2e final walk 3.17 s">
+    <ul>
+      <li>скорость <b>.253 м/с</b> · tilt 11.8°</li>
+      <li><b>foot_lift .048 м</b> · alt 4</li>
+      <li>surv <b>3.17 с</b> (кромка 3 с)</li>
+      <li>этап «быстрее ценой устойчивости»</li>
+    </ul>
+  </div>
+</main>
+<footer>
+  <b>Итог: стоит 12.03 с (distill, MPJPE .009–.012) + gate .181 + переступание 4–5 раз на .8 м (stage2e, slide .045). Ходьбы нет.</b><br>
+  Почему: stage2e root до 2.5 с — лишь .152 м (ноги переставляются вперёд-назад, подъём 2–5 см); .78 м набегает в падении (tilt 25–31°, root speed .56 м/с).
+  13 итераций RL походки не дали: 3e — jittering statue, 3j — sliding statue (slide .95), 3p — slide .057 но disp .47 м.
+  Всё после stage2e — в RoxyBase/_archive/ROXY_RL_PHASE_20261228 (не трогать).<br>
+  Дальше — выбор: (A) MVP + анимационная локомоция + RL-баланс; (B) переделка модели (стопы/CoM/актуаторы); (C) recovery-тренинг. См. Docs/MVP_FINAL_AND_RL_ARCHIVE.md.<br>
+  Плеер с покадровым управлением: <a href="roxy_player.html?data=demo_showcase.json">roxy_player.html?data=demo_showcase.json</a><br>
+  Замеры: eval_stage2b_stand.json · eval_stage2e_ck200k_stand.json · отчёт Docs/DEMO_FREEZE_AND_STAGE_2D_REPORT.md
+</footer>
+</body>
+</html>

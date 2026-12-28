@@ -1,0 +1,12 @@
+﻿
+## Ход 52 (12-26, 19:55): приказ (4) — MVP зафиксирован; torque-actuators 400k НЕ дал роста → окончательно за промышленный стек
+- MVP зафиксирован: distill (idle 12.03 с, .012), gate_policy (.110, cos median .940), BC (1.60 с) — не тронуты.
+- Docs-выводы: позиционный серво — структурный дефект постановки (порог .34°, 40/48 при 1σ); нормализация лечит KL (median .057/.058), не ходьбу (surv 1.13/.98, 0/21); tracking-потолок — комбинация насыщения + неустойчивости референса; нужен промышленный стек.
+- **Torque**: `make_torque_xml.py` → `roxy_track_v3_torque.xml` (48 motor, forcerange hip 750/knee 450/ankle 250/toe 60/torso 350, gear 1, ctrlrange=±forcrange; масса/геометрия/контакты не менялись). `torque_env.py`: ctrl=Нм, step_tau(tau,target) с per-substep PD: τ=clip(τ_res+kp(target−q)−kv·qd,±max_tau); kp/kv из старого XML. Эквивалентность: при **128 подшагах** (dt .26 мс) PD к gate на stand_work — **surv 5.00 с, h .863** (как position-env); при 16/32/64 подшагах явная PD неустойчива (1.3–1.7 с).
+- `ppo_torque_vel.py`: a∈[-1,1]^48 → τ_res=a·max_tau; init residual=0 → старт=gate_policy через PD-базу; obs 219; reward как pure-velocity; σ=.2, lr 5e-5 адаптивный, KL .08, 400k, 128 подшагов.
+  Срезы: 51k 1.35/−.356; 100k .84/.142; 152k 1.33/.207; **201k 1.38/−.201**; 252k 1.03/−.143; 301k .89/.262; 350k 1.05/−.209; **399k 1.12/.100**. KL median .053, скачки до 30.6 (247–258k), lr до пола 1e-7. **|μ| 0.00–0.09 в ед. max_tau** (residual ≈0–68 Нм).
+  **Eval 21 клип: surv 1.14, vfwd −.171, tilt 18.8, gait .86, dist .59 → полного 0/21, >2 с 1/21 (лучший эпизод 2.63 с, vfwd .675).** 200k-срез: те же числа (веса diff .0049).
+  **Baseline (residual=0, PD к gate): surv 1.26, vfwd −.180, gait .81, >2 с 2/21 → PPO не улучшил baseline.**
+  → **Torque не дал роста за 400k → окончательный аргумент за промышленный стек (пилот).** GIF: gif_torque_final_{best,med}.gif.
+- **Пилот**: на этом железе не запускается — Python 3.14.8, torch 2.16.0+cpu, CUDA нет, GPU **GTX 1060 3GB**, WSL отсутствует; Isaac Lab требует Linux+RTX, MuJoCo Playground — JAX/CUDA. Нужен Linux/WSL2+RTX или облачная GPU. План: один walk-клип, DeepMimic-reward (pose/vel/ee/com+ET), PPO 1–2M, критерий survival ≥3–5 с, MPJPE ≤.15.
+- Не тронуто: MVP, obs 219, position-XML и старые чекпоинты, slide, рефлексы .30×. Отчёты: TORQUE_ACTUATORS_REPORT.md, PILOT_AND_TORQUE_PLAN.md, ACTION_NORMALIZATION_REPORT.md, NORM_RUN_REPORT.md, NORM_RESIDUAL_REPORT.md, PHYSICS_WALKABILITY_REPORT.md. Коммиты 5434675b (xml/env/ppo/pilot), 28da6ddb (eval), 83ac2e9d (torque report). Push ok.
