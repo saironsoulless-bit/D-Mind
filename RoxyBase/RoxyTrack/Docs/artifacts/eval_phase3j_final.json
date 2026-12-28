@@ -1,0 +1,13 @@
+{
+ "ckpt": "ppo_vel_shape_3j.pt",
+ "surv_s": 4.4,
+ "vfwd_mean": 0.669,
+ "dist_m": 3.551,
+ "tilt_mean": 7.8,
+ "alt": 12,
+ "foot_lift_max": 0.186,
+ "phase_corr": 0.38,
+ "both": 33,
+ "n": 132,
+ "gif": "gif_phase3j_final.gif"
+}
