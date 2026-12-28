@@ -1,0 +1,58 @@
+{
+ "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run_ck100k.pt": [
+  {
+   "ckpt": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run_ck100k.pt",
+   "surv": 15.0,
+   "vfwd": -0.002,
+   "disp": 0.136,
+   "tilt_mean": 6.5,
+   "tilt_max": 9.8,
+   "alt": 4,
+   "lift": 0.042,
+   "slide": 0.008,
+   "both": 389
+  }
+ ],
+ "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run_ck200k.pt": [
+  {
+   "ckpt": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run_ck200k.pt",
+   "surv": 2.33,
+   "vfwd": -0.276,
+   "disp": 0.628,
+   "tilt_mean": 16.0,
+   "tilt_max": 47.1,
+   "alt": 3,
+   "lift": 0.048,
+   "slide": 0.063,
+   "both": 18
+  }
+ ],
+ "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run_ck301k.pt": [
+  {
+   "ckpt": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run_ck301k.pt",
+   "surv": 2.1,
+   "vfwd": -0.316,
+   "disp": 0.645,
+   "tilt_mean": 16.9,
+   "tilt_max": 48.2,
+   "alt": 3,
+   "lift": 0.044,
+   "slide": 0.064,
+   "both": 16
+  }
+ ],
+ "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run.pt": [
+  {
+   "ckpt": "D:\\Mind\\SAIRON\\RoxyBase\\RoxyTrack\\Data\\bc\\scaleg1_run.pt",
+   "surv": 2.6,
+   "vfwd": -0.26,
+   "disp": 0.659,
+   "tilt_mean": 16.0,
+   "tilt_max": 47.8,
+   "alt": 3,
+   "lift": 0.051,
+   "slide": 0.061,
+   "both": 18
+  }
+ ]
+}

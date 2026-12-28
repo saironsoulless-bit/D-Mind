@@ -1,0 +1,29 @@
+{
+ "mass": 96.74,
+ "com_y": 0.852,
+ "xipos_head": 1.442,
+ "hips_y": 0.822,
+ "hip_force": 750.0,
+ "hip_force_per_mass": 7.75,
+ "nu": 48,
+ "hip_knee_ankle_joints": [
+  "Left_leg_X",
+  "Left_leg_Y",
+  "Left_leg_Z",
+  "Left_Knee_X",
+  "Left_Foot_X",
+  "Left_Foot_Y",
+  "Left_Foot_Z",
+  "Right_leg_X",
+  "Right_leg_Y",
+  "Right_leg_Z",
+  "Right_Knee_X",
+  "Right_Foot_X",
+  "Right_Foot_Y",
+  "Right_Foot_Z"
+ ],
+ "foot_len_m": 0.23,
+ "foot_width_m": 0.112,
+ "height_est_m": 1.577,
+ "com_over_height": 0.54
+}

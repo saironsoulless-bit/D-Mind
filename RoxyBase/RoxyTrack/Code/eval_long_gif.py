@@ -6,7 +6,8 @@
 import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import roxy_model
-roxy_model.POS_XML = os.path.join(HERE, 'roxy_track_v3_g1gain_sole.xml')
+_xml = os.environ.get('ROXY_XML', '')
+roxy_model.POS_XML = _xml if _xml else os.path.join(HERE, 'roxy_track_v3_g1gain_sole.xml')
 import numpy as np
 import torch
 from track_env import RoxyTrackEnv
