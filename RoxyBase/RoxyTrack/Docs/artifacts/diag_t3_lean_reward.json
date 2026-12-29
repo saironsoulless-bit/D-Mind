@@ -1,0 +1,40 @@
+{
+ "ppo_capture_t3_ck151k.pt": {
+  "n": 120,
+  "surv": 4.0,
+  "first_both_k": 11,
+  "step_phase": {
+   "n": 11,
+   "vvel": 0.0,
+   "tilt": 11.272
+  },
+  "lean_phase": {
+   "n": 70,
+   "frac_both": 0.58,
+   "vvel": 0.281,
+   "vds": -0.529,
+   "tilt": 10.227,
+   "alive": 0.986,
+   "slide": -0.009
+  }
+ },
+ "ppo_capture_t2.pt": {
+  "n": 125,
+  "surv": 4.17,
+  "first_both_k": 11,
+  "step_phase": {
+   "n": 11,
+   "vvel": 0.0,
+   "tilt": 11.624
+  },
+  "lean_phase": {
+   "n": 82,
+   "frac_both": 0.66,
+   "vvel": 0.306,
+   "vds": -0.598,
+   "tilt": 12.392,
+   "alive": 0.988,
+   "slide": -0.007
+  }
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "ppo_capture_t2.pt": {
+  "n": 125,
+  "surv": 4.17,
+  "single_frames": 43,
+  "single_frac": 0.34,
+  "n_segments_gt5": 3,
+  "segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    19
+   ],
+   [
+    "L",
+    13
+   ]
+  ],
+  "alt_filt": 2,
+  "lift_max": 0.043,
+  "disp": 0.63
+ },
+ "ppo_capture_t2b_ck100k.pt": {
+  "n": 117,
+  "surv": 3.9,
+  "single_frames": 42,
+  "single_frac": 0.36,
+  "n_segments_gt5": 3,
+  "segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    18
+   ],
+   [
+    "L",
+    13
+   ]
+  ],
+  "alt_filt": 2,
+  "lift_max": 0.044,
+  "disp": 0.63
+ },
+ "ppo_vel_shape_2e_ck200k.pt": {
+  "n": 114,
+  "surv": 3.8,
+  "single_frames": 57,
+  "single_frac": 0.5,
+  "n_segments_gt5": 4,
+  "segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    16
+   ],
+   [
+    "L",
+    18
+   ],
+   [
+    "R",
+    7
+   ]
+  ],
+  "alt_filt": 3,
+  "lift_max": 0.045,
+  "disp": 0.61
+ }
+}

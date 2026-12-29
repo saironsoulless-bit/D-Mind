@@ -1,0 +1,122 @@
+{
+ "ppo_capture_t2.pt": {
+  "n": 125,
+  "surv": 4.17,
+  "vfwd": 0.149,
+  "disp": 0.63,
+  "honest_disp": 0.31,
+  "alt": 3,
+  "single_frac": 0.34,
+  "lift": 0.043,
+  "slide": 0.038,
+  "tilt_max": 26.4
+ },
+ "ppo_capture_t2b_ck100k.pt": {
+  "n": 117,
+  "surv": 3.9,
+  "vfwd": 0.16,
+  "disp": 0.63,
+  "honest_disp": 0.3,
+  "alt": 3,
+  "single_frac": 0.36,
+  "lift": 0.044,
+  "slide": 0.042,
+  "tilt_max": 26.3
+ },
+ "ppo_capture_t3_ck51k.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "vfwd": -0.003,
+  "disp": 0.13,
+  "honest_disp": 0.35,
+  "alt": 4,
+  "single_frac": 0.21,
+  "lift": 0.044,
+  "slide": 0.013,
+  "tilt_max": 16.8
+ },
+ "ppo_capture_t3_ck100k.pt": {
+  "n": 119,
+  "surv": 3.97,
+  "vfwd": 0.15,
+  "disp": 0.6,
+  "honest_disp": 0.33,
+  "alt": 3,
+  "single_frac": 0.39,
+  "lift": 0.045,
+  "slide": 0.039,
+  "tilt_max": 24.9
+ },
+ "ppo_capture_t3_ck151k.pt": {
+  "n": 120,
+  "surv": 4.0,
+  "vfwd": 0.158,
+  "disp": 0.64,
+  "honest_disp": 0.36,
+  "alt": 4,
+  "single_frac": 0.42,
+  "lift": 0.045,
+  "slide": 0.041,
+  "tilt_max": 27.0
+ },
+ "ppo_capture_t3.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "vfwd": -0.003,
+  "disp": 0.13,
+  "honest_disp": 0.34,
+  "alt": 4,
+  "single_frac": 0.2,
+  "lift": 0.044,
+  "slide": 0.013,
+  "tilt_max": 16.9
+ },
+ "ppo_capture_t3b_ck51k.pt": {
+  "n": 119,
+  "surv": 3.97,
+  "vfwd": 0.158,
+  "disp": 0.63,
+  "honest_disp": 0.31,
+  "alt": 3,
+  "single_frac": 0.36,
+  "lift": 0.046,
+  "slide": 0.042,
+  "tilt_max": 26.9
+ },
+ "ppo_capture_t3b_ck100k.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "vfwd": -0.002,
+  "disp": 0.13,
+  "honest_disp": 0.39,
+  "alt": 4,
+  "single_frac": 0.24,
+  "lift": 0.046,
+  "slide": 0.012,
+  "tilt_max": 16.8
+ },
+ "ppo_capture_t3b_ck151k.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "vfwd": -0.003,
+  "disp": 0.14,
+  "honest_disp": 0.39,
+  "alt": 4,
+  "single_frac": 0.22,
+  "lift": 0.047,
+  "slide": 0.013,
+  "tilt_max": 17.7
+ },
+ "ppo_capture_t3b.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "vfwd": -0.004,
+  "disp": 0.13,
+  "honest_disp": 0.33,
+  "alt": 3,
+  "single_frac": 0.19,
+  "lift": 0.047,
+  "slide": 0.013,
+  "tilt_max": 18.6
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "ppo_capture_t2.pt": {
+  "n": 125,
+  "surv": 4.17,
+  "vfwd": 0.149,
+  "yaw_end": -7.0,
+  "yaw_abs_mean": 3.0,
+  "vmin": -0.14,
+  "vmax": 1.39,
+  "frac_neg": 0.37,
+  "tilt_max": 26.4,
+  "disp": 0.63
+ },
+ "ppo_capture_t2b_ck100k.pt": {
+  "n": 117,
+  "surv": 3.9,
+  "vfwd": 0.16,
+  "yaw_end": -5.0,
+  "yaw_abs_mean": 3.0,
+  "vmin": -0.15,
+  "vmax": 1.39,
+  "frac_neg": 0.35,
+  "tilt_max": 26.3,
+  "disp": 0.63
+ },
+ "ppo_vel_shape_2e_ck200k.pt": {
+  "n": 114,
+  "surv": 3.8,
+  "vfwd": 0.154,
+  "yaw_end": -9.0,
+  "yaw_abs_mean": 2.0,
+  "vmin": -0.15,
+  "vmax": 1.36,
+  "frac_neg": 0.29,
+  "tilt_max": 25.3,
+  "disp": 0.61
+ }
+}

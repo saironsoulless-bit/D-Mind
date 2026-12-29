@@ -1,0 +1,32 @@
+{
+ "ppo_capture_t2.pt": {
+  "n": 125,
+  "surv": 4.17,
+  "disp": 0.63,
+  "honest_disp": 0.31,
+  "disp_after_last_single": 0.69,
+  "last_single_t": 1.57,
+  "single_frac": 0.34,
+  "z_at_last_single": -0.09
+ },
+ "ppo_capture_t2b_ck100k.pt": {
+  "n": 117,
+  "surv": 3.9,
+  "disp": 0.63,
+  "honest_disp": 0.3,
+  "disp_after_last_single": 0.68,
+  "last_single_t": 1.57,
+  "single_frac": 0.36,
+  "z_at_last_single": -0.07
+ },
+ "ppo_vel_shape_2e_ck200k.pt": {
+  "n": 114,
+  "surv": 3.8,
+  "disp": 0.61,
+  "honest_disp": 0.35,
+  "disp_after_last_single": 0.59,
+  "last_single_t": 2.03,
+  "single_frac": 0.5,
+  "z_at_last_single": -0.02
+ }
+}

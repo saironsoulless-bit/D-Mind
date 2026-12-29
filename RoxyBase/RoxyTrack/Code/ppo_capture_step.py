@@ -54,10 +54,12 @@ V_TARGET = 0.3
 SIGMA_MAX = 0.012          # T1: потолок σ — чтобы PPO не уполз обратно к .04
 SIGMA_MIN = 0.002
 YAW0 = 0.0                 # stand-клип: курс ~0 (вперёд = +z), фиксируем для проекции скорости
+VEL_SINGLE = 0             # T3b: 1 = r_vel только в single-support (скорость заработана шагом)
 XI_FRAC_OUT = 0.05         # малый штраф за ξ вне опоры (доля масштаба), чтобы награда за шаг была положительной
 SLIDE_VTH = 0.1
 XI_SIGMA_SCALE = 0.0925
 PUSH_LO, PUSH_HI = 8.0, 30.0
+PUSH_PROB = 1.0           # T3: доля эпизодов С толчком (1.0 = все; 0.5 = смесь)
 PUSH_CONE = math.radians(45.0)    # азимут вокруг «вперёд» (в спину)
 
 
@@ -78,6 +80,7 @@ class CaptureRoll:
         env = self.env
         env._cache.clear(); env.set_clip(CLIP); env.reset(frame=0)
         self.steps = 0; self.obs = env.obs().astype(np.float32)
+        self.has_push = bool(self.rng.random() < PUSH_PROB)
         self.J = float(self.rng.uniform(PUSH_LO, PUSH_HI))
         self.az = float(self.rng.uniform(-PUSH_CONE, PUSH_CONE)) + np.pi / 2.0   # в спину (вперёд = +z у stand-клипа)
         self.pushed = False
@@ -105,7 +108,7 @@ class CaptureRoll:
 
     def step(self, a):
         env = self.env
-        if self.steps == T_PUSH:
+        if self.steps == T_PUSH and self.has_push:
             env.d.qvel[0] += self.J * math.cos(self.az) / MASS
             env.d.qvel[2] += self.J * math.sin(self.az) / MASS
             self.pushed = True
@@ -131,7 +134,7 @@ class CaptureRoll:
                 self.last_seg = self.last_single
             self.last_single = None; self.seg_len = 0
         r_step = 0.0
-        if err is not None and self.pushed:          # приземление засчитываем только ПОСЛЕ толчка
+        if err is not None:                          # T3: приземления засчитываем ВСЕГДА (и в свободном ходе)
             self.n_land += 1; self.land_err.append(err)
             self.nsteps += 1
             r_step = float(np.exp(-(err ** 2) / (2 * STEP_SIGMA ** 2)))
@@ -140,7 +143,7 @@ class CaptureRoll:
         # ξ в опоре — бонус (без штрафа: после толчка награда должна оставаться положительной,
         # иначе агенту выгоднее упасть раньше; точность приземления задаёт r_step)
         r_xi = 0.0
-        if self.pushed and mxi is not None:
+        if mxi is not None:
             if mxi > 0: r_xi = 1.0; self.xi_in_frames += 1
         # alive/up
         alive = 1.0 if (h >= ET_H and upy >= TILT_FALL) else 0.0
@@ -161,9 +164,13 @@ class CaptureRoll:
         both = lc and rc
         # штраф за двойную опору — только ПОСЛЕ толчка и ДО первого приземления: нужно шагнуть, а не стоять.
         # после приземления двойная опора = восстановился, это хорошо.
-        r_ds = -1.0 if (both and self.pushed and self.n_land == 0) else 0.0
+        # T3: постоянный штраф за двойную опору ПРИ ДВИЖЕНИИ вперёд (наклон на двух стопах = не шаг).
+        # Стоя( v≈0) не штрафуется. После толчка до приземления штраф тоже действует.
+        _vproj = float(env.d.qvel[0]) * math.sin(YAW0) + float(env.d.qvel[2]) * math.cos(YAW0)
+        r_ds = -1.0 if (both and _vproj > 0.1) else 0.0
         r_vel = 0.0
-        if W_VEL > 0.0:
+        if W_VEL > 0.0 and (VEL_SINGLE == 0 or single is not None):
+            # T3b: скорость засчитывается ТОЛЬКО в single-support (шаг), не при наклоне на двух стопах
             vproj = float(env.d.qvel[0]) * math.sin(YAW0) + float(env.d.qvel[2]) * math.cos(YAW0)
             r_vel = float(np.clip(1.0 - abs(vproj - V_TARGET) / V_TARGET, 0.0, 1.0))
         rew = (W_ALIVE * alive + W_STEP * r_step + W_XI * r_xi + W_SLIDE * r_slide
@@ -194,6 +201,9 @@ def eval_capture(env, actor, n_ep=30, seed=900):
     """30 детерминированных эпизодов: толчок → попытка поймать.
     метрики: survived_after_push (устоял 2 с после толчка), шаг (alt≥1), ξ-в-опоре после
     приземления, |ξ−стопа| на приземлении, landed (было ли приземление)."""
+    global PUSH_PROB
+    _pp = PUSH_PROB
+    PUSH_PROB = 1.0
     env._cache.clear(); env.set_clip(CLIP)
     out = []
     for e in range(n_ep):
@@ -232,11 +242,12 @@ def eval_capture(env, actor, n_ep=30, seed=900):
               vfwd=round(float(np.mean([o['vfwd'] for o in out])), 3),
               disp=round(float(np.mean([o['disp'] for o in out])), 2),
               fell=round(float(np.mean([o['fell'] for o in out])), 3))
+    PUSH_PROB = _pp
     return ev, out
 
 
 def main():
-    global W_STEP, W_XI, W_ALT, STEP_SIGMA, PUSH_LO, PUSH_HI
+    global W_STEP, W_XI, W_ALT, STEP_SIGMA, PUSH_LO, PUSH_HI, W_DS
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=200000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -257,19 +268,25 @@ def main():
     ap.add_argument('--push_lo', type=float, default=PUSH_LO)
     ap.add_argument('--push_hi', type=float, default=PUSH_HI)
     ap.add_argument('--w_step', type=float, default=W_STEP)
+    ap.add_argument('--w_ds', type=float, default=W_DS)
     ap.add_argument('--w_xi', type=float, default=W_XI)
     ap.add_argument('--w_alt', type=float, default=W_ALT)
     ap.add_argument('--step_sigma', type=float, default=STEP_SIGMA)
     ap.add_argument('--no_push', type=int, default=0)
+    ap.add_argument('--push_prob', type=float, default=1.0)
+    ap.add_argument('--vel_single', type=int, default=0)
     ap.add_argument('--w_vel', type=float, default=0.0)
     ap.add_argument('--v_target', type=float, default=0.3)
     ap.add_argument('--sigma_max', type=float, default=0.012)
     ap.add_argument('--sigma_min', type=float, default=0.002)
     args = ap.parse_args()
-    global W_VEL, V_TARGET, SIGMA_MAX, SIGMA_MIN
+    global W_VEL, V_TARGET, SIGMA_MAX, SIGMA_MIN, PUSH_PROB, VEL_SINGLE
+    PUSH_PROB = args.push_prob
+    VEL_SINGLE = args.vel_single
     W_VEL, V_TARGET = args.w_vel, args.v_target
     SIGMA_MAX, SIGMA_MIN = args.sigma_max, args.sigma_min
     W_STEP, W_XI, W_ALT, STEP_SIGMA = args.w_step, args.w_xi, args.w_alt, args.step_sigma
+    W_DS = args.w_ds
     PUSH_LO, PUSH_HI = args.push_lo, args.push_hi
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
@@ -281,8 +298,8 @@ def main():
     roll = CaptureRoll(env, rng); roll.reset()
     t0 = time.time(); n_iter = args.steps // args.rollout
     logs = []; evlog = []
-    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.3f (cap %.3f) w_xi %.1f w_alt %.1f w_vel %.2f | term fall only | steps %d' % (
-        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, args.sigma, args.sigma_max, W_XI, W_ALT, W_VEL, args.steps), flush=True)
+    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.3f (cap %.3f) w_xi %.1f w_alt %.1f w_vel %.2f push_prob %.2f | term fall only | steps %d' % (
+        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, args.sigma, args.sigma_max, W_XI, W_ALT, W_VEL, PUSH_PROB, args.steps), flush=True)
     for it in range(n_iter):
         gstep = (it + 1) * args.rollout
         OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []; INF = []

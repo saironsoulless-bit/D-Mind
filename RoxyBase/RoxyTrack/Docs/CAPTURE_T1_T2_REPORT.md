@@ -95,3 +95,21 @@ Stage1-GIF (был раньше). **Осторожно:** HUD в GIF показ�
 `ppo_capture_t2.log`, `ppo_capture_t2_slices.json`, `ppo_capture_t2_eval_ep.json`,
 `ppo_capture_t2b.log`, `ppo_capture_t2b_slices.json`, `ppo_capture_t2b_eval_ep.json`,
 `eval_freerun.json`, `gif_gif_capture_t2b_nopush.gif`; чекпоинты в `Data/bc/`.
+
+
+## ПОПРАВКА (2026-12-29 вечер, тесты после отчёта): «добровольный ход» T2 — это 3 шага + наклон
+
+Замер diag_t2_traj.py, diag_t2_alt_strict.py, diag_t2_disp_by_phase.py, diag_freerun_yaw.py:
+
+- T2/T2b ck100k без толчка: single-support .34/.36 (3 сегмента >5 кадров: L11/R19/L13),
+  alt_filt 2, lift .043; затем с t≈1.57 с обе стопы в контакте (lc=rc=1) 60 кадров,
+  tilt падает 18→2°, vz растёт до 1.08, h .89→.79 — **наклон на двух стопах, не шаги**.
+- **Честный disp (только single-support сегменты >5 кадров): .31 (T2) / .30 (T2b ck100k) из .63 м.**
+  Сдвиг после последнего single-support: .69 м (наклон). У stage2e: honest .35 из .61.
+- Курс нормальный (yaw_end −5…−7°), так что штраф за разворот не нужен.
+- Причина: в CaptureRoll r_step и r_xi работали только при self.pushed — в свободном ходе
+  они были 0, оставался один r_vel, который и купил наклон.
+
+**Вывод: вчерашняя формулировка «первый добровольный шаг» переоценена.** Это 3 шага (0.3 м honest)
+и наклон. Для T3: смешивать эпизоды с толчком и без (push_prob .5) и включить r_step/r_xi ВСЕГДА,
+плюс постоянный r_ds при движении вперёд (наклон на двух стопах → штраф).
