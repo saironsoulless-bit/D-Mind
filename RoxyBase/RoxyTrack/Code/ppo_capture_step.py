@@ -55,6 +55,9 @@ SIGMA_MAX = 0.012          # T1: потолок σ — чтобы PPO не уп�
 SIGMA_MIN = 0.002
 YAW0 = 0.0                 # stand-клип: курс ~0 (вперёд = +z), фиксируем для проекции скорости
 VEL_SINGLE = 0             # T3b: 1 = r_vel только в single-support (скорость заработана шагом)
+XI_SINGLE = 0              # T3c: 1 = r_xi (бонус ξ в опоре) только в single-support
+ALIVE_BOTH_MULT = 1.0      # T3c: множитель alive в двойной опоре при движении (vproj>.05)
+TILT_BOTH_W = 0.0          # T3c: прямой штраф за наклон при двух стопах (tilt>15)
 XI_FRAC_OUT = 0.05         # малый штраф за ξ вне опоры (доля масштаба), чтобы награда за шаг была положительной
 SLIDE_VTH = 0.1
 XI_SIGMA_SCALE = 0.0925
@@ -142,9 +145,12 @@ class CaptureRoll:
                 self.land_t = self.steps; self.landing_done = True
         # ξ в опоре — бонус (без штрафа: после толчка награда должна оставаться положительной,
         # иначе агенту выгоднее упасть раньше; точность приземления задаёт r_step)
+        # метрика xi-in-support считается ВСЕГДА (независимо от маски награды)
+        if mxi is not None and mxi > 0:
+            self.xi_in_frames += 1
         r_xi = 0.0
-        if mxi is not None:
-            if mxi > 0: r_xi = 1.0; self.xi_in_frames += 1
+        if mxi is not None and (XI_SINGLE == 0 or single is not None):
+            if mxi > 0: r_xi = 1.0
         # alive/up
         alive = 1.0 if (h >= ET_H and upy >= TILT_FALL) else 0.0
         r_tilt = -W_TILT * float(tilt) / 60.0
@@ -168,13 +174,20 @@ class CaptureRoll:
         # Стоя( v≈0) не штрафуется. После толчка до приземления штраф тоже действует.
         _vproj = float(env.d.qvel[0]) * math.sin(YAW0) + float(env.d.qvel[2]) * math.cos(YAW0)
         r_ds = -1.0 if (both and _vproj > 0.1) else 0.0
+        # T3c: урезаем alive в двойной опоре при движении (наклон/„едет на двух”); стояние не трогаем
+        alive_eff = alive
+        if ALIVE_BOTH_MULT < 1.0 and both and _vproj > 0.05:
+            alive_eff = alive * ALIVE_BOTH_MULT
+        r_lean = 0.0
+        if TILT_BOTH_W > 0.0 and both and _vproj > 0.05 and float(tilt) > 15.0:
+            r_lean = -min(1.0, (float(tilt) - 15.0) / 30.0)
         r_vel = 0.0
         if W_VEL > 0.0 and (VEL_SINGLE == 0 or single is not None):
             # T3b: скорость засчитывается ТОЛЬКО в single-support (шаг), не при наклоне на двух стопах
             vproj = float(env.d.qvel[0]) * math.sin(YAW0) + float(env.d.qvel[2]) * math.cos(YAW0)
             r_vel = float(np.clip(1.0 - abs(vproj - V_TARGET) / V_TARGET, 0.0, 1.0))
-        rew = (W_ALIVE * alive + W_STEP * r_step + W_XI * r_xi + W_SLIDE * r_slide
-               + W_DS * r_ds + r_tilt + W_VEL * r_vel)
+        rew = (W_ALIVE * alive_eff + W_STEP * r_step + W_XI * r_xi + W_SLIDE * r_slide
+               + W_DS * r_ds + r_tilt + W_VEL * r_vel + TILT_BOTH_W * r_lean)
         if self.alt > getattr(self, '_alt_seen', 0):
             rew += W_ALT * (self.alt - self._alt_seen)
         self._alt_seen = self.alt
@@ -275,14 +288,20 @@ def main():
     ap.add_argument('--no_push', type=int, default=0)
     ap.add_argument('--push_prob', type=float, default=1.0)
     ap.add_argument('--vel_single', type=int, default=0)
+    ap.add_argument('--xi_single', type=int, default=0)
+    ap.add_argument('--alive_both_mult', type=float, default=1.0)
+    ap.add_argument('--tilt_both_w', type=float, default=0.0)
     ap.add_argument('--w_vel', type=float, default=0.0)
     ap.add_argument('--v_target', type=float, default=0.3)
     ap.add_argument('--sigma_max', type=float, default=0.012)
     ap.add_argument('--sigma_min', type=float, default=0.002)
     args = ap.parse_args()
-    global W_VEL, V_TARGET, SIGMA_MAX, SIGMA_MIN, PUSH_PROB, VEL_SINGLE
+    global W_VEL, V_TARGET, SIGMA_MAX, SIGMA_MIN, PUSH_PROB, VEL_SINGLE, XI_SINGLE, ALIVE_BOTH_MULT, TILT_BOTH_W
     PUSH_PROB = args.push_prob
     VEL_SINGLE = args.vel_single
+    XI_SINGLE = args.xi_single
+    ALIVE_BOTH_MULT = args.alive_both_mult
+    TILT_BOTH_W = args.tilt_both_w
     W_VEL, V_TARGET = args.w_vel, args.v_target
     SIGMA_MAX, SIGMA_MIN = args.sigma_max, args.sigma_min
     W_STEP, W_XI, W_ALT, STEP_SIGMA = args.w_step, args.w_xi, args.w_alt, args.step_sigma
@@ -298,8 +317,8 @@ def main():
     roll = CaptureRoll(env, rng); roll.reset()
     t0 = time.time(); n_iter = args.steps // args.rollout
     logs = []; evlog = []
-    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.3f (cap %.3f) w_xi %.1f w_alt %.1f w_vel %.2f push_prob %.2f | term fall only | steps %d' % (
-        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, args.sigma, args.sigma_max, W_XI, W_ALT, W_VEL, PUSH_PROB, args.steps), flush=True)
+    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.3f (cap %.3f) w_xi %.1f w_alt %.1f w_vel %.2f push_prob %.2f vel_single %d xi_single %d alive_both %.2f tilt_both_w %.1f | term fall only | steps %d' % (
+        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, args.sigma, args.sigma_max, W_XI, W_ALT, W_VEL, PUSH_PROB, args.vel_single, args.xi_single, args.alive_both_mult, args.tilt_both_w, args.steps), flush=True)
     for it in range(n_iter):
         gstep = (it + 1) * args.rollout
         OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []; INF = []

@@ -1,0 +1,27 @@
+{
+ "ppo_capture_t3c.pt": {
+  "n": 180,
+  "ret": 96.09,
+  "rew_per_step": 0.534
+ },
+ "ppo_capture_t3c_ck51k.pt": {
+  "n": 136,
+  "ret": 35.67,
+  "rew_per_step": 0.262
+ },
+ "ppo_capture_t3b.pt": {
+  "n": 180,
+  "ret": 75.16,
+  "rew_per_step": 0.418
+ },
+ "ppo_vel_shape_2e_ck200k.pt": {
+  "n": 114,
+  "ret": 52.52,
+  "rew_per_step": 0.461
+ },
+ "ppo_capture_t2.pt": {
+  "n": 125,
+  "ret": 31.36,
+  "rew_per_step": 0.251
+ }
+}
