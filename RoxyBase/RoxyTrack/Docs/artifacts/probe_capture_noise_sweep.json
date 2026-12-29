@@ -1,0 +1,64 @@
+{
+ "ckpt": "ppo_capture_step.pt",
+ "n_ep": 30,
+ "seed0": 900,
+ "note": "probe_capture_noise.run(env, actor, e, noise): action noise N(0, noise) added to deterministic mean; same 30 episodes push 8-30 N.s",
+ "rows": [
+  {
+   "noise": 0.0,
+   "surv2s": 0.87,
+   "n_mean": 119.6,
+   "slide": 0.04,
+   "alt": 2.47,
+   "err": 0.164
+  },
+  {
+   "noise": 0.005,
+   "surv2s": 0.87,
+   "n_mean": 115.6,
+   "slide": 0.067,
+   "alt": 2.57,
+   "err": 0.182
+  },
+  {
+   "noise": 0.01,
+   "surv2s": 0.83,
+   "n_mean": 116.7,
+   "slide": 0.113,
+   "alt": 2.63,
+   "err": 0.233
+  },
+  {
+   "noise": 0.015,
+   "surv2s": 0.77,
+   "n_mean": 109.1,
+   "slide": 0.163,
+   "alt": 2.83,
+   "err": 0.238
+  },
+  {
+   "noise": 0.02,
+   "surv2s": 0.67,
+   "n_mean": 103.3,
+   "slide": 0.216,
+   "alt": 2.67,
+   "err": 0.26
+  },
+  {
+   "noise": 0.03,
+   "surv2s": 0.4,
+   "n_mean": 78.3,
+   "slide": 0.324,
+   "alt": 2.07,
+   "err": 0.361
+  },
+  {
+   "noise": 0.04,
+   "surv2s": 0.17,
+   "n_mean": 54.7,
+   "slide": 0.438,
+   "alt": 1.2,
+   "err": 0.359
+  }
+ ]
+}

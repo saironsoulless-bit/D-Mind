@@ -1,0 +1,50 @@
+{
+ "capture_final_J0": {
+  "n": 300,
+  "surv": 10.0,
+  "alt": 3,
+  "disp": 0.14,
+  "vfwd": -0.004,
+  "pushes": 8
+ },
+ "capture_final_J8": {
+  "n": 131,
+  "surv": 4.37,
+  "alt": 3,
+  "disp": 0.64,
+  "vfwd": 0.144,
+  "pushes": 4
+ },
+ "capture_final_J12": {
+  "n": 120,
+  "surv": 4.0,
+  "alt": 3,
+  "disp": 0.65,
+  "vfwd": 0.158,
+  "pushes": 3
+ },
+ "capture_final_J16": {
+  "n": 115,
+  "surv": 3.83,
+  "alt": 3,
+  "disp": 0.62,
+  "vfwd": 0.154,
+  "pushes": 3
+ },
+ "capture_final_J20": {
+  "n": 113,
+  "surv": 3.77,
+  "alt": 3,
+  "disp": 0.67,
+  "vfwd": 0.171,
+  "pushes": 3
+ },
+ "capture_final_J25": {
+  "n": 84,
+  "surv": 2.8,
+  "alt": 4,
+  "disp": 0.63,
+  "vfwd": 0.22,
+  "pushes": 2
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "capture_final": {
+  "no_push": {
+   "n": 180,
+   "surv": 6.0,
+   "alt": 3,
+   "disp": 0.14,
+   "vfwd": -0.007,
+   "fell": false
+  },
+  "walk": {
+   "n_ep": 21,
+   "surv": 1.21,
+   "alt": 1.38,
+   "vfwd": -0.047,
+   "disp": 0.63
+  }
+ },
+ "stage2e_base": {
+  "no_push": {
+   "n": 114,
+   "surv": 3.8,
+   "alt": 4,
+   "disp": 0.61,
+   "vfwd": 0.154,
+   "fell": true
+  },
+  "walk": {
+   "n_ep": 21,
+   "surv": 1.05,
+   "alt": 1.29,
+   "vfwd": -0.032,
+   "disp": 0.64
+  }
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "capture_final": {
+  "slide_mean": 0.04,
+  "tilt_max": 51.8,
+  "alt": 2.47,
+  "disp": 0.53,
+  "err": 0.164,
+  "n": 119.6
+ },
+ "baseline_stage2e": {
+  "slide_mean": 0.067,
+  "tilt_max": 27.3,
+  "alt": 2.5,
+  "disp": 0.64,
+  "err": 0.313,
+  "n": 68.7
+ }
+}
