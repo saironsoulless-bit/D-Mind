@@ -49,6 +49,11 @@ EP_CAP = 180               # 6 с после старта (включая сто
 T_PUSH = 15                # кадр толчка (0.5 с)
 STEP_SIGMA = 0.15          # σ для r_step (м): при ошибке 0.33 м градиент ещё есть
 W_ALIVE, W_TILT, W_STEP, W_XI, W_SLIDE, W_ALT, W_DS, W_GROUND = 0.5, 0.3, 2.0, 0.3, 0.8, 0.5, 0.4, 0.5
+W_VEL = 0.0                # T2: вес цели по скорости (target .3) в дополнение к r_step
+V_TARGET = 0.3
+SIGMA_MAX = 0.012          # T1: потолок σ — чтобы PPO не уполз обратно к .04
+SIGMA_MIN = 0.002
+YAW0 = 0.0                 # stand-клип: курс ~0 (вперёд = +z), фиксируем для проекции скорости
 XI_FRAC_OUT = 0.05         # малый штраф за ξ вне опоры (доля масштаба), чтобы награда за шаг была положительной
 SLIDE_VTH = 0.1
 XI_SIGMA_SCALE = 0.0925
@@ -157,8 +162,12 @@ class CaptureRoll:
         # штраф за двойную опору — только ПОСЛЕ толчка и ДО первого приземления: нужно шагнуть, а не стоять.
         # после приземления двойная опора = восстановился, это хорошо.
         r_ds = -1.0 if (both and self.pushed and self.n_land == 0) else 0.0
+        r_vel = 0.0
+        if W_VEL > 0.0:
+            vproj = float(env.d.qvel[0]) * math.sin(YAW0) + float(env.d.qvel[2]) * math.cos(YAW0)
+            r_vel = float(np.clip(1.0 - abs(vproj - V_TARGET) / V_TARGET, 0.0, 1.0))
         rew = (W_ALIVE * alive + W_STEP * r_step + W_XI * r_xi + W_SLIDE * r_slide
-               + W_DS * r_ds + r_tilt)
+               + W_DS * r_ds + r_tilt + W_VEL * r_vel)
         if self.alt > getattr(self, '_alt_seen', 0):
             rew += W_ALT * (self.alt - self._alt_seen)
         self._alt_seen = self.alt
@@ -168,7 +177,7 @@ class CaptureRoll:
         info = dict(h=h, tilt=float(tilt), upy=float(upy), xi=xi.tolist(), mxi=(mxi if mxi is not None else None),
                     mcom=(mcom if mcom is not None else None), err=err, side=side, alt=self.alt,
                     n_land=self.n_land, r_step=r_step, r_xi=r_xi, r_slide=r_slide, alive=alive,
-                    term=term, pushed=self.pushed, lc=lc, rc=rc, slide_v=slide_v)
+                    term=term, pushed=self.pushed, lc=lc, rc=rc, slide_v=slide_v, r_vel=r_vel)
         self.obs = env.obs().astype(np.float32)
         return self.obs, float(rew), term, trunc, info
 
@@ -192,26 +201,36 @@ def eval_capture(env, actor, n_ep=30, seed=900):
         ob = roll.reset()
         # детерминированно, но толчок — свой J/az по rng (seed+e)
         n = 0; fell = False; land = False
+        vv = []; p0 = env.d.qpos[[0, 2]].copy()
         for k in range(EP_CAP):
             with torch.no_grad():
                 a = actor(torch.as_tensor(ob[None], dtype=torch.float32)).numpy()[0]
             ob, rew, term, trunc, info = roll.step(a); n += 1
+            vv.append(float(env.d.qvel[0]) * math.sin(YAW0) + float(env.d.qvel[2]) * math.cos(YAW0))
             if info['term']:
                 fell = True; break
             if trunc: break
-        # «устоял 2 с после толчка» = не упал до конца 2 с окна после push, и h>=.6
-        surv_after_push = (not fell) and (n >= T_PUSH + 60)
-        out.append(dict(ep=e, n=n, fell=fell, surv_after_push=bool(surv_after_push),
+        disp = float(np.linalg.norm(env.d.qpos[[0, 2]] - p0))
+        vfwd = float(np.mean(vv[T_PUSH:])) if len(vv) > T_PUSH else 0.0
+        # ИСПРАВЛЕНО (2026-12-29): «устоял 2 с после толчка» = дожил до T_PUSH+60 (75) кадров,
+        # независимо от того, упал ли позже. Прежняя версия требовала (not fell), т.е. «дошёл до cap».
+        surv2s = (n >= T_PUSH + 60)
+        out.append(dict(ep=e, n=n, fell=fell, surv_after_push=bool(surv2s), surv2s=bool(surv2s),
+                        reached_cap=bool(n >= EP_CAP), vfwd=round(vfwd, 3), disp=round(disp, 2),
                         alt=roll.alt, n_land=roll.n_land,
                         err=(float(np.mean(roll.land_err)) if roll.land_err else None),
                         xi_in_after=(roll.xi_in_frames / max(1, n - T_PUSH)),
                         J=roll.J, az=round(float(np.degrees(roll.az))),
                         landed=bool(roll.n_land >= 1)))
-    ev = dict(n=len(out), push=round(float(np.mean([o['surv_after_push'] for o in out])), 3),
+    ev = dict(n=len(out), push=round(float(np.mean([o['surv2s'] for o in out])), 3),
+              reached_cap=round(float(np.mean([o['reached_cap'] for o in out])), 3),
               landed=round(float(np.mean([o['landed'] for o in out])), 3),
               alt_mean=round(float(np.mean([o['alt'] for o in out])), 2),
               err_mean=(round(float(np.mean([o['err'] for o in out if o['err'] is not None])), 3) if any(o['err'] is not None for o in out) else None),
               xi_in_after=round(float(np.mean([o['xi_in_after'] for o in out])), 3),
+              n_mean=round(float(np.mean([o['n'] for o in out])), 1),
+              vfwd=round(float(np.mean([o['vfwd'] for o in out])), 3),
+              disp=round(float(np.mean([o['disp'] for o in out])), 2),
               fell=round(float(np.mean([o['fell'] for o in out])), 3))
     return ev, out
 
@@ -242,7 +261,14 @@ def main():
     ap.add_argument('--w_alt', type=float, default=W_ALT)
     ap.add_argument('--step_sigma', type=float, default=STEP_SIGMA)
     ap.add_argument('--no_push', type=int, default=0)
+    ap.add_argument('--w_vel', type=float, default=0.0)
+    ap.add_argument('--v_target', type=float, default=0.3)
+    ap.add_argument('--sigma_max', type=float, default=0.012)
+    ap.add_argument('--sigma_min', type=float, default=0.002)
     args = ap.parse_args()
+    global W_VEL, V_TARGET, SIGMA_MAX, SIGMA_MIN
+    W_VEL, V_TARGET = args.w_vel, args.v_target
+    SIGMA_MAX, SIGMA_MIN = args.sigma_max, args.sigma_min
     W_STEP, W_XI, W_ALT, STEP_SIGMA = args.w_step, args.w_xi, args.w_alt, args.step_sigma
     PUSH_LO, PUSH_HI = args.push_lo, args.push_hi
     torch.manual_seed(args.seed); np.random.seed(args.seed)
@@ -255,8 +281,8 @@ def main():
     roll = CaptureRoll(env, rng); roll.reset()
     t0 = time.time(); n_iter = args.steps // args.rollout
     logs = []; evlog = []
-    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.2f w_xi %.1f w_alt %.1f | term fall only | steps %d' % (
-        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, STEP_SIGMA, W_XI, W_ALT, args.steps), flush=True)
+    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.3f (cap %.3f) w_xi %.1f w_alt %.1f w_vel %.2f | term fall only | steps %d' % (
+        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, args.sigma, args.sigma_max, W_XI, W_ALT, W_VEL, args.steps), flush=True)
     for it in range(n_iter):
         gstep = (it + 1) * args.rollout
         OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []; INF = []
@@ -322,11 +348,15 @@ def main():
         if mkl > 1.0 * args.kl_target: args.lr = max(args.lr_floor, args.lr * 0.7)
         elif mkl < 0.5 * args.kl_target: args.lr = min(args.lr_max, args.lr * 1.15)
         for g in opt.param_groups: g['lr'] = args.lr
+        # T1: потолок σ — не даём PPO уползти обратно к .04 (навык при .04 стоит .17)
+        with torch.no_grad():
+            actor.log_std.data.clamp_(math.log(args.sigma_min), math.log(args.sigma_max))
         errs = [x['err'] for x in INF if x['err'] is not None]
         rec = dict(it=it, step=gstep, rew=float(RW.mean()), kl=mkl, lr=args.lr,
                    alive=float(np.mean([x['alive'] for x in INF])),
                    r_step=float(np.mean([x['r_step'] for x in INF])),
                    r_xi=float(np.mean([x['r_xi'] for x in INF])),
+                   r_vel=float(np.mean([x.get('r_vel', 0.0) for x in INF])),
                    r_slide=float(np.mean([x['r_slide'] for x in INF])),
                    alt=float(np.mean([x['alt'] for x in INF])),
                    mxi=float(np.mean([x['mxi'] for x in INF if x['mxi'] is not None])) if any(x['mxi'] is not None for x in INF) else 0.0,
@@ -341,7 +371,8 @@ def main():
         payload = dict(state_dict=actor.state_dict(), critic=critic.state_dict(), obs_dim=OBS_DIM,
                        act_dim=48, hidden=256, log_std=actor.log_std.detach().numpy().tolist(),
                        iter=it + 1, global_step=gstep, sigma=args.sigma,
-                       note='capture-step stage1: r_step at landing, xi-in-support, fall-only term, push 20-40 N.s, init gate')
+                       sigma_learned=float(actor.log_std.exp().mean()),
+                       note=('capture-step T1/T2: sigma<=%.3f, w_vel %.2f, r_step at landing, xi-in-support, fall-only term' % (args.sigma_max, W_VEL)))
         torch.save(payload, args.out)
         if gstep % 50000 < args.rollout:
             torch.save(payload, args.out.replace('.pt', '_ck%dk.pt' % (gstep // 1000)))
@@ -351,10 +382,10 @@ def main():
             evlog.append(dict(step=gstep, **ev))
             json.dump(evlog, open(os.path.join(BC, args.prefix + '_slices.json'), 'w'), indent=1)
             json.dump(eps, open(os.path.join(BC, args.prefix + '_eval_ep.json'), 'w'), indent=1)
-            print('  EVAL@%d push_surv %.2f landed %.2f alt %.2f err %s xi_in %.2f fell %.2f' % (
-                gstep, ev['push'], ev['landed'], ev['alt_mean'],
+            print('  EVAL@%d surv2s %.2f cap %.2f landed %.2f alt %.2f err %s xi_in %.2f vfwd %.3f disp %.2f fell %.2f sigma %.4f' % (
+                gstep, ev['push'], ev['reached_cap'], ev['landed'], ev['alt_mean'],
                 ('%.3f' % ev['err_mean']) if ev['err_mean'] is not None else '-',
-                ev['xi_in_after'], ev['fell']), flush=True)
+                ev['xi_in_after'], ev.get('vfwd', 0.0), ev.get('disp', 0.0), ev['fell'], float(actor.log_std.exp().mean())), flush=True)
     print('done')
 
 
