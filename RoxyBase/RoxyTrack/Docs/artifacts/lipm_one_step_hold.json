@@ -1,0 +1,42 @@
+{
+ "hold1.0": {
+  "n": 66,
+  "surv": 2.2,
+  "tilt_max": 13.8,
+  "alt": 3,
+  "h": 0.888,
+  "z_end": 0.126,
+  "footL_z_end": 0.083,
+  "footR_z_end": 0.025
+ },
+ "hold2.0": {
+  "n": 84,
+  "surv": 2.8,
+  "tilt_max": 33.2,
+  "alt": 3,
+  "h": 0.692,
+  "z_end": 0.632,
+  "footL_z_end": 0.239,
+  "footR_z_end": 0.081
+ },
+ "hold3.0": {
+  "n": 84,
+  "surv": 2.8,
+  "tilt_max": 33.2,
+  "alt": 3,
+  "h": 0.692,
+  "z_end": 0.632,
+  "footL_z_end": 0.239,
+  "footR_z_end": 0.081
+ },
+ "hold5.0": {
+  "n": 84,
+  "surv": 2.8,
+  "tilt_max": 33.2,
+  "alt": 3,
+  "h": 0.692,
+  "z_end": 0.632,
+  "footL_z_end": 0.239,
+  "footR_z_end": 0.081
+ }
+}
