@@ -1,0 +1,170 @@
+{
+ "ppo_capture_t3b.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "both": 194,
+  "single": 46,
+  "single_frac": 0.19,
+  "alt_filt": 2,
+  "long_segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    19
+   ],
+   [
+    "L",
+    14
+   ]
+  ],
+  "z_end": -0.035,
+  "z_min": -0.087,
+  "z_max": 0.011,
+  "tilt_max": 18.6
+ },
+ "ppo_capture_t3c.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "both": 184,
+  "single": 56,
+  "single_frac": 0.23,
+  "alt_filt": 3,
+  "long_segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    20
+   ],
+   [
+    "L",
+    16
+   ],
+   [
+    "R",
+    7
+   ]
+  ],
+  "z_end": -0.036,
+  "z_min": -0.085,
+  "z_max": -0.001,
+  "tilt_max": 17.8
+ },
+ "ppo_capture_step.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "both": 191,
+  "single": 49,
+  "single_frac": 0.2,
+  "alt_filt": 2,
+  "long_segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    19
+   ],
+   [
+    "L",
+    15
+   ]
+  ],
+  "z_end": -0.039,
+  "z_min": -0.085,
+  "z_max": -0.001,
+  "tilt_max": 17.4
+ },
+ "ppo_capture_t1b_ck151k.pt": {
+  "n": 240,
+  "surv": 8.0,
+  "both": 188,
+  "single": 52,
+  "single_frac": 0.22,
+  "alt_filt": 3,
+  "long_segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    20
+   ],
+   [
+    "L",
+    15
+   ],
+   [
+    "R",
+    6
+   ]
+  ],
+  "z_end": -0.038,
+  "z_min": -0.08,
+  "z_max": -0.001,
+  "tilt_max": 18.4
+ },
+ "ppo_capture_t3c_ck51k.pt": {
+  "n": 136,
+  "surv": 4.53,
+  "both": 90,
+  "single": 46,
+  "single_frac": 0.34,
+  "alt_filt": 2,
+  "long_segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    19
+   ],
+   [
+    "L",
+    13
+   ]
+  ],
+  "z_end": 0.629,
+  "z_min": -0.1,
+  "z_max": 0.629,
+  "tilt_max": 28.1
+ },
+ "ppo_vel_shape_2e_ck200k.pt": {
+  "n": 114,
+  "surv": 3.8,
+  "both": 57,
+  "single": 57,
+  "single_frac": 0.5,
+  "alt_filt": 3,
+  "long_segs": [
+   [
+    "L",
+    11
+   ],
+   [
+    "R",
+    16
+   ],
+   [
+    "L",
+    18
+   ],
+   [
+    "R",
+    7
+   ]
+  ],
+  "z_end": 0.565,
+  "z_min": -0.062,
+  "z_max": 0.565,
+  "tilt_max": 25.3
+ }
+}

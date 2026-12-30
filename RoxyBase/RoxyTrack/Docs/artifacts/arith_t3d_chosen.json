@@ -1,0 +1,17 @@
+{
+ "weights": {
+  "step": 3.0,
+  "xi": 0.5,
+  "vel": 2.0,
+  "alt": 1.0,
+  "tilt": -0.8,
+  "lean": -1.0,
+  "ds": -0.1,
+  "slide": 0.8
+ },
+ "walk_rps": 0.08732556085021179,
+ "walk_disc": 7.62692688154537,
+ "worst_rps": 0.008396046624464677,
+ "worst_disc": 2.9868769918031997,
+ "note": "w_alive=0, xi_single=1, vel_single=1, alive_both_mult=.5, tilt_both_w=weight"
+}

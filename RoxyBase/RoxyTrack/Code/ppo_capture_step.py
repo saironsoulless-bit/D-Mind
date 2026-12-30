@@ -260,7 +260,7 @@ def eval_capture(env, actor, n_ep=30, seed=900):
 
 
 def main():
-    global W_STEP, W_XI, W_ALT, STEP_SIGMA, PUSH_LO, PUSH_HI, W_DS
+    global W_STEP, W_XI, W_ALT, STEP_SIGMA, PUSH_LO, PUSH_HI, W_DS, W_ALIVE, W_TILT
     ap = argparse.ArgumentParser()
     ap.add_argument('--steps', type=int, default=200000)
     ap.add_argument('--rollout', type=int, default=2048)
@@ -282,6 +282,8 @@ def main():
     ap.add_argument('--push_hi', type=float, default=PUSH_HI)
     ap.add_argument('--w_step', type=float, default=W_STEP)
     ap.add_argument('--w_ds', type=float, default=W_DS)
+    ap.add_argument('--w_alive', type=float, default=W_ALIVE)
+    ap.add_argument('--w_tilt', type=float, default=W_TILT)
     ap.add_argument('--w_xi', type=float, default=W_XI)
     ap.add_argument('--w_alt', type=float, default=W_ALT)
     ap.add_argument('--step_sigma', type=float, default=STEP_SIGMA)
@@ -306,6 +308,8 @@ def main():
     SIGMA_MAX, SIGMA_MIN = args.sigma_max, args.sigma_min
     W_STEP, W_XI, W_ALT, STEP_SIGMA = args.w_step, args.w_xi, args.w_alt, args.step_sigma
     W_DS = args.w_ds
+    W_ALIVE = args.w_alive
+    W_TILT = args.w_tilt
     PUSH_LO, PUSH_HI = args.push_lo, args.push_hi
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     env = RoxyTrackEnv(); r = env.ensure_reflex(True, True)
@@ -317,8 +321,8 @@ def main():
     roll = CaptureRoll(env, rng); roll.reset()
     t0 = time.time(); n_iter = args.steps // args.rollout
     logs = []; evlog = []
-    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.3f (cap %.3f) w_xi %.1f w_alt %.1f w_vel %.2f push_prob %.2f vel_single %d xi_single %d alive_both %.2f tilt_both_w %.1f | term fall only | steps %d' % (
-        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, args.sigma, args.sigma_max, W_XI, W_ALT, W_VEL, PUSH_PROB, args.vel_single, args.xi_single, args.alive_both_mult, args.tilt_both_w, args.steps), flush=True)
+    print('CAPTURE-STEP: init %s | push %.0f-%.0f N.s cone 45deg | w_step %.1f sigma %.3f (cap %.3f) w_xi %.1f w_alt %.1f w_vel %.2f push_prob %.2f vel_single %d xi_single %d alive_both %.2f tilt_both_w %.1f w_alive %.2f | term fall only | steps %d' % (
+        os.path.basename(args.init), PUSH_LO, PUSH_HI, W_STEP, args.sigma, args.sigma_max, W_XI, W_ALT, W_VEL, PUSH_PROB, args.vel_single, args.xi_single, args.alive_both_mult, args.tilt_both_w, W_ALIVE, args.steps), flush=True)
     for it in range(n_iter):
         gstep = (it + 1) * args.rollout
         OB = []; AC = []; LP = []; RW = []; TERM = []; TRUNC = []; VA = []; INF = []

@@ -1,0 +1,42 @@
+{
+ "ppo_vel_shape_2e_ck200k.pt": {
+  "rps": 0.0616,
+  "n": 114,
+  "disc": 6.883
+ },
+ "ppo_capture_t3b.pt": {
+  "rps": -0.038,
+  "n": 180,
+  "disc": -0.793
+ },
+ "ppo_capture_t3c.pt": {
+  "rps": 0.0449,
+  "n": 180,
+  "disc": 7.354
+ },
+ "ppo_capture_t3c_ck51k.pt": {
+  "rps": -0.0925,
+  "n": 136,
+  "disc": -3.087
+ },
+ "ppo_capture_t3b_ck51k.pt": {
+  "rps": -0.112,
+  "n": 119,
+  "disc": -4.134
+ },
+ "ppo_capture_t2.pt": {
+  "rps": -0.1091,
+  "n": 125,
+  "disc": -4.039
+ },
+ "ppo_capture_t3.pt": {
+  "rps": 0.0232,
+  "n": 180,
+  "disc": 5.011
+ },
+ "ppo_capture_t3_ck151k.pt": {
+  "rps": 0.0126,
+  "n": 120,
+  "disc": 4.14
+ }
+}
