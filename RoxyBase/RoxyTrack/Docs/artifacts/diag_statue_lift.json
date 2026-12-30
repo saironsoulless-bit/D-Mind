@@ -1,0 +1,30 @@
+{
+ "ppo_capture_t3c.pt": {
+  "name": "ppo_capture_t3c.pt",
+  "n": 240,
+  "n_single": 56,
+  "n_both": 184,
+  "single_tilt_max": 17.8,
+  "single_Lknee_range": 1.5,
+  "single_Rknee_range": 2.36,
+  "single_Lhip_range": 4.3,
+  "both_Lknee_range": 0.42,
+  "single_Lfoot_max": 0.034,
+  "single_Rfoot_max": 0.048,
+  "max_action_dev_deg": 13.07
+ },
+ "ppo_capture_t3c_ck51k.pt": {
+  "name": "ppo_capture_t3c_ck51k.pt",
+  "n": 138,
+  "n_single": 46,
+  "n_both": 92,
+  "single_tilt_max": 19.0,
+  "single_Lknee_range": 1.49,
+  "single_Rknee_range": 2.41,
+  "single_Lhip_range": 4.21,
+  "both_Lknee_range": 0.46,
+  "single_Lfoot_max": 0.034,
+  "single_Rfoot_max": 0.048,
+  "max_action_dev_deg": 15.2
+ }
+}

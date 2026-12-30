@@ -1,0 +1,112 @@
+{
+ "ppo_capture_t3b.pt": {
+  "nopush": {
+   "n": 240,
+   "push": false,
+   "leg_range_mean": 4.85,
+   "leg_range_max": 12.7,
+   "q_path_deg": 1.8,
+   "act_std_deg": 0.31,
+   "lift_max": 0.047,
+   "act_to_rest_deg": 4.15
+  },
+  "push": {
+   "n": 240,
+   "push": true,
+   "leg_range_mean": 4.84,
+   "leg_range_max": 12.7,
+   "q_path_deg": 1.9,
+   "act_std_deg": 0.3,
+   "lift_max": 0.047,
+   "act_to_rest_deg": 4.16
+  }
+ },
+ "ppo_capture_t3c.pt": {
+  "nopush": {
+   "n": 240,
+   "push": false,
+   "leg_range_mean": 4.83,
+   "leg_range_max": 12.8,
+   "q_path_deg": 2.0,
+   "act_std_deg": 0.3,
+   "lift_max": 0.048,
+   "act_to_rest_deg": 4.04
+  },
+  "push": {
+   "n": 156,
+   "push": true,
+   "leg_range_mean": 6.44,
+   "leg_range_max": 12.8,
+   "q_path_deg": 3.5,
+   "act_std_deg": 0.62,
+   "lift_max": 0.048,
+   "act_to_rest_deg": 4.07
+  }
+ },
+ "ppo_capture_t3d.pt": {
+  "nopush": {
+   "n": 240,
+   "push": false,
+   "leg_range_mean": 4.8,
+   "leg_range_max": 12.4,
+   "q_path_deg": 1.9,
+   "act_std_deg": 0.3,
+   "lift_max": 0.045,
+   "act_to_rest_deg": 4.11
+  },
+  "push": {
+   "n": 240,
+   "push": true,
+   "leg_range_mean": 4.81,
+   "leg_range_max": 12.4,
+   "q_path_deg": 1.9,
+   "act_std_deg": 0.29,
+   "lift_max": 0.045,
+   "act_to_rest_deg": 4.12
+  }
+ },
+ "ppo_vel_shape_2e_ck200k.pt": {
+  "nopush": {
+   "n": 117,
+   "push": false,
+   "leg_range_mean": 6.1,
+   "leg_range_max": 10.7,
+   "q_path_deg": 4.7,
+   "act_std_deg": 0.6,
+   "lift_max": 0.045,
+   "act_to_rest_deg": 3.52
+  },
+  "push": {
+   "n": 59,
+   "push": true,
+   "leg_range_mean": 6.75,
+   "leg_range_max": 14.1,
+   "q_path_deg": 8.2,
+   "act_std_deg": 0.76,
+   "lift_max": 0.045,
+   "act_to_rest_deg": 3.57
+  }
+ },
+ "distill_policy.pt": {
+  "nopush": {
+   "n": 240,
+   "push": false,
+   "leg_range_mean": 0.55,
+   "leg_range_max": 0.9,
+   "q_path_deg": 0.2,
+   "act_std_deg": 0.07,
+   "lift_max": 0.001,
+   "act_to_rest_deg": 0.15
+  },
+  "push": {
+   "n": 54,
+   "push": true,
+   "leg_range_mean": 1.24,
+   "leg_range_max": 4.1,
+   "q_path_deg": 1.3,
+   "act_std_deg": 0.14,
+   "lift_max": 0.001,
+   "act_to_rest_deg": 0.18
+  }
+ }
+}

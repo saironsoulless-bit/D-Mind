@@ -1,0 +1,62 @@
+[
+ {
+  "name": "ppo_capture_t3d.pt",
+  "n": 120,
+  "std_deg": 0.298,
+  "range_deg": 1.965,
+  "react_obs_deg": 1.077,
+  "lastW_mean_abs": 0.0254,
+  "lastB_mean_abs": 0.05,
+  "mu_abs_mean_deg": 7.21
+ },
+ {
+  "name": "ppo_capture_t3c.pt",
+  "n": 120,
+  "std_deg": 0.301,
+  "range_deg": 2.068,
+  "react_obs_deg": 1.113,
+  "lastW_mean_abs": 0.0254,
+  "lastB_mean_abs": 0.05,
+  "mu_abs_mean_deg": 7.22
+ },
+ {
+  "name": "ppo_capture_t1b_ck151k.pt",
+  "n": 120,
+  "std_deg": 0.296,
+  "range_deg": 2.074,
+  "react_obs_deg": 1.225,
+  "lastW_mean_abs": 0.0254,
+  "lastB_mean_abs": 0.0499,
+  "mu_abs_mean_deg": 7.42
+ },
+ {
+  "name": "ppo_capture_step.pt",
+  "n": 120,
+  "std_deg": 0.281,
+  "range_deg": 1.98,
+  "react_obs_deg": 1.081,
+  "lastW_mean_abs": 0.0254,
+  "lastB_mean_abs": 0.0499,
+  "mu_abs_mean_deg": 7.36
+ },
+ {
+  "name": "ppo_vel_shape_2e_ck200k.pt",
+  "n": 117,
+  "std_deg": 0.6,
+  "range_deg": 3.46,
+  "react_obs_deg": 1.965,
+  "lastW_mean_abs": 0.0254,
+  "lastB_mean_abs": 0.05,
+  "mu_abs_mean_deg": 7.01
+ },
+ {
+  "name": "distill_policy.pt",
+  "n": 120,
+  "std_deg": 0.052,
+  "range_deg": 0.241,
+  "react_obs_deg": 0.189,
+  "lastW_mean_abs": 0.0262,
+  "lastB_mean_abs": 0.0505,
+  "mu_abs_mean_deg": 5.0
+ }
+]

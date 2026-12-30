@@ -1,0 +1,20 @@
+{
+ "statue_t3d": {
+  "name": "statue_t3d",
+  "n": 180,
+  "rew_mean": -0.054,
+  "rew_sum": -9.726,
+  "alt": 3,
+  "err": 0.109,
+  "n_land": 4
+ },
+ "oracle_step": {
+  "name": "oracle_step",
+  "n": 84,
+  "rew_mean": 0.0393,
+  "rew_sum": 3.301,
+  "alt": 0,
+  "err": 0.28,
+  "n_land": 6
+ }
+}
